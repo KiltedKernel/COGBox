@@ -2990,7 +2990,9 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
         if ((isG3 || isGJ) && avail("AimFriction") && s.i("AimFriction") == 1)   // GitHub #543: no aim friction
             for (const char* wf : { "GearWeapon.ini", "GearWeaponMP.ini", "GearWeaponFFA.ini" })
                 if (isGJ || std::string(wf) != "GearWeaponFFA.ini")   // (review) the FFA ini exists only in Judgment
-                    ini.push_back(std::string(wf) + "|GearGame.GearWeapon|FrictionMultiplierRange=(X=1.f,Y=1.f)");
+                    // 0.7.4 (#543 retest: still slowed over enemies with this Off): '*' = every section with the key, so
+                    // a weapon class that sets its own FrictionMultiplierRange loses it too, not just GearWeapon's default
+                    ini.push_back(std::string(wf) + "|*|FrictionMultiplierRange=(X=1.f,Y=1.f)");
         if (dzBind) {
             const std::string fi = std::string(isG1 ? "WarInput.ini" : "GearInput.ini") + "|Engine.PlayerInput|~=";
             auto zero = [&](const char* axis, const char* speed, const char* dz) {

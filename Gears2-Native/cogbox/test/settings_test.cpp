@@ -845,7 +845,7 @@ int summary() {
             for (const std::string& x : build_args(g, Version::TitleUpdate, s, e, nullptr))
                 if (x.rfind("--ue3_ini_edits=", 0) == 0) ini = x;
             const bool g3j = g == Game::Gears3 || g == Game::Judgment;
-            const std::string k = "|GearGame.GearWeapon|FrictionMultiplierRange=(X=1.f,Y=1.f)";
+            const std::string k = "|*|FrictionMultiplierRange=(X=1.f,Y=1.f)";   // 0.7.4: every section with the key
             const bool base = ini.find("GearWeapon.ini" + k) != std::string::npos && ini.find("GearWeaponMP.ini" + k) != std::string::npos;
             const bool ffa = ini.find("GearWeaponFFA.ini" + k) != std::string::npos;
             const bool any = ini.find("FrictionMultiplierRange") != std::string::npos;
