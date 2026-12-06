@@ -1471,10 +1471,11 @@ const std::vector<KeyAction> &key_actions(Game g)
     return v;
 }
 
-std::string window_key(const Environment& env)
+// the value of the last --<cvar>=<key> line in extra-args.txt, else `def`; an empty value means no key ("None")
+static std::string extra_args_key(const Environment& env, const char* cvar, const char* def)
 {
-    static const std::string pre = "--bind_cogbox_fullscreen=";
-    std::string key = kWindowKeyDefault;
+    const std::string pre = std::string("--") + cvar + "=";
+    std::string key = def;
     for (const std::string& raw : env.extra_args_lines) {   // as build_args reads extra-args.txt: one switch per line, # = comment
         const std::string l = trim(raw);
         if (l.compare(0, pre.size(), pre) != 0) continue;
@@ -1484,6 +1485,10 @@ std::string window_key(const Environment& env)
     }
     return key;
 }
+
+std::string window_key(const Environment& env) { return extra_args_key(env, "bind_cogbox_fullscreen", kWindowKeyDefault); }
+
+std::string screenshot_key(const Environment& env) { return extra_args_key(env, "bind_cogbox_screenshot", kScreenshotKeyDefault); }
 
 void sync_shared(const Store& st, const Environment* envs, Settings* pages, const bool* dirty, int prefer, bool* changed)
 {

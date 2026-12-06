@@ -890,13 +890,16 @@ static void keys_section(App &a, int g)
             if (const char *pos = sdk_scancode_name(g_lastKeyScancode)) name = pos;   // by position, as the driver sees it
         if (name) {
             // Players reported mixed-up binds: one key bound to two actions pressed both. A key now belongs to one action:
-            // taken from any other action that had it (an action left with no key says so). WASD and the arrows move and
-            // can't be bound to an action.
+            // taken from any other action that had it (an action left with no key says so). 0.7.4 (GitHub #578): the
+            // movement keys are rows of their own, so W A S D and the arrows are taken like any other key.
             const std::string nm = name;
             keyNote.clear();
-            for (const char *mv : { "W", "A", "S", "D", "Up", "Down", "Left", "Right" })
-                if (nm == mv) { keyNote = nm + " moves (W A S D and the arrow keys) - choose another key."; capture = -1; return; }
-            if (nm == "Backslash") { keyNote = "\\ takes a screenshot in every game - choose another key."; capture = -1; return; }
+            const std::string shot = gs::screenshot_key(a.env[g]);   // 0.7.4: the screenshot key, wherever it was moved
+            if (SDL_strcasecmp(nm.c_str(), shot.c_str()) == 0) {
+                keyNote = key_shown(nm) + " takes a screenshot in every game - choose another key.";
+                capture = -1;
+                return;
+            }
             for (int j = 0; j < (int)acts.size(); j++) {
                 if (j == capture) continue;
                 std::string cur = key_get(a, g, acts[j].cvar);
@@ -955,6 +958,14 @@ static void window_key_section(App &a, int g)
            "monitor it is on, and back to its window size and place. Works in the game window in all four games, with or "
            "without Keyboard and mouse. To use another key, add a line such as --bind_cogbox_fullscreen=F12 to "
            "extra-args.txt (a key name, with Alt+, Ctrl+ or Shift+ in front if you like; None turns the key off).");
+    // 0.7.4 (GitHub #433 / #438 / #470): the screenshot / problem-snapshot key, which some layouts don't have where \\ is
+    row_label("Screenshot and problem snapshot key", "", true);
+    ImGui::AlignTextToFramePadding();
+    const std::string shot = gs::screenshot_key(a.env[g]);
+    ImGui::TextUnformatted(tr(shot == "None" ? std::string("Off") : key_shown(shot)).c_str());
+    ui_tip("Saves a picture of the game in your Pictures folder (COGBox) and records what the game was doing at that moment "
+           "for a problem report. Works in all four games. To use another key, add a line such as "
+           "--bind_cogbox_screenshot=F6 to extra-args.txt (a key name; None turns the key off).");
 }
 
 // ---- 0.6.3: the Custom controller layout (Controller layout = Custom) --------------------------------------------------

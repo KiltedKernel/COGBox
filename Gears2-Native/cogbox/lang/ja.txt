@@ -1504,6 +1504,8 @@ The graphics card you chose is not in this PC at the moment - the game picks its
 GAME WINDOW = ゲームウィンドウ
 Windowed / full screen key = ウィンドウ / フルスクリーン切り替えキー
 Switches the game window between a window and full screen (borderless, or exclusive if you chose that) on the monitor it is on, and back to its window size and place. Works in the game window in all four games, with or without Keyboard and mouse. To use another key, add a line such as --bind_cogbox_fullscreen=F12 to extra-args.txt (a key name, with Alt+, Ctrl+ or Shift+ in front if you like; None turns the key off). = ゲームのウィンドウを、表示されているモニター上でウィンドウとフルスクリーン（ボーダーレス、または選択した場合は排他的）に切り替え、戻すときは元のウィンドウのサイズと位置に戻します。4つのゲームすべてのゲームウィンドウで、キーボードとマウスのオン・オフに関係なく使えます。別のキーを使うには、extra-args.txt に --bind_cogbox_fullscreen=F12 のような行を追加します（キー名。必要なら前に Alt+、Ctrl+、Shift+ を付けられます。None でキーを無効にします）。
+Screenshot and problem snapshot key = スクリーンショット / 不具合スナップショットのキー
+Saves a picture of the game in your Pictures folder (COGBox) and records what the game was doing at that moment for a problem report. Works in all four games. To use another key, add a line such as --bind_cogbox_screenshot=F6 to extra-args.txt (a key name; None turns the key off). = ゲームの画像をピクチャ フォルダー (COGBox) に保存し、その瞬間にゲームが何をしていたかを不具合レポート用に記録します。4 作すべてで使えます。別のキーにするには、extra-args.txt に --bind_cogbox_screenshot=F6 のような行を追加してください (キー名。None でキーを無効にします)。
 # 0.6.3: the Custom controller layout, edited on the Controls tab (machine-made translation, please check)
 Custom (choose below) = カスタム（下で選択）
 Customise... = カスタマイズ...

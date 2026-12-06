@@ -390,6 +390,19 @@ int summary() {
             if (key(w.first) != w.second) { std::cout << "FAIL window key, want " << w.second << " got " << key(w.first) << "\n"; ++fails; }
         if (std::string(kWindowKeyDefault) != "Alt+Return") { std::cout << "FAIL window key default\n"; ++fails; }
     }
+    // 0.7.4 (GitHub #433 / #438 / #470): the screenshot / problem-snapshot key: \\ unless extra-args.txt changes it
+    {
+        Environment e;
+        auto key = [&](std::vector<std::string> lines) { e.extra_args_lines = std::move(lines); return screenshot_key(e); };
+        const std::pair<std::vector<std::string>, const char*> want[] = {
+            { {}, "Backslash" },
+            { { "# --bind_cogbox_screenshot=F6", "--bind_cogbox_fullscreen=F12" }, "Backslash" },   // a comment, the other key
+            { { "--bind_cogbox_screenshot=F6" }, "F6" },
+            { { "--bind_cogbox_screenshot=F6", "--bind_cogbox_screenshot=None" }, "None" } };   // the last line wins
+        for (const auto& w : want)
+            if (key(w.first) != w.second) { std::cout << "FAIL screenshot key, want " << w.second << " got " << key(w.first) << "\n"; ++fails; }
+        if (window_key(Environment{}) != "Alt+Return") { std::cout << "FAIL window key after the shared helper\n"; ++fails; }
+    }
     // Achievements part 4: the popup settings are on their own tab, with these labels
     {
         const std::pair<const char*, const char*> want[] = {

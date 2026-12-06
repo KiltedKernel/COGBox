@@ -328,6 +328,11 @@ const std::vector<KeyAction> &key_actions(Game g = Game::Gears2);
 // wins; "None" = off), else the default. The key text is the games' own: [Alt+][Ctrl+][Shift+]<key name>.
 constexpr const char *kWindowKeyDefault = "Alt+Return";
 std::string window_key(const Environment &env);
+// 0.7.4 (GitHub #433 / #438 / #470): the screenshot key, which also saves the diagnostic snapshot for a problem report
+// (the games' bind_cogbox_screenshot). \ is not where players look for it on many keyboard layouts, so the Controls tab
+// shows it and a --bind_cogbox_screenshot=<key> line in extra-args.txt changes it (the last line wins; "None" = off).
+constexpr const char *kScreenshotKeyDefault = "Backslash";
+std::string screenshot_key(const Environment &env);
 // 0.6.3 (reviews r49 / r50): one value for all games - the Shared options and the text ones (kept once, Store::texts).
 // Before a save, each unsaved page's Shared / text values that differ from what the store holds (its edits; compared after
 // that game's clamp, as view() shows them - r51) go to every page (clamped for each game), so a change on one page shows
