@@ -269,6 +269,13 @@ std::vector<Option> make_options(Game g) {
                "16:10 and 4:3 tell the game the screen's shape, so it makes a picture of that shape and lays out its HUD "
                "itself (16:10: a taller view, for a Steam Deck or a 16:10 laptop). Auto = 16:10 on a 16:10 screen, else "
                "16:9 (4:3 is untested: choose it yourself). Not with Ultrawide.", 0), "aspect43", "!Ultrawide");
+    // 0.7.4 (Shagg 6 Dec 09:26: the 27 Nov "console HUD size at every resolution" rule revoked - players set their HUD
+    // per resolution): --gowN_hud_scale, the HUD in percent of the console's at every output (true 1080p and the scaled
+    // 1440p / 4K / 5K alike). Console size = nothing sent, as before.
+    add(choice("HudSize", "HUD size", Tab::Display, PG, { "Console size", "90%", "80%", "70%", "60%", "50%" }, 0,
+               "The size of the in-game HUD (health, ammo, reload bar, crosshair), as a share of the console's. Console "
+               "size is the Xbox 360's size at every resolution. 67% at 1080p is about the HUD's pixel size on a 1080p "
+               "console screen; at 1440p and 4K the smaller sizes keep it crisp.", 0), "hudsize");
 
     // ---- Graphics ------------------------------------------------------------------------------------------------
     add(choice("Preset", "Quality preset", Tab::Graphics, PG, { "Original (as on the console)", "High", "Ultra", "Custom" }, 3,
@@ -1177,7 +1184,7 @@ const char* option_since(const std::string& id) {   // 0.7.3 (#564): add a line 
     static const std::pair<const char*, const char*> k[] = {
         { "ShakeExplosion", "0.7.2" }, { "LookAccel", "0.7.2" }, { "UiAnimSpeed", "0.7.2" }, { "HordeOpenSession", "0.7.2" },
         { "VersusBotsCog", "0.7.2" }, { "VersusBotsDiffCog", "0.7.2" }, { "VersusBotsDiffLocust", "0.7.2" },
-        { "AimFriction", "0.7.3" }, { "G1Shadows", "0.7.3" } };
+        { "AimFriction", "0.7.3" }, { "G1Shadows", "0.7.3" }, { "HudSize", "0.7.4" } };
     for (const auto& [i, v] : k) if (id == i) return v;
     return "";
 }
@@ -1340,6 +1347,9 @@ Availability can(Game g, const std::string& f, Version ver, const Environment& e
         if (g == Game::Gears1) return no("Gears 1's engine (2006) has no mip-fade setting - its sharper textures already show at once.");
     } else if (f == "aniso") {
         if (g == Game::Gears1 && !cap_exe(env, "gow1_aniso16")) return no(not_yet(gi, "needs its next build"));
+    } else if (f == "hudsize") {   // 0.7.4: --gowN_hud_scale, each game's exe from 0.7.4
+        static const char* const k_hud[kGameCount] = { "gow2_hud_scale", "gow3_hud_scale", "gowj_hud_scale", "gow1_hud_scale" };
+        if (!cap_exe(env, k_hud[gi])) return no(not_yet(gi, "needs its next build"));
     } else if (f == "texcache") {   // 0.6.4 (GitHub #341): layer 0's cvar, in every game's exe
         if (!cap_exe(env, "gow2_renderer_texture_cache_mb")) return no(not_yet(gi, "needs its next build"));
     } else if (f == "pool") {
@@ -2829,6 +2839,12 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
         static const int k_cacheMb[4] = { 512, 1024, 2048, 4096 };
         const int mb = k_cacheMb[std::max(0, std::min(3, s.i("TexCacheSize")))];
         if (mb != 512) a.push_back("--gow2_renderer_texture_cache_mb=" + std::to_string(mb));
+    }
+    // 0.7.4: HUD size (percent of the console's); Console size sends nothing
+    if (avail("HudSize") && s.i("HudSize") > 0) {
+        static const char* const k_hud[kGameCount] = { "--gow2_hud_scale=", "--gow3_hud_scale=", "--gowj_hud_scale=", "--gow1_hud_scale=" };
+        static const int k_pct[6] = { 0, 90, 80, 70, 60, 50 };
+        a.push_back(k_hud[gi] + std::to_string(k_pct[std::min(5, s.i("HudSize"))]));
     }
     // PS1 866-867: Gears 3 / Judgment trilinear and fast mip fade (on by default there, so always sent)
     if (isG3) { a.push_back("--gow3_trilinear=" + fmt_bool(s.b("Trilinear"))); a.push_back("--gow3_fast_mip_fade=" + fmt_bool(s.b("MipFade"))); }

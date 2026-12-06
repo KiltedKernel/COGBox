@@ -798,6 +798,24 @@ int summary() {
                     if (got != want || n > 1) { std::cout << "FAIL texture cache (game " << int(g) << ", cap " << cap << ", pick " << pick
                                                           << ", old " << old << "): '" << got << "'\n"; ++fails; }
                 }
+    // 0.7.4: HUD size - Console size sends nothing; 90-50% send --gowN_hud_scale; nothing for an exe without the cvar
+    for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
+        for (int cap = 0; cap <= 1; ++cap)
+            for (int pick = 0; pick <= 5; ++pick) {
+                static const char* const k_cv[4] = { "gow2_hud_scale", "gow3_hud_scale", "gowj_hud_scale", "gow1_hud_scale" };
+                const std::string cv = k_cv[static_cast<int>(g)];
+                Environment e; e.update_ready = true;
+                e.cap.exe_has = [cap, cv](const std::string& n) { return cap || n != cv; };
+                e.cap.runtime_has = e.cap.exe_has; e.cap.file_next_to_exe = e.cap.exe_has;
+                Store st; Settings s = st.view(g, e);
+                s.set("HudSize", pick);
+                const std::vector<std::string> a = build_args(g, Version::TitleUpdate, s, e, nullptr);
+                std::string got;
+                for (const std::string& x : a) if (x.find("_hud_scale=") != std::string::npos) got = x;
+                static const int k_pct[6] = { 0, 90, 80, 70, 60, 50 };
+                const std::string want = cap && pick ? "--" + cv + "=" + std::to_string(k_pct[pick]) : "";
+                if (got != want) { std::cout << "FAIL HUD size (game " << int(g) << ", cap " << cap << ", pick " << pick << "): '" << got << "'\n"; ++fails; }
+            }
     // 0.7.3 (GitHub #564): NEW tags - version compare and the options' first versions
     {
         struct { const char* a; const char* b; bool want; } vc[] = { { "0.7.3", "0.7.2", true }, { "0.7.2", "0.7.3", false },

@@ -1444,16 +1444,34 @@ CANVAS_EXEC(82749850)  // Canvas.StrLen
 REXCVAR_DEFINE_BOOL(gow3_native_hud_layout720, true, "Gears3",
                     "With --gow3_native_lines: the in-game HUD lays out in the console's 1280x720 and is scaled to the "
                     "screen (off = the HUD in screen pixels, smaller, as in 0.6.6 / 0.6.7)");
+// 0.7.4 (Shagg 6 Dec 09:26 - the 27 Nov "console size at every resolution" rule revoked: players set their HUD per
+// resolution): the HUD size in percent of the console's, at every output - true lines (1080p / 900p / 768p / 800p) and
+// the scaled 720p path (1440p / 4K / 5K, ultrawide) alike. 0 = as before (the console's size; at true lines
+// --gow3_native_hud_layout720=false still gives screen pixels).
+REXCVAR_DEFINE_INT32(gow3_hud_scale, 0, "Gears3",
+                     "HUD size in percent of the console's (50-100) at every resolution; 0 = as before (the console's "
+                     "size)")
+    .range(0, 100);
 #if defined(GOW3_TU6) && GOW3_TU6
 namespace {
 uint32_t gow3_HudLines() {
   const int32_t v = REXCVAR_GET(gow3_native_lines);
   return (v >= 240 && v != 720 && v <= 4320) ? uint32_t(v) : 0u;   // to-do list 25 Nov (true FSR / DLSS at every output): 240-719 too
 }
+// 0.7.4: the HUD transform's factor for this frame (the canvas is laid out in its pixels / factor and drawn x factor);
+// 1 = the game's own canvas, nothing to do
+float gow3_HudFactor() {
+  const uint32_t lines = gow3_HudLines();
+  const float screen = (lines ? float(lines) : 720.0f) / 720.0f;
+  const int32_t pct = REXCVAR_GET(gow3_hud_scale);
+  if (pct >= 50 && pct <= 100) return screen * float(pct) / 100.0f;
+  return lines && REXCVAR_GET(gow3_native_hud_layout720) ? screen : 1.0f;
+}
 }  // namespace
 namespace {
 constexpr uint32_t kgow3_HudUpdateRet = 0x82627778u, kgow3_HudPushRet = 0x826277F4u;
 thread_local bool t_gow3_hud_scaled = false;
+thread_local float t_gow3_hud_k = 1.0f;
 float gow3_HudLoadF(const uint8_t* base, uint32_t a) {
   const uint32_t v = ue3::native_viewport::Load32(base, a);
   float f;
@@ -1473,19 +1491,20 @@ void gow3_HudStoreF(uint8_t* base, uint32_t a, float f) {
 extern "C" void __imp__sub_827483C0(PPCContext& __restrict ctx, uint8_t* base);
 extern "C" void sub_827483C0(PPCContext& __restrict ctx, uint8_t* base) {  // UCanvas::Update
   const uint32_t canvas = ctx.r3.u32;
-  const uint32_t lines = gow3_HudLines();
-  if (uint32_t(ctx.lr) == kgow3_HudUpdateRet && lines && lines != 720u && REXCVAR_GET(gow3_native_hud_layout720) &&
+  const float k = gow3_HudFactor();
+  if (uint32_t(ctx.lr) == kgow3_HudUpdateRet && (k < 0.999f || k > 1.001f) &&
       ue3::native_viewport::InHeap(canvas) && ue3::obj::Readable(canvas + 104u, 8)) {
     const uint32_t w0 = ue3::native_viewport::Load32(base, canvas + 104u), h0 = ue3::native_viewport::Load32(base, canvas + 108u);
     if (w0 >= 64u && w0 <= 16384u && h0 >= 64u && h0 <= 16384u) {
-      const uint32_t w1 = (w0 * 720u + lines / 2u) / lines, h1 = (h0 * 720u + lines / 2u) / lines;
+      const uint32_t w1 = uint32_t(float(w0) / k + 0.5f), h1 = uint32_t(float(h0) / k + 0.5f);
       gow3_HudStore32(base, canvas + 104u, w1);
       gow3_HudStore32(base, canvas + 108u, h1);
       t_gow3_hud_scaled = true;
+      t_gow3_hud_k = k;
       static std::atomic<int> told{0};
       if (told.fetch_add(1) < 4)
-        REXLOG_INFO("gow3_native_hud_layout720: HUD canvas 0x{:08X} {}x{} -> {}x{} (console pixels, scaled x{:.3f})", canvas,
-                    w0, h0, w1, h1, double(lines) / 720.0);
+        REXLOG_INFO("gow3_native_hud_layout720: HUD canvas 0x{:08X} {}x{} -> {}x{} (laid out / {:.3f}, drawn x that)", canvas,
+                    w0, h0, w1, h1, double(k));
     }
   }
   __imp__sub_827483C0(ctx, base);
@@ -1495,7 +1514,7 @@ extern "C" void sub_82745948(PPCContext& __restrict ctx, uint8_t* base) {  // FC
   if (uint32_t(ctx.lr) == kgow3_HudPushRet) {
     if (t_gow3_hud_scaled && ue3::obj::Readable(ctx.r4.u32, 64)) {
       const uint32_t m = ctx.r4.u32;
-      const float k = float(gow3_HudLines()) / 720.0f;
+      const float k = t_gow3_hud_k;
       for (uint32_t i = 0; i < 8; ++i) gow3_HudStoreF(base, m + 4u * i, gow3_HudLoadF(base, m + 4u * i) * k);
       static std::atomic<int> told{0};
       if (told.fetch_add(1) < 4)
