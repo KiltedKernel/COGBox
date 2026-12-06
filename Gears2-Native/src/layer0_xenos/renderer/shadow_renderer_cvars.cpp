@@ -1286,6 +1286,14 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_clear_word_transfer_fast, true,  /* 0.7.2: #55
 REXCVAR_DEFINE_BOOL(gow2_renderer_depth_clear_fast, true,  /* 0.7.2: #551 (fremanhl21), on in all four games */ "Gears2",
                     "Session 5 (S5.4): replace fullscreen/rect constant-Z depth/stencil clear draws (VS 1E6883FC) on "
                     "1x targets with native ClearDepthStencil calls");
+REXCVAR_DEFINE_BOOL(gow2_renderer_fill_vs_gears1_same, false, "Gears2",
+                    "Gears 1's clear VS 0A6D1DD7767FDF27 (older XDK) is taken as 1E6883FC wherever that hash is "
+                    "special (constant-Z fill rect, S5.4 depth_clear_fast): the microcode differs only in the unused "
+                    "third-operand select of its two MAX moves and in a no-write padding ALU word");
+REXCVAR_DEFINE_BOOL(gow2_renderer_quad_vs_gears1, false, "Gears2",
+                    "Gears 1's full-screen quad VS C843E77CA4324C92 is read as E3069249 for the quad's rectangle (its "
+                    "vertex fetches and position export are the same), so a full-screen pass that overwrites a target "
+                    "skips the EDRAM transfer into it (S3.2 colour_fill_transfer_skip)");
 REXCVAR_DEFINE_BOOL(gow2_renderer_word_transfer_fast_same_layout, true,  /* 0.7.2: #551 (fremanhl21), on in all four games */ "Gears2",
                     "Session 6 (S6.3): fast 1:1 Load() path in EDRAM WordTransfer when colour source and destination "
                     "share base, pitch, scale, and bpp (32->32 or 64->64)");

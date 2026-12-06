@@ -383,5 +383,7 @@ REXCVAR_DECLARE(bool, gow2_renderer_scaled_direct_smart);
 REXCVAR_DECLARE(bool, gow2_renderer_front_direct_present);
 REXCVAR_DECLARE(bool, gow2_renderer_clear_word_transfer_fast);
 REXCVAR_DECLARE(bool, gow2_renderer_depth_clear_fast);
+REXCVAR_DECLARE(bool, gow2_renderer_fill_vs_gears1_same);
+REXCVAR_DECLARE(bool, gow2_renderer_quad_vs_gears1);
 REXCVAR_DECLARE(bool, gow2_renderer_word_transfer_fast_same_layout);
 REXCVAR_DECLARE(bool, gow2_renderer_scaled_direct_7e3_f16);

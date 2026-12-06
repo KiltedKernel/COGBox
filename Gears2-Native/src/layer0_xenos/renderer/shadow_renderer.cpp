@@ -864,6 +864,8 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
       const double m = std::clamp(double(REXCVAR_GET(gow2_renderer_decal_min_bias)), 0.0, 0.1);
       decal_min_bias_ = m > 0.0 ? int32_t(std::ceil(m * double(1u << 21))) << 3 : 0;
     }
+    fill_vs_gears1_same_ = REXCVAR_GET(gow2_renderer_fill_vs_gears1_same);
+    quad_vs_gears1_ = REXCVAR_GET(gow2_renderer_quad_vs_gears1);
     {   // job 709
       const std::string list = REXCVAR_GET(gow2_renderer_fill_vs_extra);
       size_t at = 0;
@@ -10099,7 +10101,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
           fill_.stencil = ds.stencil_enable && ds.single_write_mask == 0xFF && depth_always && always(ds.front) &&
                           always(ds.back);
           fill_.valid = fill_.rect.x1 > fill_.rect.x0 && fill_.rect.y1 > fill_.rect.y0 && (fill_.depth || fill_.stencil);
-          if (vs_hash == 0x1E6883FCCDE1F688ull && fill_.valid && ps.viewport.z_min <= ps.viewport.z_max) {
+          if (IsFillVs1E68(vs_hash) && fill_.valid && ps.viewport.z_min <= ps.viewport.z_max) {
             const float fz0 = f(0, 2), fz1 = f(1, 2), fz2 = f(2, 2);
             if (std::isfinite(fz0) && std::isfinite(fz1) && std::isfinite(fz2) &&
                 std::fabs(fz1 - fz0) < 1e-6f && std::fabs(fz2 - fz0) < 1e-6f) {
@@ -10407,7 +10409,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                   own.drawn.x1, own.drawn.y1, vsg.vfetch_formats, fetches);
     }
     const bool fast_depth_clear = REXCVAR_GET(gow2_renderer_depth_clear_fast) &&
-                                  vs_hash == 0x1E6883FCCDE1F688ull && colour_count == 0 && depth_bound &&
+                                  IsFillVs1E68(vs_hash) && colour_count == 0 && depth_bound &&
                                   !occ_open_.open && !ib && prim == 0x08 && index_count == 3 && !tess_n &&
                                   key.msaa == 0 && fill_.valid && fill_.const_z &&
                                   (fill_.depth || fill_.stencil) && (!fill_.depth || ds.depth_enable) &&
@@ -15861,6 +15863,13 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   uint32_t fill_rects_logged_ = 0;
   bool fill_trim_ = false;
   std::vector<uint64_t> fill_vs_extra_;   // job 709
+  bool fill_vs_gears1_same_ = false;      // --gow2_renderer_fill_vs_gears1_same
+  bool quad_vs_gears1_ = false;           // --gow2_renderer_quad_vs_gears1
+  // The rect-list fill/clear VS 1E6883FCCDE1F688, or Gears 1's 0A6D1DD7767FDF27 (the same microcode but for the unused
+  // third-operand select of its two MAX moves and a no-write padding ALU word; vertices 28 bytes, x y z first).
+  bool IsFillVs1E68(uint64_t h) const {
+    return h == 0x1E6883FCCDE1F688ull || (fill_vs_gears1_same_ && h == 0x0A6D1DD7767FDF27ull);
+  }
   float occ_slope_bias_ = 1.0f;            // --gow2_renderer_occlusion_slope_bias
   int32_t overlay_nudge_ = 0;              // job 712 (off: did not stop the blood flicker, 13:57 at 64 steps)
   int32_t decal_min_bias_ = 0;             // job 713: 0 = off
@@ -15918,6 +15927,13 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     } else if (vs_hash == 0xE3069249D7521BCBull) {
       stride = 32u;
       has_w = true;
+    } else if (quad_vs_gears1_ && vs_hash == 0xC843E77CA4324C92ull) {
+      // Gears 1's full-screen quad VS: E3069249's two vertex fetches byte for byte (32-byte vertices, x y z w then
+      // u v) and the same position export straight from the fetched register; only its texture-coordinate exports
+      // differ, so the UVs are not taken as identity.
+      stride = 32u;
+      has_w = true;
+      out_identity_uv = nullptr;
     } else {
       return false;
     }
