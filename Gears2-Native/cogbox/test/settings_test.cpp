@@ -483,6 +483,24 @@ int summary() {
             }
         }
     }
+    {   // GitHub #530 (0.7.3.1, checked again for 0.7.4): Judgment gets the decal offset minimum off, exactly once and
+        // before extra-args.txt (a player's own line comes later and wins); no other game gets the switch
+        for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment }) {
+            Environment e; e.update_ready = true;
+            e.cap.exe_has = [](const std::string&) { return true; };
+            e.cap.runtime_has = e.cap.exe_has; e.cap.file_next_to_exe = e.cap.exe_has;
+            e.extra_args_lines = { "--gow2_renderer_decal_min_bias=0.002" };
+            Store st; Settings s = st.view(g, e);
+            const std::vector<std::string> a = build_args(g, effective_version(g, s, e), s, e, nullptr);
+            int ours = -1, theirs = -1, n = 0;
+            for (int i = 0; i < (int)a.size(); i++) {
+                if (a[i] == "--gow2_renderer_decal_min_bias=0") { ours = i; n++; }
+                if (a[i] == "--gow2_renderer_decal_min_bias=0.002") theirs = i;
+            }
+            const bool ok = g == Game::Judgment ? (n == 1 && theirs > ours) : (n == 0 && theirs >= 0);
+            if (!ok) { std::cout << "FAIL #530 decal min bias game " << int(g) << " ours " << ours << " theirs " << theirs << "\n"; ++fails; }
+        }
+    }
     {   // cg050: "Faster game code" is no user option; 0.6.3: no -normal exe or crash fallback either (one build per game)
         for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
             if (find_option(g, "FastCode")) { std::cout << "FAIL FastCode should not be a user option\n"; ++fails; }

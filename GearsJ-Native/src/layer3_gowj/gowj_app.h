@@ -139,7 +139,10 @@ class GowjApp : public rex::ReXApp {
     // of 2 float24 steps that came with it (job 712's switch) made blood show through pillars and sandbags, a noise
     // stripe in cutscenes and Paduk's testimony glitch - the reporter's runs with it at 0 were clean (with only a smaller
     // decal bias they were not) - so it is off again, as in every other game.
-    game_default("gow2_renderer_decal_min_bias", "0.01");
+    // GitHub #530 (0.7.4): the decal offset minimum is off too - the 0.01 raised the game's offset 1008 to 167776 and
+    // rubble and decals showed through desks and sandbags (both at 0 clean on 0.7.2). 0.7.3.1's launcher already sent
+    // --gow2_renderer_decal_min_bias=0; now the game's own default agrees, so a start without the launcher matches it.
+    // Gears 1 keeps its 0.01 (its blood flicker, job 713).
     // GitHub #526 (as Gears 3): text magnified with point sampling looks like 2x2 blocks above 1x - job b2480: Judgment's
     // title-screen "PRESS START" at 2x is exactly its 1x text enlarged; linear magnification of 8-bit / DXT4_5 textures
     game_default("gow2_renderer_scaled_point_mag_linear", "true");
