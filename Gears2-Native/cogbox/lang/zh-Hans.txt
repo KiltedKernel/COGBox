@@ -2170,3 +2170,6 @@ Gears 3 always reads saves from Xenia. = Gears 3 始终可读取来自 Xenia 的
 ALL GAMES = 所有游戏
 This setting is the same in all four games. = 此设置在四款游戏中相同。
 This setting is for this game only. = 此设置仅适用于本游戏。
+# 0.7.4 (GitHub #584)
+Crosshair = 准星
+Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = 显示准星。关闭后只隐藏准星：弹药计数、主动装填条和其余 HUD 保留。狙击镜仍会显示。

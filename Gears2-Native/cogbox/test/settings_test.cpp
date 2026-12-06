@@ -816,6 +816,22 @@ int summary() {
                 const std::string want = cap && pick ? "--" + cv + "=" + std::to_string(k_pct[pick]) : "";
                 if (got != want) { std::cout << "FAIL HUD size (game " << int(g) << ", cap " << cap << ", pick " << pick << "): '" << got << "'\n"; ++fails; }
             }
+    // 0.7.4 (GitHub #584): Crosshair - shown by default (nothing sent); off sends --gowN_hide_crosshair=true; nothing for an
+    // exe without the switch
+    for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
+        for (int cap = 0; cap <= 1; ++cap)
+            for (int shown = -1; shown <= 1; ++shown) {
+                static const char* const k_cv[4] = { "gow2_hide_crosshair", "gow3_hide_crosshair", "gowj_hide_crosshair", "gow1_hide_crosshair" };
+                const std::string cv = k_cv[static_cast<int>(g)];
+                Environment e; e.update_ready = true;
+                e.cap.exe_has = [cap, cv](const std::string& n) { return cap || n != cv; };
+                e.cap.runtime_has = e.cap.exe_has; e.cap.file_next_to_exe = e.cap.exe_has;
+                Store st; Settings s = st.view(g, e);
+                if (shown >= 0) s.set("Crosshair", shown);   // -1: the default
+                const std::vector<std::string> a = build_args(g, Version::TitleUpdate, s, e, nullptr);
+                const bool got = std::find(a.begin(), a.end(), "--" + cv + "=true") != a.end();
+                if (got != (cap && shown == 0)) { std::cout << "FAIL crosshair (game " << int(g) << ", cap " << cap << ", shown " << shown << ")\n"; ++fails; }
+            }
     // 0.7.4 (GitHub #588): Saves from Xenia - --cogbox_online_xuid0 only when on, never for Gears 3 or a runtime without it
     for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
         for (int cap = 0; cap <= 1; ++cap)

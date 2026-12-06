@@ -2174,3 +2174,6 @@ Gears 3 always reads saves from Xenia. = Gears 3 всегда читает со�
 ALL GAMES = ВСЕ ИГРЫ
 This setting is the same in all four games. = Эта настройка одинакова во всех четырёх играх.
 This setting is for this game only. = Эта настройка только для этой игры.
+# 0.7.4 (GitHub #584)
+Crosshair = Прицел
+Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = Показывает прицел. Выключено скрывает только прицел: счётчик патронов, полоса активной перезарядки и остальной интерфейс остаются. Снайперский прицел по-прежнему отображается.

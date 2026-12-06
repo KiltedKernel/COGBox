@@ -276,6 +276,10 @@ std::vector<Option> make_options(Game g) {
                "The size of the in-game HUD (health, ammo, reload bar, crosshair), as a share of the console's. Console "
                "size is the Xbox 360's size at every resolution. 67% at 1080p is about the HUD's pixel size on a 1080p "
                "console screen; at 1440p and 4K the smaller sizes keep it crisp.", 0), "hudsize");
+    // 0.7.4 (GitHub #584): the crosshair alone off (--gowN_hide_crosshair); on = shown, as before
+    add(make("Crosshair", "Crosshair", Tab::Display, Kind::Bool, PG, 1,
+             "Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of "
+             "the HUD stay. The sniper scope still shows.", 0), "crosshair");
 
     // ---- Graphics ------------------------------------------------------------------------------------------------
     add(choice("Preset", "Quality preset", Tab::Graphics, PG, { "Original (as on the console)", "High", "Ultra", "Custom" }, 3,
@@ -1190,7 +1194,7 @@ const char* option_since(const std::string& id) {   // 0.7.3 (#564): add a line 
     static const std::pair<const char*, const char*> k[] = {
         { "ShakeExplosion", "0.7.2" }, { "LookAccel", "0.7.2" }, { "UiAnimSpeed", "0.7.2" }, { "HordeOpenSession", "0.7.2" },
         { "VersusBotsCog", "0.7.2" }, { "VersusBotsDiffCog", "0.7.2" }, { "VersusBotsDiffLocust", "0.7.2" },
-        { "AimFriction", "0.7.3" }, { "G1Shadows", "0.7.3" }, { "HudSize", "0.7.4" }, { "XeniaSaves", "0.7.4" } };
+        { "AimFriction", "0.7.3" }, { "G1Shadows", "0.7.3" }, { "HudSize", "0.7.4" }, { "XeniaSaves", "0.7.4" }, { "Crosshair", "0.7.4" } };
     for (const auto& [i, v] : k) if (id == i) return v;
     return "";
 }
@@ -1356,6 +1360,9 @@ Availability can(Game g, const std::string& f, Version ver, const Environment& e
     } else if (f == "hudsize") {   // 0.7.4: --gowN_hud_scale, each game's exe from 0.7.4
         static const char* const k_hud[kGameCount] = { "gow2_hud_scale", "gow3_hud_scale", "gowj_hud_scale", "gow1_hud_scale" };
         if (!cap_exe(env, k_hud[gi])) return no(not_yet(gi, "needs its next build"));
+    } else if (f == "crosshair") {   // 0.7.4 (GitHub #584): --gowN_hide_crosshair, each game's exe from 0.7.4
+        static const char* const k_xh[kGameCount] = { "gow2_hide_crosshair", "gow3_hide_crosshair", "gowj_hide_crosshair", "gow1_hide_crosshair" };
+        if (!cap_exe(env, k_xh[gi])) return no(not_yet(gi, "needs its next build"));
     } else if (f == "texcache") {   // 0.6.4 (GitHub #341): layer 0's cvar, in every game's exe
         if (!cap_exe(env, "gow2_renderer_texture_cache_mb")) return no(not_yet(gi, "needs its next build"));
     } else if (f == "pool") {
@@ -2854,6 +2861,11 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
         static const char* const k_hud[kGameCount] = { "--gow2_hud_scale=", "--gow3_hud_scale=", "--gowj_hud_scale=", "--gow1_hud_scale=" };
         static const int k_pct[6] = { 0, 90, 80, 70, 60, 50 };
         a.push_back(k_hud[gi] + std::to_string(k_pct[std::min(5, s.i("HudSize"))]));
+    }
+    // 0.7.4 (GitHub #584): crosshair off - sent only when the box is off
+    if (avail("Crosshair") && !on("Crosshair")) {
+        static const char* const k_xh[kGameCount] = { "--gow2_hide_crosshair=true", "--gow3_hide_crosshair=true", "--gowj_hide_crosshair=true", "--gow1_hide_crosshair=true" };
+        a.push_back(k_xh[gi]);
     }
     // 0.7.4 (GitHub #588): saves from Xenia - every game's online-XUID-only answer 0 (SDK patch 165)
     if (avail("XeniaSaves") && on("XeniaSaves")) a.push_back("--cogbox_online_xuid0=true");

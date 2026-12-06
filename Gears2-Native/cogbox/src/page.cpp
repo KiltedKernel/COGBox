@@ -2330,7 +2330,7 @@ static void about_tab(App &a, int g)
 
 // ---- the settings tabs' groups (presentation only: which heading an option shows under) -------------------------------
 struct TabGroups { const char *heading[5]; const char *const *ids[5]; int column[5]; };   // 5: AUDIO (23 Nov)   // column: 0.6.5, two-column page
-static const char *const k_dispScreen[] = { "Fullscreen", "WindowSize", "Monitor", "Ultrawide", "AspectRatio", "HudSize", "HideNotes", nullptr };
+static const char *const k_dispScreen[] = { "Fullscreen", "WindowSize", "Monitor", "Ultrawide", "AspectRatio", "HudSize", "Crosshair", "HideNotes", nullptr };
 static const char *const k_dispFrames[] = { "Vsync", "FrameCap", "FpsMode", nullptr };
 static const char *const k_dispPicture[] = { "HDR", "PaperWhite", "Peak", nullptr };
 static const char *const k_gfxQuality[] = { "GraphicsCard", "Api", "WineApi", "Preset", "Resolution", "AAMode", "DlssModel", "Sharpening", "UpscaleFilter", "Sharpen", "SceneMode", "FrameGen", nullptr };   // GitHub #496: Sharpening

@@ -2168,3 +2168,6 @@ Gears 3 always reads saves from Xenia. = Gears 3는 항상 Xenia 세이브를 �
 ALL GAMES = 모든 게임
 This setting is the same in all four games. = 이 설정은 네 게임 모두에 똑같이 적용돼요.
 This setting is for this game only. = 이 설정은 이 게임에만 적용돼요.
+# 0.7.4 (GitHub #584)
+Crosshair = 조준점
+Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = 조준점을 보여요. 끄면 조준점만 사라지고 탄약 표시, 액티브 리로드 바와 나머지 HUD는 그대로예요. 저격 스코프는 계속 보여요.

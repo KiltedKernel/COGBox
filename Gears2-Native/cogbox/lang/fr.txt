@@ -2168,3 +2168,6 @@ Gears 3 always reads saves from Xenia. = Gears 3 lit toujours les sauvegardes de
 ALL GAMES = TOUS LES JEUX
 This setting is the same in all four games. = Ce réglage est le même dans les quatre jeux.
 This setting is for this game only. = Ce réglage ne concerne que ce jeu.
+# 0.7.4 (GitHub #584)
+Crosshair = Réticule
+Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = Affiche le réticule. Désactivé, seul le réticule disparaît : le compteur de munitions, la barre de rechargement actif et le reste de l'ATH restent. La lunette du fusil de précision s'affiche toujours.

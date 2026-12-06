@@ -2168,3 +2168,6 @@ Gears 3 always reads saves from Xenia. = Gears 3 liest Spielstände aus Xenia im
 ALL GAMES = ALLE SPIELE
 This setting is the same in all four games. = Diese Einstellung gilt für alle vier Spiele.
 This setting is for this game only. = Diese Einstellung gilt nur für dieses Spiel.
+# 0.7.4 (GitHub #584)
+Crosshair = Fadenkreuz
+Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = Zeigt das Fadenkreuz. Aus blendet nur das Fadenkreuz aus: Munitionsanzeige, Active-Reload-Leiste und das übrige HUD bleiben. Das Scharfschützenzielfernrohr wird weiter angezeigt.

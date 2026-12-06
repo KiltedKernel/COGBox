@@ -2168,3 +2168,6 @@ Gears 3 always reads saves from Xenia. = O Gears 3 sempre lê saves do Xenia.
 ALL GAMES = TODOS OS JOGOS
 This setting is the same in all four games. = Esta configuração é a mesma nos quatro jogos.
 This setting is for this game only. = Esta configuração vale só para este jogo.
+# 0.7.4 (GitHub #584)
+Crosshair = Mira
+Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = Mostra a mira. Desligado esconde só a mira: o contador de munição, a barra de recarga ativa e o resto do HUD continuam. A luneta do rifle de precisão continua aparecendo.

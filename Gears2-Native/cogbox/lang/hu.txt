@@ -2096,3 +2096,6 @@ Gears 3 always reads saves from Xenia. = A Gears 3 mindig beolvassa a Xeniából
 ALL GAMES = MINDEN JÁTÉK
 This setting is the same in all four games. = Ez a beállítás mind a négy játékban ugyanaz.
 This setting is for this game only. = Ez a beállítás csak erre a játékra vonatkozik.
+# 0.7.4 (GitHub #584)
+Crosshair = Célkereszt
+Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = Megjeleníti a célkeresztet. Kikapcsolva csak a célkereszt tűnik el: a lőszerszámláló, az aktív újratöltés sávja és a HUD többi része marad. A mesterlövész távcső továbbra is látszik.

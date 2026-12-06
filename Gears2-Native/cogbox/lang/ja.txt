@@ -2170,3 +2170,6 @@ Gears 3 always reads saves from Xenia. = Gears 3は常にXeniaのセーブデー
 ALL GAMES = 全ゲーム共通
 This setting is the same in all four games. = この設定は4作すべてで共通です。
 This setting is for this game only. = この設定はこのゲームだけのものです。
+# 0.7.4 (GitHub #584)
+Crosshair = 照準
+Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = 照準を表示します。オフにすると照準だけが消え、弾数表示、アクティブリロードのバー、そのほかのHUDは残ります。スナイパーのスコープは表示されます。
