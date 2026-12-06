@@ -10344,6 +10344,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
         }
         // the skipped draw samples the saved copy: a read of it (--gow2_renderer_unread_scaled_skip, and the dead copies)
         if (unread_open_) UnreadReadRange(scene_save_.dest_start, scene_save_.dest_len);
+        if (!dead_open_.empty()) DeadReadRange(scene_save_.dest_start, scene_save_.dest_len);
         return;
       } else if (s3_restore_log_count_ < 12) {
         ++s3_restore_log_count_;
@@ -13920,10 +13921,27 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     }
     // 0.7.0 dead copies (gow2_renderer_skip_dead_resolves): earlier copies this one covers, with no read in between,
     // were dead; then this copy is skipped if it was dead for N frames in a row (same index in the frame, same registers)
+    dead_key_valid_ = false;
     if (info.dest_extent_length && REXCVAR_GET(gow2_renderer_skip_dead_resolves)) {   // review: no bookkeeping while off
       const bool clears = Bits(cc, 8, 1) || rg.depth_clear_enable;
-      uint64_t key = (uint64_t(copy) << 48) ^ XXH3_64bits(resolve_sig_.data(), sizeof(uint32_t) * kResolveSigWords) ^ f1;
+      // Gears 1 (test O): keyed by the copy's place among this frame's copies to the same destination, not among all
+      // of them - the shadow copies before it vary with the lights in view, so one index named different copies from
+      // scene to scene (23 wrong skips in test O, the scene's first copy among them)
+      uint32_t ord = 0;
+      for (auto& d : dead_dest_ord_)
+        if (d.first == rg.copy_dest_base) { ord = ++d.second; break; }
+      if (!ord) { dead_dest_ord_.emplace_back(rg.copy_dest_base, 1u); ord = 1; }
+      uint64_t key = (uint64_t(ord) << 48) ^ XXH3_64bits(resolve_sig_.data(), sizeof(uint32_t) * kResolveSigWords) ^ f1;
+      dead_key_now_ = key;
+      dead_key_valid_ = true;
+      // Gears 1: not while an earlier skipped copy to this destination still waits to be copied over (a wrong skip
+      // would take the copies before it down with it), and only a copy whose last run was its scaled pass alone (no
+      // 1x pass, nothing written to guest memory: skipping it changes only what our GPU draws, never what the CPU sees)
+      bool dead_chain = false;
+      for (const DeadCandidate& c : dead_open_)
+        if (c.skipped && c.base == rg.copy_dest_base) { dead_chain = true; break; }
       const int32_t need = std::clamp(REXCVAR_GET(gow2_renderer_dead_resolve_frames), 2, 600);
+      const uint32_t dest_start = info.dest_extent_start & 0x1FFFFFFFu;
       // the rectangle this copy writes in its destination (pixels): the destination offset + the source rectangle's size
       const int32_t dx0 = int32_t(info.dest_offset_x_div_8) * 8, dy0 = int32_t(info.dest_offset_y_div_8) * 8;
       const int32_t dx1 = dx0 + (info.x1 - info.x0), dy1 = dy0 + (info.y1 - info.y0);
@@ -13931,7 +13949,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       const bool skip = REXCVAR_GET(gow2_renderer_skip_dead_resolves) && !clears && !front_bases_.count(info.dest_base) &&
                         !up_active_ && ao_mode_ != rr::ao::Mode::kGtao && !hl_format_ && !vel_seen_ && !trace_on_ &&
                         !hdr_ && !resolve_readback_ && !dead_banned_.count(key) && st != dead_streak_.end() &&
-                        st->second >= uint32_t(need) && info.dest_supported;
+                        st->second >= uint32_t(need) && info.dest_supported && !dead_chain && dead_lean_.count(key);
+      if (!skip) dead_lean_.erase(key);   // this run decides it again (the colour path marks a scaled-pass-only run)
       // a skipped copy writes nothing: the copies before it stay open until a copy that really writes
       if (!skip)
       for (size_t i = 0; i < dead_open_.size();) {
@@ -13939,26 +13958,37 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
         if (info.dest_supported && c.base == rg.copy_dest_base && c.pitch == rg.copy_dest_pitch &&
             c.height == rg.copy_dest_height && c.bpp == info.dest_bpp_log2 && c.array == rg.copy_dest_array &&
             c.slice == rg.copy_dest_slice && dx0 <= c.rx0 && dy0 <= c.ry0 && dx1 >= c.rx1 && dy1 >= c.ry1 &&
-            c.start >= info.dest_extent_start &&
-            uint64_t(c.start) + c.length <= uint64_t(info.dest_extent_start) + info.dest_extent_length) {
-          if (!c.skipped) { ++dead_streak_[c.key]; ++stats_.dead_resolves; }
+            c.start >= dest_start &&
+            uint64_t(c.start) + c.length <= uint64_t(dest_start) + info.dest_extent_length) {
+          if (!c.skipped && !c.read) { ++dead_streak_[c.key]; ++stats_.dead_resolves; }   // read: live, streak 0
           dead_open_[i] = dead_open_.back();
           dead_open_.pop_back();
+          ++dead_gen_;
         } else {
           ++i;
         }
       }
       if (!clears && info.dest_supported) {
         DeadCandidate c;
-        c.start = info.dest_extent_start; c.length = info.dest_extent_length; c.key = key; c.skipped = skip;
+        c.start = dest_start; c.length = info.dest_extent_length; c.key = key; c.skipped = skip;
         c.base = rg.copy_dest_base; c.pitch = rg.copy_dest_pitch; c.height = rg.copy_dest_height;
         c.bpp = info.dest_bpp_log2; c.array = rg.copy_dest_array; c.slice = rg.copy_dest_slice;
         c.rx0 = dx0; c.ry0 = dy0; c.rx1 = dx1; c.ry1 = dy1;
+        c.seq = ++dead_seq_;
         dead_open_.push_back(c);
+        ++dead_gen_;
       }
       if (skip) {
         ++stats_.dead_resolves_skipped;
         ++resolve_early_["dead copy: overwritten before it is read (learned)"];
+        if (dead_skip_logs_ < 24 && dead_skip_logged_.insert(key).second) {  // the first skip of each copy
+          ++dead_skip_logs_;
+          REXLOG_INFO("gow2_renderer: dead copy skipped from frame {}: copy {} (copy {} to this destination this frame, "
+                      "{}) {}x{} -> dest {:08X} fmt {} exp {} (key {:016X}, dead {} times in a row)", frame_, copy, ord,
+                      info.is_depth ? "depth" : "colour", info.width_div_8 * 8, info.height_div_8 * 8, info.dest_base,
+                      info.dest_format, SignExtend(Bits(r[kRegCopyDestInfo], 16, 6), 6), key, st->second);
+        }
+        if (report_on_) RepTag(false, std::format("dead copy skipped: copy {} -> dest {:08X}", copy, info.dest_base));
         return;
       }
     }
@@ -14397,7 +14427,10 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       return;
     }
     flushing_scene_save_ = true;
+    const bool prev_dead_key = dead_key_valid_;
+    dead_key_valid_ = false;   // a deferred copy: the dead copies' key in hand is another copy's
     ResolveColour(p.info, p.rg, p.copy, p.first_draw, p.last_draw, p.drawn, p.dinfo, src);
+    dead_key_valid_ = prev_dead_key;
     flushing_scene_save_ = false;
     ++stats_.deferred_scene_saves_flushed;
   }
@@ -14865,6 +14898,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
         else scaled_mem = ScaledToMemory(*sd, info, dx, dy, w, h, endian);
       }
     }
+    if (dead_key_valid_ && !front_lean && guest_lean && scaled_mem)  // Gears 1 dead copies: the scaled pass alone
+      dead_lean_.insert(dead_key_now_);
     if (!front_lean) {
       if (guest_lean && scaled_mem) {
         MarkScaledGuestLean(info);
@@ -15835,12 +15870,21 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   // 0.7.0 dead copies (gow2_renderer_skip_dead_resolves): this frame's copies not yet read or overwritten
   // review: the destination surface (base register, pitch, height, bpp, array slice) and the rectangle in it - a later
   // copy covers this one only on the same surface with a rectangle containing this one's (an extent only bounds bytes)
+  // Gears 1: seq = the order the copies were made in; read = a draw fetched from it (live - kept open only as the newer
+  // data over older copies, see DeadReadRange)
   struct DeadCandidate {
     uint32_t start = 0, length = 0; uint64_t key = 0; bool skipped = false;
     uint32_t base = 0, pitch = 0, height = 0, bpp = 0, slice = 0; bool array = false;
     int32_t rx0 = 0, ry0 = 0, rx1 = 0, ry1 = 0;
+    uint32_t seq = 0; bool read = false;
   };
   std::vector<DeadCandidate> dead_open_;
+  uint32_t dead_seq_ = 0;
+  uint64_t dead_gen_ = 1;   // moves at every change to dead_open_ (DeadRangeMemo::checked_gen)
+  std::vector<std::pair<uint32_t, uint32_t>> dead_dest_ord_;   // Gears 1: copies to each destination base this frame
+  std::unordered_set<uint64_t> dead_lean_;   // Gears 1: copies whose last run was their scaled pass alone
+  uint64_t dead_key_now_ = 0;                // Gears 1: this copy's key, for the colour path's lean mark
+  bool dead_key_valid_ = false;
   std::string ov_renderer_;          // GitHub #516: backend_->Describe(), once
   uint32_t ov_w_ = 0, ov_h_ = 0;     // GitHub #516: the largest colour copy (not the front buffer) since the last publish
   std::chrono::steady_clock::time_point ov_time_{};   // GitHub #516: GPU busy share
@@ -15849,20 +15893,53 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   std::unordered_map<uint64_t, uint32_t> dead_streak_;   // copy key -> frames in a row it was dead
   std::unordered_set<uint64_t> dead_banned_;             // copies once skipped wrongly: never skipped again
   uint32_t dead_wrong_logged_ = 0;
-  void DeadReadRange(uint32_t start, uint32_t length) {   // a draw fetches guest addresses [start, start + length)
+  std::unordered_set<uint64_t> dead_skip_logged_;        // Gears 1: copies whose first skip is in the log
+  uint32_t dead_skip_logs_ = 0;
+  // A draw fetches guest addresses [start, start + length); tf = the texture's fetch constant (its base level), if any.
+  void DeadReadRange(uint32_t start, uint32_t length, const uint32_t* tf = nullptr) {
     if (!length) return;
+    start &= 0x1FFFFFFFu;
     const uint64_t end = uint64_t(start) + length;
+    // Gears 1: a texture laid out as an open copy's own surface, inside that copy's rectangle, reads only what that copy
+    // wrote - the older copies under it are not read by it (the scene copied as 2_10_10_10 over the first half of a
+    // 16_16_16_16_FLOAT scene copy at the same address, and read as such, while the older copy waits to be copied over)
+    uint32_t owner = 0;
+    if (tf)
+      for (const DeadCandidate& c : dead_open_)
+        if (!c.skipped && c.seq > owner && DeadTextureIsCopy(c, tf)) owner = c.seq;
     for (size_t i = 0; i < dead_open_.size();) {
-      const DeadCandidate& c = dead_open_[i];
-      if (uint64_t(c.start) < end && start < uint64_t(c.start) + c.length) {
-        if (c.skipped) DeadWrong(c.key, "its destination was read before it was copied over");
-        else dead_streak_[c.key] = 0;   // read: this copy is live
+      DeadCandidate& c = dead_open_[i];
+      if (c.seq < owner || !(uint64_t(c.start) < end && start < uint64_t(c.start) + c.length)) {
+        ++i;
+        continue;
+      }
+      if (c.skipped) {
+        DeadWrong(c.key, "its destination was read before it was copied over");
         dead_open_[i] = dead_open_.back();
         dead_open_.pop_back();
-      } else {
-        ++i;
+        ++dead_gen_;
+        continue;
       }
+      if (!c.read) {   // read: this copy is live (still open: it is the newer data over any older copy under it)
+        dead_streak_[c.key] = 0;
+        c.read = true;
+        ++dead_gen_;
+      }
+      ++i;
     }
+  }
+  // Gears 1: the texture is a single tiled 2D texture on the copy's destination surface (same base, pitch and texel
+  // size), no larger than the rectangle the copy wrote from its corner - every texel it can fetch is one the copy wrote.
+  static bool DeadTextureIsCopy(const DeadCandidate& c, const uint32_t* tf) {
+    namespace tx = ::xenos::texture;
+    if (c.array || c.rx0 != 0 || c.ry0 != 0 || (tf[0] & 3u) != 2u) return false;
+    if (Bits(tf[5], 9, 2) != 1 || Bits(tf[1], 10, 1) || !Bits(tf[0], 31, 1)) return false;
+    if ((tf[1] & 0x1FFFF000u) != (c.base & 0x1FFFF000u)) return false;
+    const tx::FormatBlock& fb = tx::GetFormatBlock(Bits(tf[1], 0, 6));
+    if (fb.block_width != 1 || fb.block_height != 1 || fb.bytes_per_block() != (1u << c.bpp)) return false;
+    if (Bits(tf[0], 22, 9) * 32u != tx::AlignUp(c.pitch, 32u)) return false;
+    const uint32_t w = Bits(tf[2], 0, 13) + 1u, h = Bits(tf[2], 13, 13) + 1u;
+    return int64_t(w) <= c.rx1 && int64_t(h) <= c.ry1;
   }
   void DeadWrong(uint64_t key, const char* why) {
     dead_banned_.insert(key);
@@ -15878,14 +15955,14 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     for (uint32_t m = tex_slots; m; m &= m - 1) {
       const uint32_t* tf = &r[kRegFetchConst + 6 * uint32_t(std::countr_zero(m))];
       if (!dead_open_.empty()) {
-        const uint32_t pitch = std::max(1u, Bits(tf[0], 22, 9)) * 32u;
-        const uint32_t w = Bits(tf[2], 0, 13) + 1u, h = Bits(tf[2], 13, 13) + 1u;
-        const uint64_t layers = 64;   // 3D depth / cube faces / array slices: at most this many (over-estimate)
-        const uint64_t bytes = uint64_t(std::max(pitch, (w + 31u) & ~31u)) * ((h + 31u) & ~31u) * 16u * layers;
-        const uint32_t base = tf[1] & 0xFFFFF000u, mip = tf[5] & 0xFFFFF000u;
-        const uint32_t len = uint32_t(std::min<uint64_t>(bytes, 0x20000000u));
-        DeadReadRange(base, len);
-        if (mip) DeadReadRange(mip, len);
+        // Gears 1 (0C3A0000 scene copies): the bytes the texture cache loads, as the unread skip below - the old bound
+        // (64 layers x 16 bytes, up to 512 MB) made every texture below a copy a read of it, so none was ever dead
+        DeadRangeMemo& e = DeadTextureMemo(tf);
+        if (e.checked_gen != dead_gen_) {
+          DeadReadRange(e.r.base, e.r.base_len, tf);
+          if (e.r.mip_len) DeadReadRange(e.r.mip, e.r.mip_len);
+          e.checked_gen = dead_gen_;
+        }
       }
       if (unread_open_) {   // its own bound: the 64 layers x 16 bytes above reach 512 MB, any texture below would count
         const UnreadTexRanges u = UnreadTextureRanges(tf);
@@ -15951,6 +16028,22 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       o.mip_len = std::max(L.mips_total_extent_bytes, 1u);
     }
     return o;
+  }
+  // 0.7.0 dead copies: UnreadTextureRanges remembered per fetch constant - the dead copies check every texture of every
+  // draw while a copy is open (most of the frame), and the layout maths for each would cost the CPU; draws reuse a few.
+  // checked_gen = the dead_gen_ this texture was last checked at: checking it again before the open copies change
+  // would change nothing (a read only marks or drops copies, and every such change moves dead_gen_).
+  struct DeadRangeMemo { uint32_t tf[6] = {}; UnreadTexRanges r; uint64_t checked_gen = 0; bool valid = false; };
+  std::array<DeadRangeMemo, 256> dead_range_memo_{};
+  DeadRangeMemo& DeadTextureMemo(const uint32_t* tf) {
+    DeadRangeMemo& e = dead_range_memo_[XXH3_64bits(tf, 24) & 255u];
+    if (!e.valid || std::memcmp(e.tf, tf, 24) != 0) {
+      std::memcpy(e.tf, tf, 24);
+      e.r = UnreadTextureRanges(tf);
+      e.checked_gen = 0;
+      e.valid = true;
+    }
+    return e;
   }
   // --gow2_renderer_unread_scaled_skip: colour copy destinations (their guest extent) and whether any draw has fetched
   // from them since their first copy. One read for kUnreadSkipAfter copies in a row = its scaled pass is skipped (the
@@ -16024,6 +16117,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       else dead_streak_[c.key] = 0;
     }
     dead_open_.clear();
+    dead_dest_ord_.clear();
+    ++dead_gen_;
   }
   bool resolve_sig_valid_ = false;
   uint32_t resolve_sig_f1_ = 0;
