@@ -524,3 +524,10 @@ Gears 3 and Judgment use the same runtime.
   and "Camera shake (explosions)" Off found nothing. The other games are back to 0.7.2's behaviour (a failed search is
   tried again 2 s later), now logged once (`UE3 GObjObjects not found yet ...`). Gears 1 is unchanged (the launcher
   passes `--cogbox_ue3_gobjects`). Apply in the SDK root (`git apply`); `linux/setup-sdk.sh` applies it too.
+- `sdk-patch160-input-background-trace.diff` (0.7.4, GitHub #513, diagnostics; after 159; needs a runtime rebuild):
+  `--input_background_trace=true` logs each SDL pad once a second while the game window is not in front: whether the
+  game's reads count as active, the state the driver keeps (buttons, left stick, packet) and what SDL reports at that
+  moment (A, left stick, connected, joystick GUID - its driver letter says XInput / raw input / WGI / HIDAPI). Off by
+  default; no change to input. For the Xbox 360 pad that stops in the background on Windows (`--input_backend=xinput`
+  works around it; it isn't made the default because that driver has no tap latch (patch 120) and no SDL device keys
+  for split screen).

@@ -1,0 +1,53 @@
+diff --git a/include/rex/input/sdl/sdl_input_driver.h b/include/rex/input/sdl/sdl_input_driver.h
+index 17935ed3..a64b5e56 100644
+--- a/include/rex/input/sdl/sdl_input_driver.h
++++ b/include/rex/input/sdl/sdl_input_driver.h
+@@ -91,6 +91,8 @@ class SDLInputDriver final : public InputDriver, public rex::ui::WindowListener
+     // COGBox SDK patch 120 (GitHub #415): pad buttons that went down since the game's last read (the SDL events are
+     // drained only when the game reads, so a press and its release in the same frame used to cancel out).
+     TapLatch tap_latch;
++    // COGBox SDK patch 160 (GitHub #513): when the background trace last logged this pad (PadNowMs).
++    uint64_t background_trace_ms = 0;
+   };
+ 
+   // WindowListener
+diff --git a/src/input/sdl/sdl_input_driver.cpp b/src/input/sdl/sdl_input_driver.cpp
+index 8fcbc2d1..5fdf58db 100644
+--- a/src/input/sdl/sdl_input_driver.cpp
++++ b/src/input/sdl/sdl_input_driver.cpp
+@@ -32,6 +32,12 @@ REXCVAR_DEFINE_INT32(pad_tap_latch_ms, 250, "Input",
+                      "Keep a pad button press until the game has read it, for up to this many ms "
+                      "(0 = off: a press and release between two game reads is lost)")
+     .range(0, 1000);
++// COGBox SDK patch 160 (GitHub #513, diagnostics): an Xbox 360 pad stopped moving the player while another window had
++// the focus (Windows; --input_backend=xinput did not have it). With this on, each pad's state is logged once a second
++// while our window is not in front: whether the game's reads count as active, the state the driver keeps, and what SDL
++// itself reports now - so the next log says which of the three stops.
++REXCVAR_DEFINE_BOOL(input_background_trace, false, "Input",
++                    "Log each pad's state once a second while the game window is not in front (GitHub #513)");
+ 
+ namespace {
+ uint64_t PadNowMs() {
+@@ -446,6 +452,22 @@ X_RESULT SDLInputDriver::GetDeviceState(DeviceId id, X_INPUT_STATE* out_state) {
+     controller->state_changed = false;
+   }
+   std::memcpy(out_state, &controller->state, sizeof(*out_state));
++  if (REXCVAR_GET(input_background_trace) && !has_focus_.load()) {   // patch 160 (GitHub #513)
++    const uint64_t now = PadNowMs();
++    if (now - controller->background_trace_ms >= 1000) {
++      controller->background_trace_ms = now;
++      char guid[64] = {};
++      SDL_GUIDToString(SDL_GetJoystickGUID(SDL_GetGamepadJoystick(controller->sdl)), guid, sizeof(guid));
++      REXLOG_INFO("input_background_trace: pad #{} '{}' guid {} active {} kept: buttons {:04X} lx {} packet {} | SDL now: "
++                  "A {} lx {} connected {}",
++                  static_cast<int>(controller - controllers_.data()),
++                  SDL_GetGamepadName(controller->sdl) ? SDL_GetGamepadName(controller->sdl) : "?", guid, is_active,
++                  static_cast<uint32_t>(controller->state.gamepad.buttons),
++                  static_cast<int32_t>(static_cast<int16_t>(controller->state.gamepad.thumb_lx)),
++                  static_cast<uint32_t>(controller->state.packet_number), SDL_GetGamepadButton(controller->sdl, SDL_GAMEPAD_BUTTON_SOUTH),
++                  SDL_GetGamepadAxis(controller->sdl, SDL_GAMEPAD_AXIS_LEFTX), SDL_GamepadConnected(controller->sdl));
++    }
++  }
+   // Patch 120: report presses the game has not seen yet (only the game's own read uses them up).
+   if (const int32_t latch_ms = REXCVAR_GET(pad_tap_latch_ms); latch_ms > 0 && is_active) {
+     const uint32_t live = controller->state.gamepad.buttons & kPadLatchMask;
