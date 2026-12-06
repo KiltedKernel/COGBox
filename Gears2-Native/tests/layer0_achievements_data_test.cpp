@@ -281,3 +281,41 @@ TEST_CASE("ach: NameSortKey folds ASCII case and Latin accents", "[ach]") {
   CHECK(NameSortKey("a\xFF" "b") == "a\xFF" "b");         // a bad byte is kept
   CHECK(NameSortKey("x\xC3") == "x\xC3");                 // a cut-off sequence is kept
 }
+
+// 0.7.4 (GitHub #537): a mod's own achievement texts (achievements.txt)
+TEST_CASE("ach: mod texts are read, merged in load order and applied", "[ach]") {
+  int skipped = -1;
+  const auto first = xenos::ach::ParseModTexts(
+      "\xEF\xBB\xBF# Gears2-PTBR\n"
+      "1|Primeiro|Desc um|Continue jogando\r\n"
+      "0x2|Segundo||\n"
+      "  \n"
+      "abc|not an id\n"
+      "3\n"
+      "4|Quatro|a|b|c with a bar\n",
+      &skipped);
+  CHECK(skipped == 2);
+  REQUIRE(first.size() == 3);
+  CHECK(first.at(1).label == "Primeiro");
+  CHECK(first.at(1).unachieved == "Continue jogando");
+  CHECK(first.at(2).label == "Segundo");
+  CHECK(first.at(2).description.empty());
+  CHECK(first.at(4).unachieved == "b|c with a bar");
+
+  xenos::ach::ModTexts merged = first;
+  xenos::ach::MergeModTexts(merged, xenos::ach::ParseModTexts("1||Desc do segundo mod|\n"));
+  CHECK(merged.at(1).label == "Primeiro");              // the later mod left the name empty: kept
+  CHECK(merged.at(1).description == "Desc do segundo mod");   // and changed the description
+
+  xenos::ach::Catalog c{0x4D53082D, "Gears of War 2", 6, {
+      {1, 10, 0x8, 3, "Primo", "Descrizione", "Continua"},
+      {2, 20, 0x8, 4, "Secondo", "D2", "U2"},
+      {9, 30, 0x8, 5, "Nono", "D9", "U9"}}};
+  CHECK(xenos::ach::ApplyModTexts(c, merged) == 2);
+  CHECK(c.achievements[0].label == "Primeiro");
+  CHECK(c.achievements[0].description == "Desc do segundo mod");
+  CHECK(c.achievements[0].unachieved == "Continue jogando");
+  CHECK(c.achievements[1].label == "Segundo");
+  CHECK(c.achievements[1].description == "D2");   // empty in the mod: the game's
+  CHECK(c.achievements[2].label == "Nono");       // not in the mod
+}

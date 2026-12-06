@@ -16,3 +16,11 @@ void XenosExportAchievements(rex::Runtime* runtime);
 // The in-game browser uses them when the cache has no catalog for the running game.
 xenos::ach::Catalog XenosCatalogFromRuntime(rex::Runtime* runtime);
 xenos::ach::Unlocks XenosUnlocksFromRuntime(rex::Runtime* runtime);
+
+// 0.7.4 (GitHub #537): the mods' achievement texts. Each game's mod set-up (CollectMods, before
+// XenosExportAchievements) calls XenosAddModAchievementTexts for every active mod folder in load order; its
+// achievements.txt, if any, is read (a later mod wins). The catalog (so the launcher's and the in-game achievement
+// pages) and the unlock popups then use them; the game's own notices stay in the game's language.
+void XenosAddModAchievementTexts(const std::filesystem::path& mod_root);
+// The texts the mods give achievement `id` (fields left empty keep the game's); false when no mod has it.
+bool XenosModAchievementText(uint32_t id, xenos::ach::ModText* out);

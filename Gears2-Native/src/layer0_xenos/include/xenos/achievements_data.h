@@ -43,6 +43,20 @@ struct Catalog {
 std::string FormatCatalog(const Catalog& c);
 std::optional<Catalog> ParseCatalog(const std::string& text);  // nullopt: no header or no title
 
+// 0.7.4 (GitHub #537): a mod's own achievement texts, from achievements.txt at the top of the mod's folder: one line
+// per achievement, "id|name|description|locked text" (UTF-8; id in decimal or 0x hex; # starts a comment line). An
+// empty field keeps the game's text for it; the last field takes the rest of the line. Several mods: the later one
+// wins, field by field (MergeModTexts in mod load order).
+struct ModText {
+  std::string label, description, unachieved;  // empty = the game's
+};
+using ModTexts = std::map<uint32_t, ModText>;
+// Lines that were not achievements (no id, bad id, fewer than 2 fields) are counted in *skipped.
+ModTexts ParseModTexts(const std::string& text, int* skipped = nullptr);
+void MergeModTexts(ModTexts& into, const ModTexts& later);
+// The catalog's texts replaced where `texts` has them; returns how many achievements changed.
+int ApplyModTexts(Catalog& c, const ModTexts& texts);
+
 // Paths under the COGBox folder.
 std::filesystem::path TitleDir(const std::filesystem::path& cogbox_dir, uint32_t title_id);
 std::filesystem::path CatalogPath(const std::filesystem::path& cogbox_dir, uint32_t title_id);

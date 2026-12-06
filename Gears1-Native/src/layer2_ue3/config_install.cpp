@@ -18,6 +18,7 @@
 #include <ue3/gow1_split_package_patch.h>
 #include <ue3/package_patch.h>
 
+#include <xenos/achievements_export.h>   // GitHub #537
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
 #include <rex/filesystem/devices/host_path_device.h>
@@ -545,6 +546,7 @@ std::map<std::string, std::filesystem::path> CollectMods(std::map<std::string, s
       REXLOG_WARN("ue3_mods: {} is not a folder - skipped", one);
       continue;
     }
+    XenosAddModAchievementTexts(root);   // 0.7.4 (GitHub #537): its achievements.txt, if any
     int n = 0;
     for (auto it = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec);
          !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {

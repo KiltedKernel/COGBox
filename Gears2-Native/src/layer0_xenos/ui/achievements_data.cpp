@@ -148,6 +148,72 @@ std::optional<Catalog> ParseCatalog(const std::string& text) {
   return c;
 }
 
+ModTexts ParseModTexts(const std::string& text, int* skipped) {
+  ModTexts out;
+  int bad = 0;
+  std::string body = text;
+  if (body.size() >= 3 && static_cast<unsigned char>(body[0]) == 0xEF && static_cast<unsigned char>(body[1]) == 0xBB &&
+      static_cast<unsigned char>(body[2]) == 0xBF)
+    body.erase(0, 3);  // a UTF-8 byte-order mark (Notepad)
+  for (const std::string& raw : Lines(body)) {
+    size_t a = 0;
+    while (a < raw.size() && (raw[a] == ' ' || raw[a] == '\t')) ++a;
+    if (a == raw.size() || raw[a] == '#') continue;
+    std::vector<std::string> f;
+    size_t p = a;
+    while (f.size() < 3) {  // id, name, description; the locked text is the rest
+      const size_t bar = raw.find('|', p);
+      if (bar == std::string::npos) break;
+      f.push_back(raw.substr(p, bar - p));
+      p = bar + 1;
+    }
+    f.push_back(raw.substr(p));
+    uint32_t id = 0;
+    std::string ids = f[0];
+    while (!ids.empty() && (ids.back() == ' ' || ids.back() == '\t')) ids.pop_back();
+    const bool hex = ids.size() > 2 && ids[0] == '0' && (ids[1] == 'x' || ids[1] == 'X');
+    if (f.size() < 2 || !ParseU32(hex ? ids.substr(2) : ids, hex ? 16 : 10, &id)) {
+      ++bad;
+      continue;
+    }
+    ModText& t = out[id];
+    if (f.size() > 1 && !f[1].empty()) t.label = f[1];
+    if (f.size() > 2 && !f[2].empty()) t.description = f[2];
+    if (f.size() > 3 && !f[3].empty()) t.unachieved = f[3];
+  }
+  if (skipped) *skipped = bad;
+  return out;
+}
+
+void MergeModTexts(ModTexts& into, const ModTexts& later) {
+  for (const auto& [id, t] : later) {
+    ModText& m = into[id];
+    if (!t.label.empty()) m.label = t.label;
+    if (!t.description.empty()) m.description = t.description;
+    if (!t.unachieved.empty()) m.unachieved = t.unachieved;
+  }
+}
+
+int ApplyModTexts(Catalog& c, const ModTexts& texts) {
+  int changed = 0;
+  for (CatalogEntry& e : c.achievements) {
+    const auto it = texts.find(e.id);
+    if (it == texts.end()) continue;
+    bool any = false;
+    if (!it->second.label.empty() && it->second.label != e.label) { e.label = it->second.label; any = true; }
+    if (!it->second.description.empty() && it->second.description != e.description) {
+      e.description = it->second.description;
+      any = true;
+    }
+    if (!it->second.unachieved.empty() && it->second.unachieved != e.unachieved) {
+      e.unachieved = it->second.unachieved;
+      any = true;
+    }
+    changed += any;
+  }
+  return changed;
+}
+
 std::filesystem::path TitleDir(const std::filesystem::path& cogbox_dir, uint32_t title_id) {
   return cogbox_dir / "achievements" / Hex8(title_id);
 }

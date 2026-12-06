@@ -2,6 +2,7 @@
 #include <xenos/achievement_popup.h>
 #include <xenos/achievement_popup_assets.h>
 #include <xenos/achievements_data.h>
+#include <xenos/achievements_export.h>   // GitHub #537: the mods' achievement texts
 
 #include "popup_styles.h"
 #include <xenos/ui_lang.h>   // --cogbox_ui_lang
@@ -88,6 +89,11 @@ void AchievementPopup::Push(const rex::system::AchievementEvent& event) {
   }
   Entry e;
   e.info = event.achievement;
+  if (xenos::ach::ModText t; XenosModAchievementText(e.info.id, &t)) {   // GitHub #537: a mod's own texts
+    if (!t.label.empty()) e.info.label = t.label;
+    if (!t.description.empty()) e.info.description = t.description;
+    if (!t.unachieved.empty()) e.info.unachieved_description = t.unachieved;
+  }
   e.platinum = completes;  // only used to queue the PS5 Platinum entry below
   Queue(std::move(e));
 }

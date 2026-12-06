@@ -18,6 +18,7 @@
 #include <rex/system/util/xdbf_utils.h>
 
 #include <filesystem>
+#include <mutex>
 #include <string>
 #include <system_error>
 
@@ -25,6 +26,38 @@
 // style setting's description, achievement_popup.cpp): every exe with the popups has this setting too.
 REXCVAR_DEFINE_STRING(cogbox_dir, "", "COGBox",
                       "The COGBox folder (set by the launcher): achievements are cached in its achievements folder");
+
+namespace {
+std::mutex g_mod_texts_mutex;
+xenos::ach::ModTexts g_mod_texts;   // GitHub #537: every active mod's achievements.txt, merged in load order
+}  // namespace
+
+void XenosAddModAchievementTexts(const std::filesystem::path& mod_root) {
+  const std::filesystem::path file = mod_root / "achievements.txt";
+  std::error_code ec;
+  if (!std::filesystem::is_regular_file(file, ec)) return;
+  std::string text;
+  if (!xenos::ach::ReadFile(file, &text)) {
+    REXLOG_WARN("achievements: {} could not be read", rex::path_to_utf8(file));
+    return;
+  }
+  int skipped = 0;
+  const xenos::ach::ModTexts texts = xenos::ach::ParseModTexts(text, &skipped);
+  {
+    std::lock_guard<std::mutex> lock(g_mod_texts_mutex);
+    xenos::ach::MergeModTexts(g_mod_texts, texts);
+  }
+  REXLOG_INFO("achievements: {}: texts for {} achievement(s) from the mod{}", rex::path_to_utf8(file), texts.size(),
+              skipped ? fmt::format(" ({} line(s) not understood: id|name|description|locked text)", skipped) : "");
+}
+
+bool XenosModAchievementText(uint32_t id, xenos::ach::ModText* out) {
+  std::lock_guard<std::mutex> lock(g_mod_texts_mutex);
+  const auto it = g_mod_texts.find(id);
+  if (it == g_mod_texts.end()) return false;
+  *out = it->second;
+  return true;
+}
 
 xenos::ach::Catalog XenosCatalogFromRuntime(rex::Runtime* runtime) {
   xenos::ach::Catalog catalog;
@@ -44,6 +77,8 @@ xenos::ach::Catalog XenosCatalogFromRuntime(rex::Runtime* runtime) {
     e.unachieved = info.unachieved_description;
     catalog.achievements.push_back(std::move(e));
   }
+  std::lock_guard<std::mutex> lock(g_mod_texts_mutex);
+  if (!g_mod_texts.empty()) xenos::ach::ApplyModTexts(catalog, g_mod_texts);   // GitHub #537
   return catalog;
 }
 

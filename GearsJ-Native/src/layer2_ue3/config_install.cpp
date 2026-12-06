@@ -21,6 +21,7 @@
 #include <ue3/gowj_prompt_height_package_patch.h>  // GitHub #420 (task 15b)
 #include <ue3/gowj_subtitle_region_package_patch.h>  // GitHub #420: side-by-side subtitles
 
+#include <xenos/achievements_export.h>   // GitHub #537
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
 #include <rex/filesystem/devices/host_path_device.h>
@@ -661,6 +662,7 @@ std::map<std::string, std::filesystem::path> CollectMods(std::map<std::string, s
       REXLOG_WARN("ue3_mods: {} is not a folder - skipped", one);
       continue;
     }
+    XenosAddModAchievementTexts(root);   // 0.7.4 (GitHub #537): its achievements.txt, if any
     int n = 0;
     for (auto it = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec);
          !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {

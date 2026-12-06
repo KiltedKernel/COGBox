@@ -21,6 +21,7 @@
 #include <ue3/main_menu_exit.h>
 #include <ue3/playlist_names.h>
 
+#include <xenos/achievements_export.h>   // GitHub #537
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
 #include <rex/filesystem/devices/host_path_device.h>
@@ -632,6 +633,7 @@ std::map<std::string, std::filesystem::path> CollectMods(std::map<std::string, s
   const std::string bundle_rel = REXCVAR_GET(ue3_ini_bundle_dir);
   for (const fs::path& root : ue3::ActiveModFolders(REXCVAR_GET(ue3_mods))) {
     const std::string one = rex::path_to_utf8(root);
+    XenosAddModAchievementTexts(root);   // 0.7.4 (GitHub #537): its achievements.txt, if any
     std::error_code ec;
     int n = 0;
     for (auto it = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec);
