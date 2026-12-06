@@ -531,3 +531,11 @@ Gears 3 and Judgment use the same runtime.
   default; no change to input. For the Xbox 360 pad that stops in the background on Windows (`--input_backend=xinput`
   works around it; it isn't made the default because that driver has no tap latch (patch 120) and no SDL device keys
   for split screen).
+- `sdk-patch165-judgment-online-xuid0.diff` (0.7.4, GitHub #588; after 160, independent of 161-164; needs a runtime
+  rebuild): Judgment saves brought over from Xenia are signed for the XUID Xenia gives an "online XUID only" request of
+  a local profile, 0 (Xenia Canary 01aec51, all titles). This runtime gives that answer to Gears 3 only (patch 58) and
+  the profile's offline XUID B13EBABEBABEBABE to Judgment, so Judgment rejects those saves (chapters locked, profile
+  settings 63E83FFD-FFF reset). `--cogbox_judgment_online_xuid0=true` gives Judgment Gears 3's answer (logged once).
+  Off by default: Judgment saves COGBox made are signed for the offline XUID and Judgment would reset them with it on;
+  Judgment's signature can't be re-made (patch 106), so there is no conversion. LIVE emulation still wins (patch 79).
+  Syntax-checked (clang, Linux); not built on Windows yet.
