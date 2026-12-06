@@ -1,0 +1,45 @@
+diff --git a/src/kernel/xam/xam_msg.cpp b/src/kernel/xam/xam_msg.cpp
+index 759bc29e..c34601e8 100644
+--- a/src/kernel/xam/xam_msg.cpp
++++ b/src/kernel/xam/xam_msg.cpp
+@@ -1016,6 +1016,16 @@ struct XMSGSTARTIOREQUEST_UNKNOWNARG {
+   be<uint32_t> unk_1;
+ };
+ 
++// COGBox SDK patch 166 (GitHub #565, Gears 3 private Horde crash after wave 1): every #565 crash (0.7.2 x2, 0.7.3.1)
++// has 131 XGIUserWriteAchievements of achievement 40 on the main thread within ~25 ms, then a write below the main
++// thread's guest stack (0x7014FFC0) with the script interpreter recursing (sub_822EFD40 / sub_822EF830) - the game's
++// achievement code re-enters itself while each write completes at once. On the console XAM finishes a write later, on
++// its own thread. With this switch Gears 3's achievement writes (XGI 0x000B0008) finish on the dispatch thread
++// instead of inside the call (no delay); the result is the same. Other messages and games: unchanged.
++REXCVAR_DEFINE_BOOL(cogbox_achievement_write_async, true, "Kernel",
++                    "Gears 3: achievement writes finish after the call, as on the console (GitHub #565: an immediate "
++                    "finish let the game's achievement script recurse until the stack ran out)");
++
+ X_HRESULT xeXMsgStartIORequestEx(uint32_t app, uint32_t message, uint32_t overlapped_ptr,
+                                  uint32_t buffer_ptr, uint32_t buffer_length,
+                                  XMSGSTARTIOREQUEST_UNKNOWNARG* unknown) {
+@@ -1027,7 +1037,22 @@ X_HRESULT xeXMsgStartIORequestEx(uint32_t app, uint32_t message, uint32_t overla
+     result = X_E_INVALIDARG;
+     XThread::SetLastError(X_ERROR_NOT_FOUND);
+   }
+-  if (overlapped_ptr) {
++  if (overlapped_ptr && app == 0xFB && message == 0x000B0008 && REXCVAR_GET(cogbox_achievement_write_async) &&
++      REX_KERNEL_STATE()->title_id() == 0x4D5308AB) {  // patch 166
++    static std::atomic<bool> told{false};
++    if (!told.exchange(true)) {
++      REXKRNL_INFO("cogbox_achievement_write_async: Gears 3 achievement writes finish on the dispatch thread (GitHub #565)");
++    }
++    const X_RESULT done = result;
++    REX_KERNEL_STATE()->CompleteOverlappedDeferredExDelay(
++        [done](uint32_t& extended_error, uint32_t& length) -> X_RESULT {
++          extended_error = done;
++          length = !done ? 0 : 0xFFFFFFFF;  // as CompleteOverlappedImmediate
++          return done;
++        },
++        overlapped_ptr, 0, nullptr, nullptr);
++    result = X_ERROR_IO_PENDING;
++  } else if (overlapped_ptr) {
+     REX_KERNEL_STATE()->CompleteOverlappedImmediate(overlapped_ptr, result);
+     result = X_ERROR_IO_PENDING;
+   }

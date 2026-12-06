@@ -539,3 +539,9 @@ Gears 3 and Judgment use the same runtime.
   Off by default: Judgment saves COGBox made are signed for the offline XUID and Judgment would reset them with it on;
   Judgment's signature can't be re-made (patch 106), so there is no conversion. LIVE emulation still wins (patch 79).
   Syntax-checked (clang, Linux); not built on Windows yet.
+- `sdk-patch166-g3-achievement-write-async.diff` (0.7.4, GitHub #565; after 165 or 160; needs a runtime rebuild): every
+  #565 crash (Gears 3 private Horde, after wave 1; 0.7.2 twice, 0.7.3.1 once) logs 131 XGIUserWriteAchievements of
+  achievement 40 on the main thread within ~25 ms, then a write below the main thread's guest stack with the script
+  interpreter recursing. A write finished inside the call; on the console XAM finishes it later. With
+  `--cogbox_achievement_write_async` (on by default; Gears 3 only, XGI message 0x000B0008 only) the overlapped finishes
+  on the dispatch thread (FIFO, no delay) with the same result. Syntax-checked (clang, Linux).
