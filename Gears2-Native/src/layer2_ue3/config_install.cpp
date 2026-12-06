@@ -1345,7 +1345,13 @@ void Ue3InstallConfigEditsIfRequested(rex::Runtime* runtime) {
     }
     if (exit_menu) {
       const ue3::GameId game = DetermineGameId(runtime);
-      const int exit_changed = ue3::ApplyMainMenuExitToBundle(game, n, bundle);
+      // 0.7.4 (GitHub #537): a mod's copy keeps the Exit Game text the mod gave it (compared with the game's own)
+      ue3::ConfigBundle game_own;
+      const bool have_own = !original.empty() && ue3::ParseConfigBundle(original, game_own, nullptr);
+      int kept_from_mod = 0;
+      const int exit_changed = ue3::ApplyMainMenuExitToBundle(game, n, bundle, have_own ? &game_own : nullptr, &kept_from_mod);
+      if (kept_from_mod > 0)
+        REXLOG_INFO("main_menu_exit: {}: {} Exit Game text(s) kept as the mod wrote them", n, kept_from_mod);
       if (exit_changed > 0) {
         changed += exit_changed;
         if (n == "Coalesced_int.bin" || written == 0) {

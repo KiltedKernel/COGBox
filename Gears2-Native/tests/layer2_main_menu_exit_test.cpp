@@ -236,6 +236,34 @@ TEST_CASE("main menu exit: Gears 2 bundle rewriting", "[ue3][exit]") {
   CHECK(audio->value.Utf8() == "Audio");
 }
 
+TEST_CASE("main menu exit: a mod's own Exit Game text is kept (GitHub #537)", "[ue3][exit]") {
+  using namespace ue3;
+  const std::string file = "..\\GearGame\\Localization\\ITA\\GearGame.ita";
+  const auto game_own = MakeMockBundle(file, "OptionsMenu",
+                                       {{"Credits", "Riconoscimenti"}, {"Credits_Desc", "Vedi chi ha creato Gears of War 2."}});
+  // a translation mod changed the row's label but not its tooltip
+  auto mod = MakeMockBundle(file, "OptionsMenu",
+                            {{"Credits", "SAIR DO JOGO"}, {"Credits_Desc", "Vedi chi ha creato Gears of War 2."}});
+  int kept = -1;
+  CHECK(ApplyMainMenuExitToBundle(GameId::Gears2, "ITA", mod, &game_own, &kept) == 1);
+  CHECK(kept == 1);
+  CHECK(FindKey(mod, file, "OptionsMenu", "Credits")->value.Utf8() == "SAIR DO JOGO");
+  CHECK(FindKey(mod, file, "OptionsMenu", "Credits_Desc")->value.Utf8() == "Esci da Gears of War 2 e torna al desktop.");
+
+  // a mod copy that leaves both as the game has them: both become Exit Game, as without mods
+  auto same = game_own;
+  CHECK(ApplyMainMenuExitToBundle(GameId::Gears2, "ITA", same, &game_own, &kept) == 2);
+  CHECK(kept == 0);
+  CHECK(FindKey(same, file, "OptionsMenu", "Credits")->value.Utf8() == "ESCI DAL GIOCO");
+
+  // a key the game doesn't have was added by the mod: kept
+  auto added = MakeMockBundle(file, "OptionsMenu", {{"Credits", "Riconoscimenti"}, {"Credits_Desc", "SAIR para a área de trabalho."}});
+  const auto no_desc = MakeMockBundle(file, "OptionsMenu", {{"Credits", "Riconoscimenti"}});
+  CHECK(ApplyMainMenuExitToBundle(GameId::Gears2, "ITA", added, &no_desc, &kept) == 1);
+  CHECK(kept == 1);
+  CHECK(FindKey(added, file, "OptionsMenu", "Credits_Desc")->value.Utf8() == "SAIR para a área de trabalho.");
+}
+
 TEST_CASE("main menu exit: foreign language with localized filename", "[ue3][exit]") {
   using namespace ue3;
 

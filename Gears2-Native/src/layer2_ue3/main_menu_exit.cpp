@@ -225,9 +225,35 @@ ExitMenuStrings GetExitStringsForLang(std::string_view lang, GameId game) {
   };
 }
 
-int ApplyMainMenuExitToBundle(GameId game, std::string_view lang, ConfigBundle& bundle) {
+namespace {
+
+// GitHub #537: the game's own text of file / section / key (the n-th key of that name in the section), if it has it.
+bool GameOwnValue(const ConfigBundle& own, const std::string& file, const std::string& section, const std::string& key,
+                  int nth, std::string* out) {
+  for (const ConfigFile& f : own.files) {
+    if (ToLower(f.name.Utf8()) != file) continue;
+    for (const ConfigSection& s : f.sections) {
+      if (ToLower(s.name.Utf8()) != section) continue;
+      int seen = 0;
+      for (const ConfigKey& k : s.keys) {
+        if (ToLower(k.key.Utf8()) != key) continue;
+        if (seen++ == nth) {
+          *out = k.value.Utf8();
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+}  // namespace
+
+int ApplyMainMenuExitToBundle(GameId game, std::string_view lang, ConfigBundle& bundle, const ConfigBundle* game_own,
+                              int* kept_from_mod) {
   const ExitMenuStrings exit_strs = GetExitStringsForLang(lang, game);
   int replaced = 0;
+  if (kept_from_mod) *kept_from_mod = 0;
 
   const std::string_view target_stem = (game == GameId::Gears2) ? "geargame" : "geargameui";
   const std::string target_section = (game == GameId::Gears2) ? "optionsmenu" : "mainmenu";
@@ -320,8 +346,19 @@ int ApplyMainMenuExitToBundle(GameId game, std::string_view lang, ConfigBundle& 
         continue;
       }
 
+      std::unordered_map<std::string, int> occurrence;   // GitHub #537: which key of that name, for the game's own
       for (ConfigKey& k : s.keys) {
         const std::string key_name = ToLower(k.key.Utf8());
+        const int nth = occurrence[key_name]++;
+        const bool label_key = key_name == "dlc" || key_name == "tooltip_dlc" || key_name == "title_dlc" ||
+                               key_name == "credits" || key_name == "credits_desc";
+        if (label_key && game_own) {   // a mod's copy: keep a text the mod changed or added
+          std::string own;
+          if (!GameOwnValue(*game_own, ToLower(fname), target_section, key_name, nth, &own) || own != k.value.Utf8()) {
+            if (kept_from_mod) ++*kept_from_mod;
+            continue;
+          }
+        }
 
         if (game == GameId::Gears3) {
           if (key_name == "dlc") {
