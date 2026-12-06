@@ -816,6 +816,21 @@ int summary() {
                 const std::string want = cap && pick ? "--" + cv + "=" + std::to_string(k_pct[pick]) : "";
                 if (got != want) { std::cout << "FAIL HUD size (game " << int(g) << ", cap " << cap << ", pick " << pick << "): '" << got << "'\n"; ++fails; }
             }
+    // 0.7.4 (GitHub #588): Saves from Xenia - --cogbox_online_xuid0 only when on, never for Gears 3 or a runtime without it
+    for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
+        for (int cap = 0; cap <= 1; ++cap)
+            for (int pick = 0; pick <= 1; ++pick) {
+                Environment e; e.update_ready = true;
+                e.cap.exe_has = [](const std::string&) { return true; };
+                e.cap.runtime_has = [cap](const std::string& n) { return cap || n != "cogbox_online_xuid0"; };
+                e.cap.file_next_to_exe = e.cap.exe_has;
+                Store st; Settings s = st.view(g, e);
+                s.set("XeniaSaves", pick);
+                const std::vector<std::string> a = build_args(g, Version::TitleUpdate, s, e, nullptr);
+                const bool got = std::find(a.begin(), a.end(), "--cogbox_online_xuid0=true") != a.end();
+                const bool want = cap && pick && g != Game::Gears3;
+                if (got != want) { std::cout << "FAIL Xenia saves (game " << int(g) << ", cap " << cap << ", pick " << pick << ")\n"; ++fails; }
+            }
     // 0.7.3 (GitHub #564): NEW tags - version compare and the options' first versions
     {
         struct { const char* a; const char* b; bool want; } vc[] = { { "0.7.3", "0.7.2", true }, { "0.7.2", "0.7.3", false },

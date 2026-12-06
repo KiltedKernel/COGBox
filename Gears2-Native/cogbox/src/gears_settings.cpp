@@ -733,6 +733,12 @@ std::vector<Option> make_options(Game g) {
     add(make("SkipLogos", "Skip the intro logos", Tab::Gameplay, Kind::Bool, PG, 0,
              "Starts at the title screen without the publisher / studio logo films. The loading film and cutscenes still play.", 326),
         "skiplogos");
+    // 0.7.4 (GitHub #588, Shagg 6 Dec 09:48: all four games): SDK patch 165's --cogbox_online_xuid0 - the game signs and
+    // reads its saves as in Xenia (online XUID 0). Off: saves made in COGBox. Gears 3 always does (patch 58).
+    add(make("XeniaSaves", "Saves from Xenia", Tab::Gameplay, Kind::Bool, PG, 0,
+             "For saves brought over from Xenia: the game signs and checks its saves and profile settings as Xenia does. "
+             "Saves this game made in COGBox may be reset while it is on - copy the game's saves folder first. Gears 3 "
+             "always reads Xenia saves.", 0), "xeniasaves");
     // Xe-GearUI.ini [Engine.UIScreenObject] AnimationDebugMultiplier=8.0 - the engine's UI animation
     // time multiplier, so the menus' animations play 8 times faster and every screen feels snappier
     add(make("UiAnimSpeed", "Fast menu animations", Tab::Gameplay, Kind::Bool, PG, 0,
@@ -1184,7 +1190,7 @@ const char* option_since(const std::string& id) {   // 0.7.3 (#564): add a line 
     static const std::pair<const char*, const char*> k[] = {
         { "ShakeExplosion", "0.7.2" }, { "LookAccel", "0.7.2" }, { "UiAnimSpeed", "0.7.2" }, { "HordeOpenSession", "0.7.2" },
         { "VersusBotsCog", "0.7.2" }, { "VersusBotsDiffCog", "0.7.2" }, { "VersusBotsDiffLocust", "0.7.2" },
-        { "AimFriction", "0.7.3" }, { "G1Shadows", "0.7.3" }, { "HudSize", "0.7.4" } };
+        { "AimFriction", "0.7.3" }, { "G1Shadows", "0.7.3" }, { "HudSize", "0.7.4" }, { "XeniaSaves", "0.7.4" } };
     for (const auto& [i, v] : k) if (id == i) return v;
     return "";
 }
@@ -1354,6 +1360,9 @@ Availability can(Game g, const std::string& f, Version ver, const Environment& e
         if (!cap_exe(env, "gow2_renderer_texture_cache_mb")) return no(not_yet(gi, "needs its next build"));
     } else if (f == "pool") {
         if (g == Game::Gears1 && !cap_exe(env, "gow1_texture_pool_mb")) return no(not_yet(gi, "needs its next build"));
+    } else if (f == "xeniasaves") {   // 0.7.4 (#588): SDK patch 165
+        if (g == Game::Gears3) return no("Gears 3 always reads saves from Xenia.");
+        if (!cap_rt(env, "cogbox_online_xuid0")) return no(not_yet(gi, "needs its next build"));
     } else if (f == "syslink") {   // 0.3.5: SDK patch 49b (the runtime's net_system_link); Gears 2 first
         if (!cap_rt(env, "net_system_link")) return no(not_yet(gi, "needs its next build"));
         if (ver != Version::TitleUpdate) return no("System Link is for the Title Update version only.");   // Shagg 15:53
@@ -2846,6 +2855,8 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
         static const int k_pct[6] = { 0, 90, 80, 70, 60, 50 };
         a.push_back(k_hud[gi] + std::to_string(k_pct[std::min(5, s.i("HudSize"))]));
     }
+    // 0.7.4 (GitHub #588): saves from Xenia - every game's online-XUID-only answer 0 (SDK patch 165)
+    if (avail("XeniaSaves") && on("XeniaSaves")) a.push_back("--cogbox_online_xuid0=true");
     // PS1 866-867: Gears 3 / Judgment trilinear and fast mip fade (on by default there, so always sent)
     if (isG3) { a.push_back("--gow3_trilinear=" + fmt_bool(s.b("Trilinear"))); a.push_back("--gow3_fast_mip_fade=" + fmt_bool(s.b("MipFade"))); }
     // 0.3.0 (GitHub #54, soldiermxdeath: Monroe Commons' loading screen ends at 30 fps, not at 60): loading screens at 30
