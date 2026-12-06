@@ -44,7 +44,8 @@ if [ "$(cat "$DATA/.cogbox-linux-version" 2>/dev/null)" != "$VER" ] || [ ! -x "$
 fi
 # as bibliotecas do launcher (SDL3 + libdecor) a cada início, não só numa versão nova: um hotfix com a mesma versão
 # (ex.: libdecor, que faltava no NixOS) chega a quem já tinha instalado. São poucos MB.
-mkdir -p "$DATA/.lib" && cp -a --remove-destination "$HERE/usr/lib/." "$DATA/.lib/"
+# 0.7.4 (GitHub #570): libdecor no longer ships (SDL3 loads the system's); an old bundled copy would still come first
+mkdir -p "$DATA/.lib" && rm -f "$DATA/.lib/libdecor-0.so.0" && cp -a --remove-destination "$HERE/usr/lib/." "$DATA/.lib/"
 export LD_LIBRARY_PATH="$DATA/.lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 cd "$DATA"
 exec "$DATA/CogBox" "$@"

@@ -30,9 +30,14 @@ add_game Gears2 port-tu6 gow2 "$REPO/Gears2-Native/build/linux-tu6/gow2"
 add_game Gears3 port-tu6 gow3 "$REPO/Gears3-Native/build/linux-tu6/gow3"
 add_game Judgment port gowj "$REPO/GearsJ-Native/build/linux/gowj"
 cp -a "$W/libsdl/." "$A/usr/lib/"
-# o SDL3 liga a libdecor direto (NEEDED, não dlopen): sem ela no sistema (NixOS, distros mínimas) o launcher nem abre.
-# Vai junto, do container (a mesma glibc 2.41 dos binários); só depende de libwayland-client, que todo desktop tem.
-podman run --rm -v "$A/usr/lib:/out:z" --userns=keep-id cogbox-void-build cp -L /usr/lib/libdecor-0.so.0 /out/
+# 0.7.4 (GitHub #570): the SDL3 from linux/sdl3/build-sdl3.sh loads libdecor (and X11, Wayland, xkbcommon) at run time,
+# so libdecor no longer ships: the system's is used when there is one (no libdecor = no client-side title bar on
+# GNOME's Wayland, as with any SDL program). Before, Void's SDL3 linked it directly and the launcher didn't open
+# without it (NixOS). A launcher libSDL3 that links any of them again stops the build here.
+if podman run --rm -v "$A/usr/lib:/l:z" cogbox-void-build llvm-readelf -d /l/libSDL3.so.0 | grep -E 'NEEDED.*(xkbcommon|wayland|libX|decor)'; then
+  echo "appimage/build.sh: libSDL3.so.0 links system libraries directly (GitHub #570) - build SDL3 with linux/sdl3/build-sdl3.sh" >&2
+  exit 1
+fi
 # 0.7.3 hotfix: APPIMAGE_REV makes a rebuilt AppImage of the same release a new VERSION, so AppRun copies its program
 # files over a broken install of that release (the file name and the updater keep the release tag)
 echo "$VER${APPIMAGE_REV:+-$APPIMAGE_REV}" > "$P/VERSION"
@@ -46,3 +51,7 @@ podman run --rm -v "$W:$W:z" --userns=keep-id cogbox-void-build sh -c \
   "llvm-strip --strip-unneeded $P/CogBox $P/*/native/gow* $P/*/native/lib/librex*.so 2>/dev/null;
    rm -f $W/COGBox-linux.squashfs; mksquashfs $A $W/COGBox-linux.squashfs -root-owned -noappend -comp zstd -Xcompression-level 19 -quiet"
 du -sh "$A" "$W/COGBox-linux.squashfs"
+# 0.7.4 (GitHub #570): the newest glibc / libstdc++ symbol versions the shipped binaries use = the players' minimum
+podman run --rm -v "$A:$A:z" --userns=keep-id cogbox-void-build sh -c \
+  "for f in $P/CogBox $P/*/native/gow* $P/*/native/lib/*.so* $A/usr/lib/*.so*; do llvm-objdump -T \$f; done 2>/dev/null > /tmp/syms;
+   echo \"minimum glibc: \$(grep -oE 'GLIBC_[0-9.]+' /tmp/syms | sort -uV | tail -1), libstdc++: \$(grep -oE 'GLIBCXX_[0-9.]+' /tmp/syms | sort -uV | tail -1)\""

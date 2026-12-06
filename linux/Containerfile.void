@@ -1,4 +1,9 @@
-# Imagem de build do COGBox Linux: Void glibc 2.41 / libstdc++ 14 / clang 21 (roda em distros com glibc >= 2.41).
+# Imagem de build do COGBox Linux: Void glibc 2.41 / libstdc++ 14 / clang 21.
+# 0.7.4 (GitHub #570): the container's glibc is NOT the players' minimum - that is the newest symbol version the shipped
+# binaries use (appimage/build.sh prints it; appimage/README: glibc 2.38 + GLIBCXX_3.4.32, and Ubuntu 24.04's 2.39 runs
+# the 0.7.3 AppImage once SDL3 stopped needing new libraries). The launcher's SDL3 is built from SDL's release by
+# sdl3/build-sdl3.sh, with X11 / Wayland / xkbcommon / libdecor loaded at run time; Void's SDL3-devel package linked
+# libxkbcommon 1.10 and libwayland-client 1.23 directly, and Ubuntu 24.04 / Mint 22 couldn't start it.
 FROM ghcr.io/void-linux/void-glibc-full:latest
 RUN xbps-install -Syu xbps && xbps-install -Syu && \
     xbps-install -y bash clang lld llvm cmake ninja git python3 pkg-config make \
@@ -6,5 +11,7 @@ RUN xbps-install -Syu xbps && xbps-install -Syu && \
       libXtst-devel libxkbcommon-devel wayland-devel wayland-protocols libdecor-devel \
       pipewire-devel pulseaudio-devel alsa-lib-devel eudev-libudev-devel dbus-devel libdrm-devel \
       libusb-devel liburing-devel zlib-devel DirectXShaderCompiler-devel cross-x86_64-w64-mingw32 \
-      SDL3-devel libcurl-devel openssl-devel squashfs-tools && \
+      libcurl-devel openssl-devel squashfs-tools curl && \
     xbps-remove -Oo -y || true
+COPY sdl3/build-sdl3.sh /tmp/build-sdl3.sh
+RUN sh /tmp/build-sdl3.sh && rm -rf /tmp/sdl3-build /tmp/build-sdl3.sh

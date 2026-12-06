@@ -5,8 +5,10 @@ them. Read the [main README](../README.md) first for an overview.
 
 ## Requirements
 
-- **podman.** Everything builds inside a container: Void Linux with glibc 2.41, clang 21, DXC and MinGW. Pinning
-  glibc to 2.41 keeps the binaries running on distributions older than the build host.
+- **podman.** Everything builds inside a container: Void Linux with glibc 2.41, clang 21, DXC and MinGW. The
+  players' minimum is set by the symbol versions the binaries use, not the container's glibc: `appimage/build.sh`
+  prints it, and `appimage/README.md` lists it (glibc 2.38). The launcher's SDL3 is built from SDL's release
+  (`sdl3/build-sdl3.sh`) so that it loads X11 / Wayland / xkbcommon / libdecor at run time.
 - **A COGBox install that already works under Proton** (launcher, games set up, title updates installed). The native
   builds go next to it.
 - **Your own game executables, for the build only.** The recompiler generates the game's code from them. They are

@@ -42,7 +42,9 @@ linux/appimage/package.sh 0.7.1-linux.10                                  # runt
 `shared/` and `SHA256SUMS.txt`. Each `port/gowN.exe` is a link to the native binary, because the launcher reads from it
 which options the game has. `package.sh` downloads AppImage's official type2 runtime and puts it in front of the image.
 
-The bundled `libSDL3.so.0` links `libdecor-0.so.0` directly, so `build.sh` ships that too (from the build container).
+The bundled `libSDL3.so.0` is built by `linux/sdl3/build-sdl3.sh` (SDL 3.4.20, the Windows launcher's) in the build
+container. It loads X11, Wayland, xkbcommon and libdecor at run time, so it needs no particular version of them (0.7.4,
+GitHub #570: Void's SDL3 package needed libxkbcommon 1.10 and libwayland-client 1.23). libdecor no longer ships.
 
 ## Requirements
 
