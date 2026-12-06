@@ -137,6 +137,7 @@ set(GOWJ_SOURCES
     src/layer3_gowj/four_players.cpp  # GitHub #403: 3 / 4 local players (--ue3_four_local_players)
     src/layer3_gowj/versus_bots.cpp  # GitHub #544: Versus bots per team (--ue3_bots_*)
     src/layer3_gowj/explosion_shake.cpp  # explosions without the camera shake (--gowj_no_explosion_shake)
+    src/layer3_gowj/hide_crosshair.cpp   # GitHub #584: crosshair off, HUD on (--gowj_hide_crosshair)
     src/layer3_gowj/horde_open_session.cpp  # #558 for Judgment: public Survival stays open (--gowj_horde_open_session)
     src/layer3_gowj/profile_log.cpp
     src/layer3_gowj/freeze_watchdog.cpp

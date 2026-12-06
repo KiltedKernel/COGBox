@@ -52,6 +52,7 @@ void Gow1InstallCheats();   // cheats.cpp: GitHub #264 (--gow1_cheats, --ue3_hot
 void Gow1InstallFourPlayersIfRequested();  // four_players.cpp (GitHub #403: --ue3_four_local_players)
 void Gow1InstallVersusBotsIfRequested();   // versus_bots.cpp (GitHub #308: --gow1_versus_bots)
 void Gow1InstallNoExplosionShakeIfRequested();   // explosion_shake.cpp (--gow1_no_explosion_shake)
+void Gow1InstallHideCrosshairIfRequested();   // hide_crosshair.cpp (0.7.4, GitHub #584: --gow1_hide_crosshair)
 void Gow1InstallBootLockWait(rex::Runtime* runtime);  // game_patches.cpp: 0.5.0 job 1507 boot crash (ini loader lock)
 void Gow1ApplyUltrawideIfRequested(rex::Runtime* runtime);  // game_patches.cpp (nothing yet)
 void Gow1ApplyDataPatchesIfRequested(rex::Runtime* runtime);  // game_patches.cpp: --gow1_tiling_off (test)
@@ -99,6 +100,7 @@ class Gow1App : public rex::ReXApp {
     Gow1InstallFourPlayersIfRequested();  // GitHub #403: 3 / 4 local players
     Gow1InstallVersusBotsIfRequested();   // GitHub #308: Versus bots
     Gow1InstallNoExplosionShakeIfRequested();   // explosions without the camera shake
+    Gow1InstallHideCrosshairIfRequested();   // GitHub #584: crosshair off, HUD on
     Gow1InstallBootLockWait(runtime());     // 0.5.0: job 1507 boot crash
     Gow1ApplyUltrawideIfRequested(runtime());     // --gow1_ultrawide: the two aspect floats, the present shape
     XenosInstallDrawStatsIfRequested();
