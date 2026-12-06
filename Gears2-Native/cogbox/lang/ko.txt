@@ -2171,3 +2171,6 @@ This setting is for this game only. = 이 설정은 이 게임에만 적용돼�
 # 0.7.4 (GitHub #584)
 Crosshair = 조준점
 Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = 조준점을 보여요. 끄면 조준점만 사라지고 탄약 표시, 액티브 리로드 바와 나머지 HUD는 그대로예요. 저격 스코프는 계속 보여요.
+# 0.7.4 (GitHub #549)
+Beta rewards = 베타 보상
+Unlocks the rewards of Gears 3's 2011 beta, which can't be earned any more: the Beta Tester medal, the Gold Retro Lancer, the Flaming weapon skins and Thrashball Cole. The game grants them at sign-in. = 더 이상 얻을 수 없는 Gears 3 2011년 베타 보상(Beta Tester 메달, Gold Retro Lancer, Flaming 무기 스킨, Thrashball Cole)을 해제해요. 로그인할 때 게임이 지급해요.

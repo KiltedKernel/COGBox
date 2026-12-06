@@ -754,6 +754,12 @@ std::vector<Option> make_options(Game g) {
              "On: Insane difficulty unlocks only after you finish the campaign, as in the original game. Off: Insane can be "
              "chosen from the start. Achievements work as usual.", 0),
         "originalunlocks");
+    // 0.7.4 (GitHub #549): Gears 3's 2011 beta rewards through the game's own award path (--gow3_beta_rewards)
+    if (g == Game::Gears3)
+        add(make("BetaRewards", "Beta rewards", Tab::Gameplay, Kind::Bool, OWN, 0,
+                 "Unlocks the rewards of Gears 3's 2011 beta, which can't be earned any more: the Beta Tester medal, the "
+                 "Gold Retro Lancer, the Flaming weapon skins and Thrashball Cole. The game grants them at sign-in.", 0),
+            "betarewards");
     // GitHub #89 (francoissubke-blip's tip): bots in Horde. 0.6.3 fix: Back is "GBA_Scoreboard | Friends" (no NetMode
     // change, no cheat flag), so it is safe to leave on in every mode
     add(make("HordeBots", "Horde bots", Tab::Gameplay, Kind::Bool, OWN, 0,
@@ -1194,7 +1200,7 @@ const char* option_since(const std::string& id) {   // 0.7.3 (#564): add a line 
     static const std::pair<const char*, const char*> k[] = {
         { "ShakeExplosion", "0.7.2" }, { "LookAccel", "0.7.2" }, { "UiAnimSpeed", "0.7.2" }, { "HordeOpenSession", "0.7.2" },
         { "VersusBotsCog", "0.7.2" }, { "VersusBotsDiffCog", "0.7.2" }, { "VersusBotsDiffLocust", "0.7.2" },
-        { "AimFriction", "0.7.3" }, { "G1Shadows", "0.7.3" }, { "HudSize", "0.7.4" }, { "XeniaSaves", "0.7.4" }, { "Crosshair", "0.7.4" } };
+        { "AimFriction", "0.7.3" }, { "G1Shadows", "0.7.3" }, { "HudSize", "0.7.4" }, { "XeniaSaves", "0.7.4" }, { "Crosshair", "0.7.4" }, { "BetaRewards", "0.7.4" } };
     for (const auto& [i, v] : k) if (id == i) return v;
     return "";
 }
@@ -1360,6 +1366,8 @@ Availability can(Game g, const std::string& f, Version ver, const Environment& e
     } else if (f == "hudsize") {   // 0.7.4: --gowN_hud_scale, each game's exe from 0.7.4
         static const char* const k_hud[kGameCount] = { "gow2_hud_scale", "gow3_hud_scale", "gowj_hud_scale", "gow1_hud_scale" };
         if (!cap_exe(env, k_hud[gi])) return no(not_yet(gi, "needs its next build"));
+    } else if (f == "betarewards") {   // 0.7.4 (GitHub #549)
+        if (!cap_exe(env, "gow3_beta_rewards")) return no(not_yet(gi, "needs its next build"));
     } else if (f == "crosshair") {   // 0.7.4 (GitHub #584): --gowN_hide_crosshair, each game's exe from 0.7.4
         static const char* const k_xh[kGameCount] = { "gow2_hide_crosshair", "gow3_hide_crosshair", "gowj_hide_crosshair", "gow1_hide_crosshair" };
         if (!cap_exe(env, k_xh[gi])) return no(not_yet(gi, "needs its next build"));
@@ -2867,6 +2875,8 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
         static const char* const k_xh[kGameCount] = { "--gow2_hide_crosshair=true", "--gow3_hide_crosshair=true", "--gowj_hide_crosshair=true", "--gow1_hide_crosshair=true" };
         a.push_back(k_xh[gi]);
     }
+    // 0.7.4 (GitHub #549): Gears 3's beta rewards
+    if (g == Game::Gears3 && avail("BetaRewards") && on("BetaRewards")) a.push_back("--gow3_beta_rewards=true");
     // 0.7.4 (GitHub #588): saves from Xenia - every game's online-XUID-only answer 0 (SDK patch 165)
     if (avail("XeniaSaves") && on("XeniaSaves")) a.push_back("--cogbox_online_xuid0=true");
     // PS1 866-867: Gears 3 / Judgment trilinear and fast mip fade (on by default there, so always sent)

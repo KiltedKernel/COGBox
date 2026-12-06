@@ -2171,3 +2171,6 @@ This setting is for this game only. = Este ajuste es solo para este juego.
 # 0.7.4 (GitHub #584)
 Crosshair = Punto de mira
 Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = Muestra el punto de mira. Desactivado oculta solo el punto de mira: el contador de munición, la barra de recarga activa y el resto del HUD se mantienen. La mira del francotirador sigue mostrándose.
+# 0.7.4 (GitHub #549)
+Beta rewards = Recompensas de la beta
+Unlocks the rewards of Gears 3's 2011 beta, which can't be earned any more: the Beta Tester medal, the Gold Retro Lancer, the Flaming weapon skins and Thrashball Cole. The game grants them at sign-in. = Desbloquea las recompensas de la beta de Gears 3 de 2011, que ya no se pueden conseguir: la medalla Beta Tester, el Gold Retro Lancer, los aspectos de armas Flaming y Thrashball Cole. El juego las concede al iniciar sesión.

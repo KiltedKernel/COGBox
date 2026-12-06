@@ -832,6 +832,20 @@ int summary() {
                 const bool got = std::find(a.begin(), a.end(), "--" + cv + "=true") != a.end();
                 if (got != (cap && shown == 0)) { std::cout << "FAIL crosshair (game " << int(g) << ", cap " << cap << ", shown " << shown << ")\n"; ++fails; }
             }
+    // 0.7.4 (GitHub #549): Beta rewards - Gears 3 only, off by default, sent only when on and the exe has the switch
+    for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
+        for (int cap = 0; cap <= 1; ++cap)
+            for (int pick = 0; pick <= 1; ++pick) {
+                Environment e; e.update_ready = true;
+                e.cap.exe_has = [cap](const std::string& n) { return cap || n != "gow3_beta_rewards"; };
+                e.cap.runtime_has = e.cap.exe_has; e.cap.file_next_to_exe = e.cap.exe_has;
+                Store st; Settings s = st.view(g, e);
+                if (find_option(g, "BetaRewards")) s.set("BetaRewards", pick);
+                const std::vector<std::string> a = build_args(g, Version::TitleUpdate, s, e, nullptr);
+                const bool got = std::find(a.begin(), a.end(), "--gow3_beta_rewards=true") != a.end();
+                if (got != (g == Game::Gears3 && cap && pick)) { std::cout << "FAIL beta rewards (game " << int(g) << ", cap " << cap << ", pick " << pick << ")\n"; ++fails; }
+                if ((find_option(g, "BetaRewards") != nullptr) != (g == Game::Gears3)) { std::cout << "FAIL beta rewards option in game " << int(g) << "\n"; ++fails; }
+            }
     // 0.7.4 (GitHub #588): Saves from Xenia - --cogbox_online_xuid0 only when on, never for Gears 3 or a runtime without it
     for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
         for (int cap = 0; cap <= 1; ++cap)

@@ -2099,3 +2099,6 @@ This setting is for this game only. = Ez a beállítás csak erre a játékra vo
 # 0.7.4 (GitHub #584)
 Crosshair = Célkereszt
 Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = Megjeleníti a célkeresztet. Kikapcsolva csak a célkereszt tűnik el: a lőszerszámláló, az aktív újratöltés sávja és a HUD többi része marad. A mesterlövész távcső továbbra is látszik.
+# 0.7.4 (GitHub #549)
+Beta rewards = Béta jutalmak
+Unlocks the rewards of Gears 3's 2011 beta, which can't be earned any more: the Beta Tester medal, the Gold Retro Lancer, the Flaming weapon skins and Thrashball Cole. The game grants them at sign-in. = Feloldja a Gears 3 2011-es bétájának jutalmait, amelyeket már nem lehet megszerezni: a Beta Tester érmet, a Gold Retro Lancert, a Flaming fegyverkinézeteket és Thrashball Cole-t. A játék bejelentkezéskor adja meg őket.

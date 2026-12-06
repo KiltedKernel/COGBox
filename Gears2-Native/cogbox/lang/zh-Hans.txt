@@ -2173,3 +2173,6 @@ This setting is for this game only. = 此设置仅适用于本游戏。
 # 0.7.4 (GitHub #584)
 Crosshair = 准星
 Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = 显示准星。关闭后只隐藏准星：弹药计数、主动装填条和其余 HUD 保留。狙击镜仍会显示。
+# 0.7.4 (GitHub #549)
+Beta rewards = 测试版奖励
+Unlocks the rewards of Gears 3's 2011 beta, which can't be earned any more: the Beta Tester medal, the Gold Retro Lancer, the Flaming weapon skins and Thrashball Cole. The game grants them at sign-in. = 解锁 Gears 3 2011 年测试版中已无法获得的奖励：Beta Tester 勋章、Gold Retro Lancer、Flaming 武器皮肤和 Thrashball Cole。游戏在登录时发放。

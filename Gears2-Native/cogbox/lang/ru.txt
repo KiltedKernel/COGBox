@@ -2177,3 +2177,6 @@ This setting is for this game only. = Эта настройка только д�
 # 0.7.4 (GitHub #584)
 Crosshair = Прицел
 Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = Показывает прицел. Выключено скрывает только прицел: счётчик патронов, полоса активной перезарядки и остальной интерфейс остаются. Снайперский прицел по-прежнему отображается.
+# 0.7.4 (GitHub #549)
+Beta rewards = Награды беты
+Unlocks the rewards of Gears 3's 2011 beta, which can't be earned any more: the Beta Tester medal, the Gold Retro Lancer, the Flaming weapon skins and Thrashball Cole. The game grants them at sign-in. = Открывает награды беты Gears 3 2011 года, которые больше нельзя получить: медаль Beta Tester, Gold Retro Lancer, скины оружия Flaming и Thrashball Cole. Игра выдаёт их при входе в профиль.

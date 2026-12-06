@@ -2171,3 +2171,6 @@ This setting is for this game only. = Diese Einstellung gilt nur für dieses Spi
 # 0.7.4 (GitHub #584)
 Crosshair = Fadenkreuz
 Shows the crosshair. Off hides only the crosshair: the ammo counter, the active reload bar and the rest of the HUD stay. The sniper scope still shows. = Zeigt das Fadenkreuz. Aus blendet nur das Fadenkreuz aus: Munitionsanzeige, Active-Reload-Leiste und das übrige HUD bleiben. Das Scharfschützenzielfernrohr wird weiter angezeigt.
+# 0.7.4 (GitHub #549)
+Beta rewards = Beta-Belohnungen
+Unlocks the rewards of Gears 3's 2011 beta, which can't be earned any more: the Beta Tester medal, the Gold Retro Lancer, the Flaming weapon skins and Thrashball Cole. The game grants them at sign-in. = Schaltet die Belohnungen der Gears-3-Beta von 2011 frei, die man nicht mehr verdienen kann: die Beta-Tester-Medaille, den Gold Retro Lancer, die Flaming-Waffenskins und Thrashball Cole. Das Spiel vergibt sie bei der Anmeldung.
