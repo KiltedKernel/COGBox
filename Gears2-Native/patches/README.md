@@ -531,14 +531,16 @@ Gears 3 and Judgment use the same runtime.
   default; no change to input. For the Xbox 360 pad that stops in the background on Windows (`--input_backend=xinput`
   works around it; it isn't made the default because that driver has no tap latch (patch 120) and no SDL device keys
   for split screen).
-- `sdk-patch165-judgment-online-xuid0.diff` (0.7.4, GitHub #588; after 160, independent of 161-164; needs a runtime
-  rebuild): Judgment saves brought over from Xenia are signed for the XUID Xenia gives an "online XUID only" request of
-  a local profile, 0 (Xenia Canary 01aec51, all titles). This runtime gives that answer to Gears 3 only (patch 58) and
-  the profile's offline XUID B13EBABEBABEBABE to Judgment, so Judgment rejects those saves (chapters locked, profile
-  settings 63E83FFD-FFF reset). `--cogbox_judgment_online_xuid0=true` gives Judgment Gears 3's answer (logged once).
-  Off by default: Judgment saves COGBox made are signed for the offline XUID and Judgment would reset them with it on;
-  Judgment's signature can't be re-made (patch 106), so there is no conversion. LIVE emulation still wins (patch 79).
-  Syntax-checked (clang, Linux); not built on Windows yet.
+- `sdk-patch165-xenia-online-xuid0.diff` (0.7.4, GitHub #588, Shagg 6 Dec 09:48: all four games; after 160, independent
+  of 161-164; needs a runtime rebuild): saves brought over from Xenia are signed for the XUID Xenia gives an "online XUID
+  only" request of a local profile, 0 (Xenia Canary 01aec51, every title; Xenia's offline XUID is the same
+  B13EBABEBABEBABE as ours). This runtime gives that answer to Gears 3 only (patch 58) and the offline XUID to the
+  others, so Gears 1 / 2 / Judgment reject saves and profile settings signed with it there (Judgment: chapters locked,
+  63E83FFD-FFF reset). `--cogbox_online_xuid0=true` gives every game Gears 3's answer (logged once with the title);
+  the launcher's per-game "Saves from Xenia" box sends it (greyed in Gears 3, which always does). Off by default: saves
+  those games made in COGBox are signed for the offline XUID and could be reset with it on; they can't be re-signed
+  (patch 106), so the tooltip says to copy the saves folder first. LIVE emulation still wins (patch 79). Syntax-checked
+  (clang, Linux); not built on Windows yet.
 - `sdk-patch166-g3-achievement-write-async.diff` (0.7.4, GitHub #565; after 165 or 160; needs a runtime rebuild): every
   #565 crash (Gears 3 private Horde, after wave 1; 0.7.2 twice, 0.7.3.1 once) logs 131 XGIUserWriteAchievements of
   achievement 40 on the main thread within ~25 ms, then a write below the main thread's guest stack with the script

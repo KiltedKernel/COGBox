@@ -1,0 +1,58 @@
+diff --git a/src/kernel/xam/xam_user.cpp b/src/kernel/xam/xam_user.cpp
+index d7a60924..9d6d673c 100644
+--- a/src/kernel/xam/xam_user.cpp
++++ b/src/kernel/xam/xam_user.cpp
+@@ -159,6 +159,16 @@ static uint64_t CogboxOfflineXuid(uint32_t user_index, uint64_t profile_xuid) {
+   }
+   return profile_xuid;
+ }
++// COGBox SDK patch 165 (GitHub #588, Shagg 6 Dec 09:48: all four games): saves brought over from Xenia are signed for
++// the XUID Xenia gives an "online XUID only" request of a local profile: 0 (Xenia Canary 01aec51, every title; Xenia's
++// offline XUID is the same B13EBABEBABEBABE as ours). This runtime gives that answer to Gears 3 only (patch 58), the
++// profile's offline XUID to the others, so Gears 1 / 2 / Judgment saves and profile settings signed with it there
++// (Judgment: chapters locked, 63E83FFD-FFF reset) are rejected. With --cogbox_online_xuid0 every game gets Gears 3's
++// answer. Off by default: saves those three games made in COGBox are signed for the offline XUID and could be reset
++// with it on (keep a copy). Gears 3 is unchanged either way.
++REXCVAR_DEFINE_BOOL(cogbox_online_xuid0, false, "Kernel",
++                    "Every game: an online-XUID-only request of a local profile gets 0, as in Xenia, so saves brought "
++                    "over from Xenia load (GitHub #588; Gears 3 always). Off: saves made in COGBox (offline XUID).");
+ 
+ i32 XamUserGetXUID_entry(u32 user_index, u32 type_mask, mapped_u64 xuid_ptr) {
+   assert_true(type_mask == 1 || type_mask == 2 || type_mask == 3 || type_mask == 4 ||
+@@ -245,7 +255,14 @@ i32 XamUserGetSigninInfo_entry(u32 user_index, u32 flags, ppc_ptr_t<X_USER_SIGNI
+   constexpr u32 kOfflineXuidOnly = 0x2;
+   // Job 1067: Gears 3 only (the title the fix and its save converter were made and tested for); every other game keeps
+   // the old answer so its existing saves are untouched.
+-  const bool cogbox_online_xuid_fix = REX_KERNEL_STATE()->title_id() == 0x4D5308AB;
++  const uint32_t cogbox_title = REX_KERNEL_STATE()->title_id();
++  const bool cogbox_online_xuid_fix = cogbox_title == 0x4D5308AB || REXCVAR_GET(cogbox_online_xuid0);  // patch 165
++  static bool cogbox_x0_logged = false;
++  if (cogbox_title != 0x4D5308AB && REXCVAR_GET(cogbox_online_xuid0) && !cogbox_x0_logged) {
++    cogbox_x0_logged = true;
++    REXLOG_INFO("cogbox_online_xuid0: on - online-XUID-only requests get 0, as in Xenia (title {:08X}, GitHub #588)",
++                cogbox_title);
++  }
+   if (!cogbox_online_xuid_fix || !flags || (flags & kOfflineXuidOnly)) {
+     info->xuid = CogboxOfflineXuid(user_index, UserXuid(user_index));
+   }
+@@ -535,14 +552,13 @@ u32 XamUserWriteProfileSettings_entry(u32 title_id, u32 user_index, u32 setting_
+       case UserProfile::Setting::Type::BINARY: {
+         uint8_t* binary_ptr = REX_KERNEL_MEMORY()->TranslateVirtual(setting.data.binary.ptr);
+         size_t binary_size = setting.data.binary.size;
+-        std::vector<uint8_t> bytes;
+-        if (setting.data.binary.ptr) {
+-          // Copy provided data
+-          bytes.resize(binary_size);
++        // Zero-filled when the data pointer is NULL. An empty vector has a
++        // null data(), and memcpy with a null pointer is undefined even for
++        // size 0 (clang then drops the size check from the allocation), so
++        // only copy when there is something to copy.
++        std::vector<uint8_t> bytes(binary_size);
++        if (setting.data.binary.ptr && binary_size) {
+           std::memcpy(bytes.data(), binary_ptr, binary_size);
+-        } else {
+-          // Data pointer was NULL, so just fill with zeroes
+-          bytes.resize(binary_size, 0);
+         }
+         user_profile->AddSetting(
+             std::make_unique<xam::UserProfile::BinarySetting>(setting.setting_id, bytes));

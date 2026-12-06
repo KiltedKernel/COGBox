@@ -33,7 +33,7 @@ for p in "$HERE/../Gears2-Native/patches/sdk-patch29-utf8-tolerant.diff" \
          "$HERE/../Gears2-Native/patches/sdk-patch158-input-last-state.diff" \
          "$HERE/../Gears2-Native/patches/sdk-patch159-ue3-objects-image-scan-g1-only.diff" \
          "$HERE/../Gears2-Native/patches/sdk-patch160-input-background-trace.diff" \
-         "$HERE/../Gears2-Native/patches/sdk-patch165-judgment-online-xuid0.diff" \
+         "$HERE/../Gears2-Native/patches/sdk-patch165-xenia-online-xuid0.diff" \
          "$HERE/../Gears2-Native/patches/sdk-patch166-g3-achievement-write-async.diff"; do
   git apply --index --whitespace=nowarn "$p"
 done
