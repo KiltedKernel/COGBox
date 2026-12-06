@@ -516,3 +516,11 @@ Gears 3 and Judgment use the same runtime.
 - `sdk-patch158-input-last-state.diff` (0.7.3; diagnostics; after 157): `XamInputGetState` keeps the last pad state
   per player and exports `rex_input_last_state()`, so the frame log's \\ snapshot can show buttons, triggers and sticks
   on each of its 600 frames. Read-only, no change to input. Needs a runtime rebuild.
+- `sdk-patch159-ue3-objects-image-scan-g1-only.diff` (0.7.4, GitHub #574; after 158; NEEDS A NEW RUNTIME): patch 155's
+  whole-image GObjObjects scan runs only for UE3 2006 names (Gears 1, `UE3 name entries: UTF-16`). In Gears 3 the
+  first search (about 3 s after start) runs before the real list after GNames passes the checks; the image scan then
+  settled for good on another array (0.7.3 logs: `GObjObjects at 8339EC1C (GNames -AECFC), 8985 objects` instead of
+  0.7.2's `8344D958 (GNames +40), 164979 objects`), so Exit Game, Versus bots, players 3-4, "Public Horde stays open"
+  and "Camera shake (explosions)" Off found nothing. The other games are back to 0.7.2's behaviour (a failed search is
+  tried again 2 s later), now logged once (`UE3 GObjObjects not found yet ...`). Gears 1 is unchanged (the launcher
+  passes `--cogbox_ue3_gobjects`). Apply in the SDK root (`git apply`); `linux/setup-sdk.sh` applies it too.

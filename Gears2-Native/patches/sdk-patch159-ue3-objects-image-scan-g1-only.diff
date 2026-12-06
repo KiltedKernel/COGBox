@@ -1,0 +1,35 @@
+diff --git a/src/kernel/xam/xam_msg.cpp b/src/kernel/xam/xam_msg.cpp
+index b8f2a65e..759bc29e 100644
+--- a/src/kernel/xam/xam_msg.cpp
++++ b/src/kernel/xam/xam_msg.cpp
+@@ -64,7 +64,8 @@ REXCVAR_DEFINE_STRING(cogbox_ue3_gnames, "", "Network",
+                       "Gears 3 private match fixes (joinable pregame lobby) and the traces (Gears 3 TU6: 8344D918).");
+ REXCVAR_DEFINE_STRING(cogbox_ue3_gobjects, "", "Network",
+                       "COGBox: a UE3 game's GObjObjects variable (hex) when it is not just after GNames (Gears 1: "
+-                      "82FDD1C4, GNames 82FED4F0); empty = searched after GNames, then in the whole image");
++                      "82FDD1C4, GNames 82FED4F0); empty = searched after GNames, then (Gears 1's UTF-16 names only) in "
++                      "the whole image");
+ REXCVAR_DEFINE_STRING(cogbox_ue3_gengine, "", "Network",
+                       "COGBox online play: a UE3 game's GEngine variable (hex), to reach the current game: the Gears 3 "
+                       "private match fixes (joinable pregame lobby) and the traces (Gears 3 TU6: 8343987C).");
+@@ -380,8 +381,19 @@ bool Ue3Globals(uint32_t* gnames_out, uint32_t* gengine_out) {
+       if (!gnames || g_ue3_objects) break;
+       if (try_objects(a)) break;
+     }
+-    if (gnames && !g_ue3_objects)   // Gears 1: GObjObjects lies before GNames (0x1032C bytes) - the whole image, once per search
++    // Gears 1: GObjObjects lies before GNames (0x1032C bytes) - the whole image, once per search. COGBox patch 159
++    // (GitHub #574): only for UE3 2006 names (Gears 1). In Gears 3 the first search runs before the real list after
++    // GNames passes the checks, and the image scan settled for good on another array (8985 entries instead of ~165000),
++    // so Exit Game, Versus bots, players 3-4, open Horde and the explosion-shake option found nothing. The other games
++    // keep 0.7.2's behaviour: a failed search is tried again 2 s later.
++    if (gnames && !g_ue3_objects && g_ue3_name_mode.load() == 2)
+       Ue3ScanWords(0x82000000u, 0x84000000u, [&](uint32_t a, uint32_t) { return try_objects(a); });
++    if (gnames && !g_ue3_objects) {   // COGBox patch 159: say so once (the next search may find it)
++      static std::atomic<bool> told{false};
++      if (!told.exchange(true))
++        REXKRNL_INFO("cogbox_online: UE3 GObjObjects not found yet after GNames {:08X} (names {}); searched again every 2 s",
++                     gnames, g_ue3_name_mode.load());
++    }
+     // the field shift: the GameEngine class's SuperField is the Engine class
+     for (uint32_t i = 0; objects && !gengine && i < ocount; ++i) {
+       uint32_t o = 0, cls = 0;
