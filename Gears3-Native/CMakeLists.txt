@@ -145,6 +145,7 @@ set(GOW3_SOURCES
     src/layer3_gow3/horde_open_session.cpp  # GitHub #558: public Horde keeps its slots (--gow3_horde_open_session)
     src/layer3_gow3/explosion_shake.cpp  # explosions without the camera shake (--gow3_no_explosion_shake)
     src/layer3_gow3/hide_crosshair.cpp   # GitHub #584: crosshair off, HUD on (--gow3_hide_crosshair)
+    src/layer3_gow3/beta_unlocks.cpp   # GitHub #549: the 2011 beta rewards (--gow3_beta_rewards)
     src/layer3_gow3/mod_chapters.cpp
     src/layer3_gow3/squad_catch_up.cpp
     src/layer3_gow3/kismet_trace.cpp

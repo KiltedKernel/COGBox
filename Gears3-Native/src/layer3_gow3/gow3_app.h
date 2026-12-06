@@ -16,6 +16,7 @@ void Gow3InstallVersusBotsIfRequested();  // versus_bots.cpp (GitHub #544: --ue3
 void Gow3InstallHordeOpenSessionIfRequested();  // horde_open_session.cpp (GitHub #558: --gow3_horde_open_session)
 void Gow3InstallNoExplosionShakeIfRequested();  // explosion_shake.cpp (--gow3_no_explosion_shake)
 void Gow3InstallHideCrosshairIfRequested();   // hide_crosshair.cpp (0.7.4, GitHub #584: --gow3_hide_crosshair)
+void Gow3InstallBetaRewardsIfRequested();   // beta_unlocks.cpp (0.7.4, GitHub #549: --gow3_beta_rewards)
 #include "unlocks.h"
 #include "gow3_addresses.h"
 
@@ -92,6 +93,7 @@ class Gow3App : public rex::ReXApp {
     Gow3InstallHordeOpenSessionIfRequested();   // GitHub #558
     Gow3InstallNoExplosionShakeIfRequested();   // explosions without the camera shake
     Gow3InstallHideCrosshairIfRequested();   // GitHub #584: crosshair off, HUD on
+    Gow3InstallBetaRewardsIfRequested();   // GitHub #549: the beta rewards
     Gow3InstallHordeBotCharacters();       // --gow3_horde_bot_characters / --gow3_log_bot_classes (horde_bot_characters.cpp)
     Gow3InstallUnlocks();      // GitHub #174: --gow3_unlock_insane (base disc build)
     Gow3InstallModChapters();  // mods' chapters 32-49 and content packages (mod_chapters.cpp), after their config
