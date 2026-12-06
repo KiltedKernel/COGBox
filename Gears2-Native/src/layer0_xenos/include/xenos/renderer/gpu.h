@@ -685,6 +685,14 @@ class Backend {
   // sampler_count: samplers the shaders read (s0..count-1); <= 4 uses a small sampler table (upl-n108).
   virtual void SetTextures(const TextureView* views96, const SamplerDesc* samplers32, uint32_t view_count = 96,
                            uint32_t sampler_count = 32) = 0;
+  // Gears 1 smoke (--gow2_renderer_tex_size_constants): the mip-0 size a shader's resinfo would return for `v` bound
+  // to a 2D slot by SetTextures - the texture's size, the default texture's (1x1) or a null view's (0x0), as the
+  // backend's own table builds them. False = not known (the renderer then keeps resinfo in the shaders).
+  virtual bool ViewExtent2D(const TextureView& v, uint32_t& w, uint32_t& h) const {
+    (void)v;
+    w = h = 1;
+    return false;
+  }
   // Writes one mip/layer of a texture (tightly packed rows, `row_bytes` apart; for 3D `slices` depth slices of
   // `rows` rows each). Block-compressed formats count rows of blocks.
   virtual void UploadTexture(TextureHandle texture, uint32_t mip, uint32_t layer, const void* data, uint32_t row_bytes,

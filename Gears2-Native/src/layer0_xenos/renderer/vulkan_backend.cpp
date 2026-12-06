@@ -1287,6 +1287,17 @@ class VulkanBackend final : public Backend {
   void SetCbOffset(uint32_t b, uint32_t at) {
     if (cb_offset_[b] != at) { cb_offset_[b] = at; dirty_cb_ = true; }
   }
+  // Gears 1 smoke: as ViewSet binds a 2D slot - a live 2D texture's view (from mip 0: the image's size), else the 1x1
+  // default (white, or black for `zero`: this backend has no null views).
+  bool ViewExtent2D(const TextureView& v, uint32_t& w, uint32_t& h) const override {
+    if (Valid(v.texture) && ViewDimensionOf(textures_[v.texture]) == ViewDimension::k2D) {
+      w = std::max<uint32_t>(textures_[v.texture].desc.width, 1);
+      h = std::max<uint32_t>(textures_[v.texture].desc.height, 1);
+    } else {
+      w = h = 1;
+    }
+    return true;
+  }
   void SetTextures(const TextureView* views, const SamplerDesc* samplers, uint32_t view_count, uint32_t sampler_count) override {
     // Patch 0080: only a real change marks the sets for a new lookup (job 380: every draw hashed 96 views and looked
     // up 32 samplers); the slots that hold a texture are listed for PrepareDraw's layout check.
@@ -2003,7 +2014,7 @@ class VulkanBackend final : public Backend {
   // ---- stage V2: binding layout, shaders, pipelines, descriptors, passes ----
   static constexpr uint32_t kCbCount = 4;        // b0-b3 per stage
   // The window of each dynamic uniform buffer (b1 = 256 float4; job 634: 8 KB - the fetch buffer with the
-  // tex_post_affine constants of all 32 slots is 4,864 bytes).
+  // tex_post_affine constants of all 32 slots is 5,376 bytes).
   static constexpr uint32_t kCbRange = 8192;
   static constexpr uint32_t kViewBindings = 96;  // t0-t95
   static constexpr uint64_t kRingReserved = 4096;  // ring bytes [0, 4096): zeros, the unset constant buffers

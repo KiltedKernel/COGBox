@@ -105,6 +105,10 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_dxbc_canary_maths, true, "Gears2",  // job 634
 // off: no gain at 1440p then, job 238; the #551 shortcuts build on it); Gears 1 sets it on itself (gow1_app.h). Together: Gears 2 chapter 9 at 1440p about
 // 8 ms -> 5 ms a frame (jobs 2146 / 2161). Each keeps its switch only as a way back if one breaks a picture in one
 // game. Pictures checked in Gears 2; Gears 1, Gears 3 and Judgment still to be checked in a gameplay run.
+REXCVAR_DEFINE_BOOL(gow2_renderer_tex_size_constants, false, "Gears2",
+                    "Gears 1 smoke (DXBC back end, with --gow2_renderer_tex_post_affine): a 2D fetch's texel-maths size "
+                    "comes from a per-slot constant the renderer fills (no resinfo and scale division per pixel), and "
+                    "the post-processing skip is one compare. Same values. Changes the shaders (pipelines rebuild once)");
 REXCVAR_DEFINE_BOOL(gow2_renderer_tex_post_skip, true, "Gears2",
                     "Speed study (with --gow2_renderer_tex_post_affine): a texture fetch whose slot needs no "
                     "post-processing (no sign / gamma / integer step, exponent adjust 1) skips it in one uniform branch. "

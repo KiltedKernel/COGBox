@@ -274,6 +274,7 @@ class ShaderCache {
   void SetTexPostConstants(bool on) { tex_post_constants_ = on; }  // patch 0105
   void SetTexPostAffine(bool on) { tex_post_affine_ = on; }        // job 634
   void SetTexPostSkip(bool on) { tex_post_skip_ = on; }            // speed study
+  void SetTexSizeConstants(bool on) { tex_size_constants_ = on; }  // Gears 1 smoke (hlsl.h tex_size_constants)
   // Review 19 Nov #11: the warm-up also makes the no-alpha-test variant of each pixel shader an earlier session drew
   // that way (ucode/noat.list), so recorded pipelines with that variant are found at the start.
   void SetPsNoAlphaWarm(bool on) { ps_noat_warm_ = on; }
@@ -436,6 +437,7 @@ class ShaderCache {
   bool tex_post_constants_ = false;  // patch 0105
   bool tex_post_affine_ = false, mul_min_abs_ = false;  // job 634
   bool tex_post_skip_ = false;                           // speed study
+  bool tex_size_constants_ = false;                      // Gears 1 smoke
   Lean lean_;                                            // job 636
   bool vertex_index_clamp_ = false;   // patch 0028
   bool dxbc_ = false;

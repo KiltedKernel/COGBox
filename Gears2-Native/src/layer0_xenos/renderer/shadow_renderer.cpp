@@ -675,6 +675,14 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
     tex_post_affine_ = tex_post_constants_ && REXCVAR_GET(gow2_renderer_tex_post_affine);  // job 634
     cache_->SetTexPostAffine(tex_post_affine_);
     cache_->SetTexPostSkip(REXCVAR_GET(gow2_renderer_tex_post_skip));  // speed study
+    {  // Gears 1 smoke (hlsl.h tex_size_constants). Not with native HDR: its replays bind other views after the draw's.
+      uint32_t w = 0, h = 0;
+      tex_size_consts_ = tex_post_affine_ && REXCVAR_GET(gow2_renderer_tex_size_constants) &&
+                         !(hints_.native_hdr && REXCVAR_GET(present_hdr)) && backend_->ViewExtent2D(gpu::TextureView{}, w, h);
+      cache_->SetTexSizeConstants(tex_size_consts_);
+      REXLOG_INFO("gow2_renderer: texture sizes from constants (--gow2_renderer_tex_size_constants) {}",
+                  tex_size_consts_ ? "on" : "off");
+    }
     tex_frac16_ = REXCVAR_GET(gow2_renderer_tex_frac16);
     ps_no_alpha_variant_ = REXCVAR_GET(gow2_renderer_ps_no_alpha_variant);
     ps_no_colour_variant_ = REXCVAR_GET(gow2_renderer_ps_no_colour_variant);
@@ -9805,6 +9813,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     }
     tex_memo_valid_ = false;
     backend_->SetTextures(nullptr, nullptr);
+    NoteSlotSizes(nullptr, vsg.texture_slots_2d, std::bit_cast<uint32_t>(m.sc.ndc_offset[3]));  // Gears 1 smoke
     native_hdr_ui_views_current_ = false;
     if (occ_slope_bias_ > 0.0f && ds.depth_enable &&
         (ds.depth_func == rr::CompareFunc::GreaterEqual || ds.depth_func == rr::CompareFunc::Greater ||
@@ -10799,6 +10808,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       backend_->SetGpuCategory(gpu_cat_ != 0xFF ? gpu_cat_ : 0);
       scaled_mask = textures_->LastScaledMask();
       if (ao_override_base_) AoOverrideViews(&r[kRegFetchConst], t2d, views, scaled_mask);  // notes/80 s.4
+      NoteSlotSizes(views, t2d, scaled_mask);  // Gears 1 smoke (a texture-memo hit keeps these: the same views)
       stats_.texture_bytes += textures_->Stats().upload_bytes - before;
       // The table only needs to reach the highest slot the shaders read (t0-31 2D, t32-63 cube, t64-95 3D).
       const uint32_t count = t3d ? 64u + 32u - uint32_t(std::countl_zero(t3d))
@@ -10836,6 +10846,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     } else {
       tex_memo_valid_ = false;
       backend_->SetTextures(nullptr, nullptr);
+      NoteSlotSizes(nullptr, t2d, scaled_mask);  // Gears 1 smoke: the defaults
       native_hdr_ui_views_current_=false;
       if (scene_ui_bind || native_ui_bind) native_hdr_ui_view_count_ = native_hdr_ui_sampler_count_ = 0;
       if (report_on_) RepNoteTextures(nullptr, nullptr, 0, 0);  // patch 0101
@@ -12595,7 +12606,10 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                              : tcube ? 32u + 32u - uint32_t(std::countl_zero(tcube))
                                      : 32u - uint32_t(std::countl_zero(t2d));
       backend_->SetTextures(views, samplers, count, 32u - uint32_t(std::countl_zero(t2d | tcube | t3d)));
+      NoteSlotSizes(views, t2d, 0u);  // Gears 1 smoke: this path's system constants mark no slot as scaled
       tex_memo_valid_ = false;
+    } else if (vsg.texture_slots_2d) {
+      NoteSlotSizes(nullptr, vsg.texture_slots_2d, 0u);
     }
     std::memcpy(fetch_, &r[kRegFetchConst], 192 * 4);
     UploadVertexData(r, vsg);
@@ -15672,7 +15686,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   uint32_t affine_key_[32][6] = {};  // job 634: the fetch dwords each slot's affine constants were worked out from
   bool affine_valid_[32] = {};
   // slots: the fetch slots the draw's shaders read (GuestShader::texture_slots) - job 634 works out and uploads the
-  // affine constants only up to the highest one (8 vectors a slot; most draws use the first few).
+  // affine constants only up to the highest one (kTexPostAffineVectors vectors a slot; most draws use the first few).
   uint32_t FetchUploadBytes(uint32_t slots = ~0u) {
     if (!tex_post_constants_) return 192 * 4;
     if (!tex_post_affine_) {
@@ -15688,8 +15702,37 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       affine_valid_[k] = true;
       xenos::hlsl::TexPostAffine(&fetch_[6 * k], tex_sign_swizzle_, &fetch_[192 + kDw * k]);
       if (!tex_frac16_) for (uint32_t c = 0; c < 4; ++c) fetch_[192 + kDw * k + c] &= ~32u;  // no 16-bit rounding step
+      if (tex_size_consts_) xenos::hlsl::TexPostAffineSkipBit(&fetch_[192 + kDw * k]);  // Gears 1 smoke
     }
+    if (tex_size_consts_)  // Gears 1 smoke: vector 8 = the slot's 2D texel-maths size (NoteSlotSizes)
+      for (uint32_t k = 0; k <= top; ++k) {
+        uint32_t* v8 = &fetch_[192 + kDw * k + 32];
+        std::memcpy(v8, slot_size_[k], 8);
+        v8[2] = v8[3] = 0;
+      }
     return (192 + kDw * (top + 1)) * 4;
+  }
+  // Gears 1 smoke (hlsl.h tex_size_constants): what the shaders' resinfo + scale division gave for each 2D slot of the
+  // views just bound (nullptr = the defaults) - the view's mip-0 size, times 1 / scale for the slots in scaled_mask.
+  // n * (1 / s) is how the GPU's DXBC div makes n / s (bench-fumaca divcheck: the same bits for n 1-16384, s 2-8 on
+  // NVIDIA; and for host = guest x scale it is the guest size, as an exact division gives, for s 2-6 and 8).
+  bool tex_size_consts_ = false;
+  float slot_size_[32][2] = {};
+  void NoteSlotSizes(const gpu::TextureView* views, uint32_t t2d, uint32_t scaled_mask) {
+    if (!tex_size_consts_) return;
+    const float r = 1.0f / float(res_scale_);
+    for (uint32_t m = t2d; m; m &= m - 1) {
+      const uint32_t k = uint32_t(std::countr_zero(m));
+      uint32_t w = 1, h = 1;
+      backend_->ViewExtent2D(views ? views[k] : gpu::TextureView{}, w, h);
+      float fw = float(w), fh = float(h);
+      if ((scaled_mask >> k) & 1u) {
+        fw = fw * r;
+        fh = fh * r;
+      }
+      slot_size_[k][0] = fw;
+      slot_size_[k][1] = fh;
+    }
   }
   RunScratch depth_runs_, colour_runs_;  // BuildRuns scratch (PrepareDepthTarget / PrepareColourTarget)
   bool lookahead_shaders_ = true;  // patch 0051

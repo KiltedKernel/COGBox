@@ -24,6 +24,7 @@ REXCVAR_DECLARE(int32_t, gow2_renderer_pipeline_save_seconds);
 REXCVAR_DECLARE(bool, gow2_renderer_dxbc_slim);
 REXCVAR_DECLARE(bool, gow2_renderer_dxbc_canary_maths);
 REXCVAR_DECLARE(bool, gow2_renderer_tex_post_skip);
+REXCVAR_DECLARE(bool, gow2_renderer_tex_size_constants);
 REXCVAR_DECLARE(int32_t, gow2_renderer_ps_no_alpha_from_swap);
 REXCVAR_DECLARE(int32_t, gow2_renderer_query_chunk);
 REXCVAR_DECLARE(bool, gow2_renderer_ps_no_colour_variant);

@@ -1515,6 +1515,7 @@ uint64_t ShaderCache::DxbcStoreKey(const uint32_t* dwords, size_t dword_count, b
   k.b(o.dxbc_vertex_words_vector); k.b(o.dxbc_fold_modifiers); k.b(o.dxbc_merge_movs); k.b(o.clamp_ui_output);
   k.b(o.native_hdr_linear); k.b(o.native_hdr_ui); k.b(o.native_hdr_modulation); k.b(o.native_hdr_modulation_x2);
   k.b(o.native_hdr_premultiplied); k.b(o.native_hdr_filter);
+  k.b(o.tex_size_constants);  // Gears 1 smoke
   k.u64(uint64_t(dword_count));
   for (size_t i = 0; i < dword_count; ++i) k.u32(dwords[i]);
   return k.h | 1;  // never 0 (0 = not stored)
@@ -2227,6 +2228,7 @@ hlsl::HlslOptions ShaderCache::TranslateOptions(bool is_vertex, uint32_t tess_qu
   options.tex_post_constants = tex_post_constants_;  // patch 0105
   options.tex_post_affine = tex_post_affine_;        // job 634
   options.tex_post_skip_identity = tex_post_affine_ && tex_post_skip_;  // speed study
+  options.tex_size_constants = tex_post_affine_ && tex_size_constants_;  // Gears 1 smoke
   options.dxbc_mul_min_abs = mul_min_abs_;           // job 634
   options.dxbc_structured_jumps = lean_.structured_jumps;  // job 636
   options.dxbc_mul_movc = lean_.mul_movc;

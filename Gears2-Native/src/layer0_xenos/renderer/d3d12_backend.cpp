@@ -2689,6 +2689,18 @@ class D3D12Backend final : public Backend {
     textures_dirty_ = true;
   }
 
+  // Gears 1 smoke: as the table build (BindTextureTable) - a live texture's own view (mip 0 = the resource's size), a
+  // null view for `zero`, else the 1x1 default.
+  bool ViewExtent2D(const TextureView& v, uint32_t& w, uint32_t& h) const override {
+    if (ValidTexture(v.texture) && textures_[v.texture].desc.dimension == TextureDimension::k2D) {
+      w = std::max<uint32_t>(textures_[v.texture].desc.width, 1);
+      h = std::max<uint32_t>(textures_[v.texture].desc.height, 1);
+    } else {
+      w = h = v.zero && null_views_[0] >= 0 ? 0u : 1u;
+    }
+    return true;
+  }
+
   void UploadTexture(TextureHandle h, uint32_t mip, uint32_t layer, const void* data, uint32_t row_bytes, uint32_t rows,
                      uint32_t slices) override {
     if (!ValidTexture(h) || !data) return;

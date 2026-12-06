@@ -1714,7 +1714,11 @@ struct Gen {
     const uint32_t base = kTexAffineBase + slot * kTexAffineVec;
     const uint32_t f = Push(), c = Push(), g = Push(), t = Push(), q = Push(), y = Push();
     a.OpMov(R(f), Cb(kCbFetch, base));                     // the step masks of the four components
-    if (opt.tex_post_skip_identity) {
+    if (opt.tex_post_skip_identity && opt.tex_size_constants) {
+      // Gears 1 smoke: the renderer sets bit 128 of the x mask exactly when the test below would be true
+      // (hlsl::TexPostAffineSkipBit) - one compare instead of 15 operations a pixel.
+      a.OpIf(true, Cb(kCbFetch, base).Select(0));
+    } else if (opt.tex_post_skip_identity) {
       // Speed study: identity slots (no step, exponent adjust 1 - most of a frame's fetches) skip the ~45 instructions.
       // The test reads constants only, so every pixel of the draw takes the same side (no divergence).
       a.OpOr(R(c, kXY), S(f, Sw(0, 1, 0, 0)), S(f, Sw(2, 3, 0, 0)));
@@ -2072,11 +2076,16 @@ struct Gen {
           a.OpDiv(R(t, kXYZ), LF4(ox, oy, oz, 0.0f), S(tsz));
           a.OpAdd(R(tc, kXYZ), S(tc), S(t));
         } else {
+          if (opt.tex_size_constants && opt.tex_post_affine && opt.tex_num_format && opt.tex_post_constants) {
+            // Gears 1 smoke: the size below, worked out by the renderer (slot vector 8 - hlsl.h tex_size_constants).
+            a.OpMov(R(tsz, kXY), Cb(kCbFetch, kTexAffineBase + k * kTexAffineVec + 8));
+          } else {
           ResInfo(tsz, kXY, tex);
           // Stage 7 resolution scale (bit k of xe_ndc_offset.w): tsz /= xe_ndc_scale.w.
           a.OpUBFE(R(t, kX), LU(1), LU(k), Sys(2).Select(3));
           a.OpDiv(R(t, kYZ), S(tsz, Sw(0, 0, 1, 0)), Sys(1).Select(3));
           a.OpMovC(R(tsz, kXY), S1(t, 0), S(t, Sw(1, 2, 0, 0)), S(tsz));
+          }
           if (f.unnormalized_coordinates && f.opcode == FetchOpcode::kTextureFetch) {
             // Patch 0040: one locked mip (dword 4 MipMinLevel == MipMaxLevel): tsz = max(floor(tsz / 2^mip), 1).
             const uint32_t m = Push();

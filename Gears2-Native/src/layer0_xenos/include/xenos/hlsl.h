@@ -107,6 +107,12 @@ struct HlslOptions {
   // Speed study (19 Nov, with tex_post_affine): the whole post-processing inside one uniform branch, skipped when the
   // slot's step masks are all 0 and its exponent adjust is 1 (the fetch's value is used as sampled). Same values.
   bool tex_post_skip_identity = false;
+  // Gears 1 smoke (DXBC back end, with tex_post_affine): a normalized 2D fetch's texel-maths size (the view's mip-0
+  // size, divided by the resolution scale for a scaled slot) is read from the slot's affine vector 8, which the
+  // renderer fills, instead of resinfo + the scale division per pixel; and the identity skip is one test of the step
+  // mask x, which carries bit 128 whenever the slot needs post-processing (TexPostAffineSkipBit). The renderer's
+  // size is the division the way the GPU makes it, so the same values (bench-fumaca: a 4K smoke layer 1.06 -> 0.66 ms).
+  bool tex_size_constants = false;
   // Job 634 (DXBC back end): the legacy multiply's zero rule as min(|x|, |y|) != 0 (four instructions, same bits).
   bool dxbc_mul_min_abs = false;
   // Job 634 (DXBC back end): forward-jump-only programs as nested if / else instead of the pc loop.
@@ -153,9 +159,18 @@ void TexPostConstants(const uint32_t* fetch, bool sign_by_swizzle, uint32_t out[
 // at vector 48 + 8k). Vector 0: per component the steps as bits - 1 gamma, 2 unsigned biased, 4 integer, 8 integer
 // rounding (point sampled), 16 point-sampled 4-6 bit decode, 32 16 fractional bits, 64 clamp to -1. Vectors 1-3: the
 // biased decode's A1, B1, D1 ((v * A1 + B1) / D1); 4-5: the integer A2, B2 (v * A2 + B2); 6: P (= e - 1 of the 4-6
-// bit decode); 7: the exponent adjust 2^k in every component.
-inline constexpr uint32_t kTexPostAffineVectors = 8;
+// bit decode); 7: the exponent adjust 2^k in every component; 8 (tex_size_constants): xy the slot's 2D texel-maths size
+// as floats, zw 0 - filled by the renderer per draw, not by TexPostAffine.
+inline constexpr uint32_t kTexPostAffineVectors = 9;
 void TexPostAffine(const uint32_t* fetch, bool sign_by_swizzle, uint32_t out[kTexPostAffineVectors * 4]);
+// tex_size_constants: bit 128 of the step mask x (no step tests it) set when the slot's post-processing is not the
+// identity (a step bit in any component, or an exponent adjust other than 1), cleared otherwise - so the shaders' skip
+// test is one compare of x. Call after any change to the step masks.
+inline void TexPostAffineSkipBit(uint32_t out[kTexPostAffineVectors * 4]) {
+  const bool needed = ((out[0] | out[1] | out[2] | out[3]) & 127u) != 0 || out[28] != 0x3F800000u ||
+                      out[29] != 0x3F800000u || out[30] != 0x3F800000u || out[31] != 0x3F800000u;
+  out[0] = needed ? out[0] | 128u : out[0] & ~128u;
+}
 
 // Smallest unread gap worth compacting (16 registers = 256 bytes, the constant-buffer upload granularity).
 inline constexpr uint32_t kCompactMinGap = 16;
