@@ -148,6 +148,13 @@ class Gow1App : public rex::ReXApp {
     // Depth resolves fused too (the renderer's default, 3): at 4K the scene depth copy took 0.70 -> 0.27 ms on a
     // GTX 1660 Ti (SP_Prison_P), no visible difference in a play test. Was 1 (colour only).
     game_default("gow2_renderer_fused_scaled_kinds", "1");   // 0.7.4: "3" (#579 patch 02) after the A/B
+    // Bloom and depth of field: the game shrinks the scene to 322x182 in a pitch-400 target, kept at 1x by the 1120
+    // threshold. Its taps are spaced for 720p, so at 4K they read about 1 pixel in 9 and bright distant detail (the
+    // sunlit mountains of SP_Prison_P) flickered in motion. Drawn at the scale like Gears 3 / Judgment's sharp depth of
+    // field (GitHub #105): the game's offsets keep the kernels' footprint, the flicker is gone (play test), +0.2 ms at
+    // 4K on a GTX 1660 Ti (downsample 0.49 -> 0.62 ms, blurs and copies +0.07; ~+90 MB VRAM at 4K: total render
+    // targets ~540 -> ~630 MB). No effect at 1x.
+    // game_default("gow2_renderer_resolution_scale_pitches", "400");   // 0.7.4: #579 patch 04, on after the A/B
     // Gears 1's D3D (an older XDK) clears with its own shader pair - measured in job 684 (the renderer's learning
     // switch found 0A6D1DD7767FDF27 / 2E372EA28CC404B7 on 4,800 clears per 300 frames; the other games' pair never appears).
     // Without it nothing in Gears 1's frames was cleared (shadow maps, the light buffer, depth/stencil). The no-op point VS
