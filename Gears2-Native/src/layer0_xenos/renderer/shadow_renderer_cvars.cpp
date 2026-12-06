@@ -497,6 +497,11 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_vulkan_float_controls, true, "Gears2",
                     "without a depth test, while depth-only draws match");
 REXCVAR_DEFINE_INT32(gow2_renderer_draw_report_frames, 1, "Gears2",
                      "Patch 0101: how many frames --gow2_renderer_draw_report_frame reports (1-4)");
+REXCVAR_DEFINE_INT32(gow2_renderer_particle_vrs, 0, "Gears2",
+                     "Gears 1 smoke (D3D12 with variable-rate shading): 2 = soft particles at 4K+ (resolution_scale >= 3; "
+                     "3 = any scaled resolution >= 2x; blended non-discard draws into the scene that test depth without "
+                     "writing it and read the scene's depth copy - smoke, fire, dust) run their pixel shader once per "
+                     "2x2 block; depth test, edges and blending stay per pixel. Changes the picture of those effects. 0 = off");
 REXCVAR_DEFINE_INT32(gow2_renderer_vulkan_async_play_threads, 2, "Gears2",
                      "0.6.1 (with --gow2_renderer_vulkan_async_shaders): background threads that convert the shader "
                      "backlog while the game draws (64+ draws in the frame); on loading screens, menus under 64 draws "

@@ -388,7 +388,7 @@ struct FrameStats {
            deferred_scene_saves = 0, deferred_scene_saves_cancelled = 0, deferred_scene_saves_flushed = 0,
            scaled_direct_resolves = 0, scaled_direct_7e3_f16 = 0, scaled_guest_lean_skips = 0, unread_scaled_skips = 0,
            front_direct_presents = 0, colour_clear_fast_transfers = 0, depth_clear_fast = 0,
-           word_transfer_fast_same = 0;
+           word_transfer_fast_same = 0, particle_vrs_draws = 0;
   uint64_t colour_not_modelled[16] = {};  // per colour storage class: draws into it we don't render yet
   double cpu_ms = 0.0;
   std::map<std::string, uint64_t> skipped;
@@ -683,6 +683,7 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
       REXLOG_INFO("gow2_renderer: texture sizes from constants (--gow2_renderer_tex_size_constants) {}",
                   tex_size_consts_ ? "on" : "off");
     }
+
     tex_frac16_ = REXCVAR_GET(gow2_renderer_tex_frac16);
     ps_no_alpha_variant_ = REXCVAR_GET(gow2_renderer_ps_no_alpha_variant);
     ps_no_colour_variant_ = REXCVAR_GET(gow2_renderer_ps_no_colour_variant);
@@ -772,6 +773,17 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
       } else {
         res_scale_ = 2;
         REXLOG_WARN("gow2_renderer: resolution scale auto: monitor size unknown; using 2x");
+      }
+    }
+    {  // Gears 1 smoke: soft particles at a 2x2 shading rate (2 = 4K+ / scale >= 3; 3 = any scaled resolution >= 2)
+      const int32_t vrs_mode = REXCVAR_GET(gow2_renderer_particle_vrs);
+      if (vrs_mode >= 2) {
+        const bool scale_ok = (vrs_mode >= 3 && res_scale_ >= 2) || (vrs_mode == 2 && res_scale_ >= 3);
+        particle_vrs_ = (scale_ok && backend_->VariableRateShadingSupported()) ? 2u : 0u;
+        REXLOG_INFO("gow2_renderer: particle VRS 2x2 (--gow2_renderer_particle_vrs={}) {}", vrs_mode,
+                    particle_vrs_ ? "on"
+                    : !scale_ok   ? "off - requires resolution_scale >= 3 (use =3 to force at 2x)"
+                                  : "off - this GPU / back end has no per-draw variable-rate shading");
       }
     }
     const uint32_t scale_threshold = uint32_t(std::max(REXCVAR_GET(gow2_renderer_resolution_scale_threshold), 0));
@@ -10795,6 +10807,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     if (tex_memo_hit) {
       stand_ins = tex_memo_stand_ins_;
       scaled_mask = tex_memo_scaled_;
+      vrs_depth_tex_ = tex_memo_vrs_depth_;
       ++stats_.texture_memo_hits;
     } else if ((t2d | tcube | t3d) && use_textures_) {
       gpu::TextureView views[96];
@@ -10810,6 +10823,17 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       scaled_mask = textures_->LastScaledMask();
       if (ao_override_base_) AoOverrideViews(&r[kRegFetchConst], t2d, views, scaled_mask);  // notes/80 s.4
       NoteSlotSizes(views, t2d, scaled_mask);  // Gears 1 smoke (a texture-memo hit keeps these: the same views)
+      // --gow2_renderer_particle_vrs: soft particles read the scene's depth copy - a 2D R32F texture at the resolution
+      // scale (Gears 1: 3840x2160 at 4K). Screen-sized only, so a 1x R32F texture (a lookup table, a shadow map) never counts.
+      vrs_depth_tex_ = false;
+      if (particle_vrs_)
+        for (uint32_t m = t2d & scaled_mask; m && !vrs_depth_tex_; m &= m - 1) {
+          const uint32_t i = uint32_t(std::countr_zero(m));
+          gpu::TextureDesc td;
+          vrs_depth_tex_ = views[i].texture && !views[i].zero && views[i].dimension == gpu::ViewDimension::k2D &&
+                           backend_->TextureInfo(views[i].texture, td) && td.format == gpu::Format::kR32Float &&
+                           td.dimension == gpu::TextureDimension::k2D && td.width >= 1024 && td.height >= 512;
+        }
       stats_.texture_bytes += textures_->Stats().upload_bytes - before;
       // The table only needs to reach the highest slot the shaders read (t0-31 2D, t32-63 cube, t64-95 3D).
       const uint32_t count = t3d ? 64u + 32u - uint32_t(std::countl_zero(t3d))
@@ -10839,6 +10863,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
         tex_memo_masks_[2] = t3d;
         tex_memo_stand_ins_ = stand_ins;
         tex_memo_scaled_ = scaled_mask;
+        tex_memo_vrs_depth_ = vrs_depth_tex_;
         for (uint32_t m = t2d | tcube | t3d; m; m &= m - 1) {
           const uint32_t i = uint32_t(std::countr_zero(m));
           std::memcpy(&tex_memo_fetch_[6 * i], &r[kRegFetchConst + 6 * i], 24);
@@ -10846,6 +10871,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       }
     } else {
       tex_memo_valid_ = false;
+      vrs_depth_tex_ = false;
       backend_->SetTextures(nullptr, nullptr);
       NoteSlotSizes(nullptr, t2d, scaled_mask);  // Gears 1 smoke: the defaults
       native_hdr_ui_views_current_=false;
@@ -11372,6 +11398,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       backend_->SetBlendConstant(blend_constant);
     }
     XENOS_SITE(1);
+    bool vrs_now = false;  // --gow2_renderer_particle_vrs: the issue() below runs at the 2x2 shading rate
     // depth: the depth target to bind (null: none); repeats of a clear onto aliases pass their own target.
     auto issue = [&](rr::RenderTarget* depth, int32_t dy, gpu::TextureHandle hdr_target = 0, gpu::TextureHandle hdr_second = 0,bool original_written=false) {
       gpu::TextureHandle rts[gpu::GraphicsPipelineDesc::kMaxColor] = {};
@@ -11382,7 +11409,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       if (gpu_by_target_) NoteDrawTarget(colour_rt[0] ? colour_rt[0] : depth);
       if (report_on_)  // patch 0101: this draw's own GPU timestamp and its description
         RepTag(true, RepDrawText(d, colour_rt, depth, vs_hash, ps_hash, index_count, v.width, v.height,
-                                 uint32_t(ps.scissor.width), uint32_t(ps.scissor.height)));
+                                 uint32_t(ps.scissor.width), uint32_t(ps.scissor.height)) +
+                         (vrs_now ? " | vrs 2x2" : ""));
       backend_->SetViewport({v.x, v.y + float(dy), v.width, v.height, v.z_min, v.z_max});
       gpu::Rect draw_scissor{int32_t(ps.scissor.x), int32_t(ps.scissor.y) + dy,
                             int32_t(ps.scissor.x + ps.scissor.width), int32_t(ps.scissor.y + ps.scissor.height) + dy};
@@ -11453,7 +11481,38 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     }
     const bool hdr_ui=!hdr_scene_pair && !hdr_effect && psg && !export_shader && NativeHdrUiDraw(d,pipeline,vsg,*psg,colour_rt[0],target,sc,issue);
     const uint64_t draws_before = backend_->Stats().draws;  // #315: original draw only
+    // --gow2_renderer_particle_vrs (Gears 1 smoke): a soft particle - blended into one RGBA16F scene target with a
+    // particle blend (alpha, additive or premultiplied alpha), depth tested but not written, no stencil writes, and
+    // reading the scene's depth copy (vrs_depth_tex_) - runs its pixel shader once per 2x2 block; the depth test,
+    // coverage and blending stay per pixel, so edges in front of it stay sharp. Never a modulating blend (UE3's modulated
+    // shadow projections read the depth copy too), a pass without a depth test (full-screen fog / post effects), MSAA,
+    // exports, depth or alpha-to-coverage outputs, nor with an upscaler (jitter) or native HDR (its replays). Only this
+    // original draw: alias repeats and HDR replays stay at every pixel.
+    if (particle_vrs_ && vrs_depth_tex_ && needs_ps && psg && draw_colour && colour_rt[0] && !colour_rt[1] &&
+        !colour_rt[2] && !colour_rt[3] && colour_rt[0]->format == gpu::Format::kR16G16B16A16Float && d.samples == 1 &&
+        !export_shader && !psg->writes_depth && !psg->kills && !ps_colourless && !ps.alpha_test.alpha_to_mask_enable && target &&
+        ds.depth_enable && !ds.depth_write && !stencil_writes && ds.depth_func != rr::CompareFunc::Always &&
+        ds.depth_func != rr::CompareFunc::Never && !up_active_ && !hdr_ && !hdr_scene_pair && !hdr_fxaa_pair) {
+      using F = rr::BlendFactor;
+      const rr::RenderTargetBlend& b = ps.blend.rt[0];
+      vrs_now = b.blend_enable && (b.write_mask & 7u) && b.color_op == rr::BlendOp::Add &&
+                (b.src_color == F::SrcAlpha || b.src_color == F::One) &&
+                (b.dst_color == F::InvSrcAlpha || b.dst_color == F::One);
+    }
+    if (vrs_now) {
+      backend_->SetShadingRate(2);
+      if (vrs_ps_seen_.insert(ps_hash).second && vrs_ps_seen_.size() <= 32)
+        REXLOG_INFO("gow2_renderer: particle VRS 2x2 (--gow2_renderer_particle_vrs): ps {:016X} (vs {:016X}) first at "
+                    "frame {} - {} indices, blend {}/{}, depth func {}",
+                    ps_hash, vs_hash, frame_ + 1, index_count, int(ps.blend.rt[0].src_color),
+                    int(ps.blend.rt[0].dst_color), int(ds.depth_func));
+    }
     if(!hdr_scene_pair && !hdr_fxaa_pair)issue(target, 0);
+    if (vrs_now) {
+      backend_->SetShadingRate(1);  // at once: nothing after this draw is shaded coarsely
+      vrs_now = false;
+      ++stats_.particle_vrs_draws;
+    }
     const bool export_refused = backend_->Stats().draws == draws_before;
     if (!hdr_scene_pair && !hdr_ui && !hdr_effect && psg && !export_shader) NativeHdrDraw(d, pipeline, vsg, *psg, colour_rt[0], ps, sc, r, target, issue);
     if(NativeSceneEffectsEnabled() && colour_rt[0] && colour_rt[0]->key==native_hdr_key_) {
@@ -15487,6 +15546,10 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                   stats_.scaled_direct_resolves, stats_.scaled_direct_7e3_f16, stats_.scaled_guest_lean_skips,
                   stats_.unread_scaled_skips, stats_.front_direct_presents, stats_.colour_clear_fast_transfers, stats_.depth_clear_fast,
                   stats_.word_transfer_fast_same);
+      if (particle_vrs_)
+        REXLOG_INFO("gow2_renderer: frames {}-{}: particle VRS 2x2 (--gow2_renderer_particle_vrs): {} draws | {} pixel "
+                    "shaders so far",
+                    frame_ - uint64_t(log_every_) + 1, frame_, stats_.particle_vrs_draws, vrs_ps_seen_.size());
     }
     if (queries_mode_ != QueriesMode::kOff) {  // upl-s4c
       const OcclusionStats& o = occ_stats_;
@@ -16207,6 +16270,12 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   };
   uint64_t report_first_ = 0, report_count_ = 1;
   bool report_on_ = false, report_done_ = false, report_samples_ = false;
+  // --gow2_renderer_particle_vrs (Gears 1 smoke): 2 = on (the backend has per-draw variable-rate shading), 0 = off.
+  // vrs_depth_tex_: the textures bound for this draw include a 2D R32F one at the resolution scale (the scene's depth
+  // copy, which soft particles read); kept for a texture-memo hit with the memo's other results.
+  uint32_t particle_vrs_ = 0;
+  bool vrs_depth_tex_ = false, tex_memo_vrs_depth_ = false;
+  std::unordered_set<uint64_t> vrs_ps_seen_;  // pixel shaders drawn at 2x2 so far (the first 32 are logged)
   uint32_t report_seq_ = 0;
   std::vector<RepRecord> rep_records_;
   std::vector<gpu::GpuTagTime> rep_times_;

@@ -655,6 +655,12 @@ class Backend {
   // without programmable sample positions ignore it (SamplePositionsSupported() false).
   virtual void SetSamplePositions(uint32_t count, const int8_t (*positions)[2]) { (void)count; (void)positions; }
   virtual bool SamplePositionsSupported() const { return false; }
+  // Gears 1 smoke (--gow2_renderer_particle_vrs): the shading rate of the following draws - 1 = the pixel shader runs
+  // for every pixel, 2 = once for each 2x2 block (D3D12 per-draw variable-rate shading; depth / stencil tests, coverage
+  // and blending stay per pixel). Kept until changed: the caller sets 1 again right after its draw, so no other draw is
+  // ever shaded coarsely. Backends without it ignore it (VariableRateShadingSupported() false).
+  virtual void SetShadingRate(uint32_t rate) { (void)rate; }
+  virtual bool VariableRateShadingSupported() const { return false; }
   // Whether a 2D texture of this format can be a compute shader's storage (UAV) target. D3D12: the formats the renderer
   // creates with kUsageStorage all support typed stores at its feature level. Vulkan: the device says (storage is
   // optional for some formats, e.g. A2B10G10R10_UNORM) - ask before creating such a texture, since a failed creation

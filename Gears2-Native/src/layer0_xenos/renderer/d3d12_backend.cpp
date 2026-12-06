@@ -572,20 +572,30 @@ class CommandListProxy {
   ~CommandListProxy() { Stop(); }
 
   void Start(ID3D12GraphicsCommandList* real, ID3D12CommandQueue* queue, bool threaded) {
+    if (real5_) {
+      real5_->Release();
+      real5_ = nullptr;
+    }
     real_ = real;
+    if (real_) real_->QueryInterface(IID_PPV_ARGS(&real5_));
     queue_ = queue;
     threaded_ = threaded;
     if (threaded_) worker_ = std::thread([this] { Run(); });
   }
   void Stop() {
-    if (!worker_.joinable()) return;
-    Drain();
-    {
-      std::lock_guard<std::mutex> lock(mutex_);
-      stop_ = true;
+    if (worker_.joinable()) {
+      Drain();
+      {
+        std::lock_guard<std::mutex> lock(mutex_);
+        stop_ = true;
+      }
+      cv_.notify_all();
+      worker_.join();
     }
-    cv_.notify_all();
-    worker_.join();
+    if (real5_) {
+      real5_->Release();
+      real5_ = nullptr;
+    }
   }
   ID3D12GraphicsCommandList* Real() const { return real_; }
   // First failure the recording thread saw (Close / Reset), S_OK if none.
@@ -932,6 +942,16 @@ class CommandListProxy {
     Pod(resource);
     Pod(format);
   }
+  // Gears 1 smoke (--gow2_renderer_particle_vrs): ID3D12GraphicsCommandList5::RSSetShadingRate, combiners passthrough.
+  void SetShadingRate(D3D12_SHADING_RATE rate) {
+    FlushBarriers();
+    if (!threaded_) {
+      if (real5_) real5_->RSSetShadingRate(rate, nullptr);
+      return;
+    }
+    Put(kSetShadingRate);
+    Pod(rate);
+  }
   static void DoSetSamplePositions(ID3D12GraphicsCommandList* l, UINT samples, const D3D12_SAMPLE_POSITION* positions) {
     ID3D12GraphicsCommandList1* l1 = nullptr;
     if (FAILED(l->QueryInterface(IID_PPV_ARGS(&l1))) || !l1) return;
@@ -954,6 +974,7 @@ class CommandListProxy {
     kSetGraphicsRootDescriptorTable, kSetGraphicsRootCbv, kOMSetRenderTargets, kIASetPrimitiveTopology,
     kRSSetViewports, kRSSetScissorRects, kOMSetStencilRef, kOMSetFrontAndBackStencilRef, kOMSetBlendFactor, kSetGraphicsRootUav,
     kSetSamplePositions, kDecompressDepth,  // patch 0089
+    kSetShadingRate,  // Gears 1 smoke (--gow2_renderer_particle_vrs)
     kCallback  // perf072: RecordNative
   };
   static constexpr size_t kBlockBytes = 32 << 10;  // handed to the recording thread when full (and at Drain)
@@ -1211,6 +1232,11 @@ class CommandListProxy {
           DoDecompressDepth(l, res, fmt);
           break;
         }
+        case kSetShadingRate: {
+          const D3D12_SHADING_RATE rate = r.Pod<D3D12_SHADING_RATE>();
+          if (real5_) real5_->RSSetShadingRate(rate, nullptr);
+          break;
+        }
         case kOMSetBlendFactor: {
           FLOAT rgba[4];
           std::memcpy(rgba, r.p, 16);
@@ -1257,6 +1283,7 @@ class CommandListProxy {
   }
 
   ID3D12GraphicsCommandList* real_ = nullptr;
+  ID3D12GraphicsCommandList5* real5_ = nullptr;
   ID3D12CommandQueue* queue_ = nullptr;
   bool threaded_ = false;
   std::vector<D3D12_RESOURCE_BARRIER> pending_;  // job 046: queued barriers, emitted together before the next call
@@ -1362,6 +1389,11 @@ class D3D12Backend final : public Backend {
       D3D12_FEATURE_DATA_D3D12_OPTIONS2 o2{};
       sample_positions_ = SUCCEEDED(device_->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS2, &o2, sizeof(o2))) &&
                           o2.ProgrammableSamplePositionsTier != D3D12_PROGRAMMABLE_SAMPLE_POSITIONS_TIER_NOT_SUPPORTED;
+    }
+    {  // Gears 1 smoke (--gow2_renderer_particle_vrs): per-draw rates (2x2 among them) need tier 1
+      D3D12_FEATURE_DATA_D3D12_OPTIONS6 o6{};
+      vrs_ = SUCCEEDED(device_->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS6, &o6, sizeof(o6))) &&
+             o6.VariableShadingRateTier != D3D12_VARIABLE_SHADING_RATE_TIER_NOT_SUPPORTED;
     }
     description_ = "D3D12";
     {
@@ -2373,6 +2405,25 @@ class D3D12Backend final : public Backend {
     for (uint32_t i = 0; i < positions_count_; ++i) { p[i].X = positions_[2 * i]; p[i].Y = positions_[2 * i + 1]; }
     list_->SetSamplePositions(positions_count_, p);
     positions_dirty_ = false;
+  }
+  // Gears 1 smoke (--gow2_renderer_particle_vrs): the wanted rate, recorded with the next draw when it differs from the
+  // list's. vrs_list_ 0 = not known (a new list, or after native SDK work): the next draw records it whatever it is.
+  bool VariableRateShadingSupported() const override { return vrs_; }
+  void SetShadingRate(uint32_t rate) override {
+    if (!vrs_) return;
+    vrs_want_ = rate >= 2 ? 2 : 1;
+    if (vrs_want_ != 1) vrs_ever_ = true;
+    // Back to 1x1: recorded at once, not with the next draw, so nothing recorded meanwhile outside PrepareDraw (native
+    // SDK work in this list) can run at the coarse rate either.
+    if (vrs_want_ == 1 && vrs_list_ == 2 && list_open_ && !native_open_) {
+      list_->SetShadingRate(D3D12_SHADING_RATE_1X1);
+      vrs_list_ = 1;
+    }
+  }
+  void ApplyShadingRate() {
+    if (!vrs_ever_ || vrs_want_ == vrs_list_) return;
+    list_->SetShadingRate(vrs_want_ == 2 ? D3D12_SHADING_RATE_2X2 : D3D12_SHADING_RATE_1X1);
+    vrs_list_ = vrs_want_;
   }
   void SetBlendConstant(const float rgba[4]) override {
     if (std::memcmp(blend_constant_, rgba, sizeof(blend_constant_)) == 0) return;  // patch 0149: was set every draw
@@ -3826,6 +3877,7 @@ class D3D12Backend final : public Backend {
     // Everything recorded state-wise must be re-applied in the new list.
     rt_dirty_ = viewport_dirty_ = scissor_dirty_ = stencil_dirty_ = pipeline_dirty_ = blend_dirty_ = true;
     positions_dirty_ = positions_count_ != 0;  // patch 0089: a new list starts on the standard pattern
+    vrs_list_ = 1;  // D3D12 resets command lists to 1x1 shading rate on Reset
     // Buffers decay to COMMON when a command list finishes executing (D3D12 implicit state rules), so the guest-memory
     // buffer starts every list in COMMON.
     guest_state_ = D3D12_RESOURCE_STATE_COMMON;
@@ -3905,6 +3957,7 @@ class D3D12Backend final : public Backend {
     root_cbv_dirty_ = 0xFF;
     cbv_reupload_ = true;
     textures_dirty_ = true;
+    vrs_list_ = 0;  // Gears 1 smoke: the SDK may have set its own shading rate
   }
   bool native_open_ = false;
 
@@ -4141,6 +4194,7 @@ class D3D12Backend final : public Backend {
       stencil_dirty_ = false;
     }
     ApplySamplePositions();  // patch 0089
+    ApplyShadingRate();      // Gears 1 smoke (--gow2_renderer_particle_vrs)
     if (blend_dirty_) {
       list_->OMSetBlendFactor(blend_constant_);
       blend_dirty_ = false;
@@ -5717,6 +5771,8 @@ class D3D12Backend final : public Backend {
   D3D12_GPU_VIRTUAL_ADDRESS zero_cb_gpu_ = 0;
   uint32_t root_cbv_dirty_ = 0;
   bool sample_positions_ = false, positions_dirty_ = false, positions_ever_ = false;  // patch 0089
+  bool vrs_ = false, vrs_ever_ = false;  // Gears 1 smoke (--gow2_renderer_particle_vrs)
+  uint8_t vrs_want_ = 1, vrs_list_ = 0;
   uint32_t adapter_vendor_ = 0;          // #561: the rendering adapter's PCI vendor id (0x1002 = AMD)
   bool uav_textures_committed_ = false;  // #561: UAV-written textures are committed, not placed
   uint32_t positions_count_ = 0;
