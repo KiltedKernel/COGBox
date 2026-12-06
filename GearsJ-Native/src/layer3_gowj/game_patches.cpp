@@ -631,9 +631,11 @@ REXCVAR_DEFINE_BOOL(gowj_trilinear, true, "Judgment",
                     "multipatch");
 REXCVAR_DEFINE_BOOL(gowj_fast_mip_fade, true, "Judgment",
                     "Sharper textures show at once instead of fading in over 0.3-2 s. Idea from DryreL's multipatch");
-REXCVAR_DEFINE_INT32(gowj_texture_pool_mb, 0, "Judgment",
+// 0.7.4 (Shagg 6 Dec 09:25): 256 MB is the default in all four games - the game's own too, not only from the launcher
+// (the launcher has sent 256 since 0.7.1)
+REXCVAR_DEFINE_INT32(gowj_texture_pool_mb, 256, "Judgment",
                      "Texture streaming pool in MB through the game's own [TextureStreaming] PoolSize (136). 0 = the "
-                     "game's own; set it only after Judgment's memory gauge has been read (lowest free minus a margin)");
+                     "game's own; default 256 (the launcher's default)");
 REXCVAR_DECLARE(std::string, ue3_ini_edits);  // layer 2 config_install.cpp
 // Judgment's own 20 TEXTUREGROUPs with MipFilter=point (Coalesced_INT.bin), only MipFilter changed.
 constexpr const char* kGowjTrilinearEdits =

@@ -419,11 +419,12 @@ std::vector<Option> make_options(Game g) {
         add(std::move(o), "dofscale");
     }
     add(choice("Pool", "Texture memory", Tab::Graphics, PG,
-               { "Game's own (smallest)", "Standard (196 MB)", "Large (256 MB)" }, 2,   // 0.7.1 (Shagg 30 Nov 10:26): Large the default
-               "The texture streaming pool. Bigger = fewer blurry textures waiting to sharpen and less stutter while textures "
-               "load (Gears 2 especially). Large is the default. The larger sizes leave less memory for the rest of the game. "
-               "Gears 2: Standard and Large can crash while the Riftworm chapter loads (GitHub #507) - switch to Game's own for "
-               "that chapter.", 360), "pool", "", true);
+               // 0.7.4 (Shagg 6 Dec 09:25): the same three in all four games, named by size; the saved numbers are unchanged
+               // (0 = the game's own, 1 = 196 MB, 2 = 256 MB)
+               { "Game's own", "196 MB", "256 MB" }, 2,   // 0.7.1 (Shagg 30 Nov 10:26): 256 MB the default
+               "The memory the game streams its textures into. Bigger = fewer blurry textures waiting to sharpen and less "
+               "stutter. 256 MB is the default. Gears 2: if the Riftworm chapter crashes while it loads (GitHub #507), use "
+               "Game's own for that chapter.", 360), "pool", "", true);
     // 0.6.4 (GitHub #341): the renderer's host texture cache (--gow2_renderer_texture_cache_mb, 512 MB by default) - the
     // video memory the PC keeps textures in, not the game's own pool. A 4x texture pack fills 512 MB quickly; evicted pack
     // textures are read from disk again when the game draws them, which stutters.

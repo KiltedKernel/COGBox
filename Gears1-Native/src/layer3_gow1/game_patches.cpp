@@ -56,8 +56,10 @@ REXCVAR_DEFINE_INT32(gow1_memory_log_seconds, 0, "Gears 1",
 //    title film and every cutscene stay.
 REXCVAR_DEFINE_BOOL(gow1_aniso16, false, "Gears 1", "16x anisotropic filtering on the game's filtered textures");
 REXCVAR_DEFINE_BOOL(gow1_trilinear, true, "Gears 1", "Smooth blending between texture detail levels (trilinear)");
-REXCVAR_DEFINE_INT32(gow1_texture_pool_mb, 0, "Gears 1",
-                     "Texture streaming pool in MB through the game's own [TextureStreaming] PoolSize (140). 0 = the game's own");
+// 0.7.4 (Shagg 6 Dec 09:25): 256 MB is the default in all four games - the game's own too, not only from the launcher
+REXCVAR_DEFINE_INT32(gow1_texture_pool_mb, 256, "Gears 1",
+                     "Texture streaming pool in MB through the game's own [TextureStreaming] PoolSize (140). 0 = the game's own; "
+                     "default 256 (the launcher's default)");
 REXCVAR_DEFINE_BOOL(gow1_skip_logos, false, "Gears 1", "Skip the Epic and Microsoft logo films at start-up");
 REXCVAR_DEFINE_BOOL(gow1_ini_edits, true, "Gears 1",
                     "Marker for the launcher: this build edits Gears 1's Coalesced.ini (--ue3_ini_edits)");

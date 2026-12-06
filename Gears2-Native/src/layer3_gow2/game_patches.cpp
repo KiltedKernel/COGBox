@@ -104,8 +104,10 @@ REXCVAR_DEFINE_BOOL(gow2_patch_skip_coalesced_check, true, "Gears2",
                     "Skip the Coalesced (engine .ini) hash check so edited files load (community patch, Sowa_95/boma); "
                     "on by default (GitHub #392), false = the game's own check");
 REXCVAR_DEFINE_BOOL(gow2_patch_show_fps, false, "Gears2", "Turn on the engine's FPS and frame-time display (community patch, Sowa_95)");
-REXCVAR_DEFINE_INT32(gow2_patch_texture_pool_mb, 196, "Gears2",
-                     "Texture pool size in MB (0 = the game's 140; default 196 as Canary's Texture Streaming Fix, boma)");
+// 0.7.4 (Shagg 6 Dec 09:25): 256 MB is the default in all four games - the game's own too, not only from the launcher
+REXCVAR_DEFINE_INT32(gow2_patch_texture_pool_mb, 256, "Gears2",
+                     "Texture pool size in MB (0 = the game's 140; default 256, the launcher's default; Canary's Texture "
+                     "Streaming Fix, boma, uses 196)");
 REXCVAR_DEFINE_BOOL(gow2_patch_texture_stats_off, true, "Gears2",
                     "Texture streaming never scales its budget down for a full pool (Canary Texture Streaming Fix, boma)");
 // 0.7.3 (GitHub #519 / #522 / #527, Discord RTX 3050 on 0.7.2): read of guest 0x20 on a loading thread in the

@@ -1142,9 +1142,10 @@ void Gow3AddBuiltInIniEdits() {
 // 0x829678C4/C8 round up to 4 KB and pass to the allocator 0x8295C8F8. The hook sits after that slwi (0x829678C0 is not
 // a branch target; 0x829678BC is). Gears 2's equivalent is --gow2_patch_texture_pool_mb=196 (Canary "Texture Streaming
 // Fix" by boma).
-REXCVAR_DEFINE_INT32(gow3_texture_pool_mb, 200, "Gears3",
+// 0.7.4 (Shagg 6 Dec 09:25): 256 MB is the default in all four games - the game's own too, not only from the launcher
+REXCVAR_DEFINE_INT32(gow3_texture_pool_mb, 256, "Gears3",
                      "Texture streaming pool in MB (game: 145). Bigger = fewer blurry textures waiting to sharpen. "
-                     "0 = the game's own size. Like Gears 2's 196 MB fix (Canary patch idea by boma)");
+                     "0 = the game's own size; default 256 (the launcher's default). Like Gears 2's fix (Canary patch idea by boma)");
 // The SDK gives the title 512 MB of "physical" memory (the 0xA0000000 / 0xC0000000 / 0xE0000000 windows all map it):
 // everything the GPU reads (textures, the texture pool, vertex buffers) and whatever the game takes with
 // XPhysicalAlloc. Its "virtual" allocations (0x00000000-0x7EFFFFFF) are separate host memory in the SDK and do NOT count
