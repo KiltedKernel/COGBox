@@ -2164,3 +2164,7 @@ How much video memory the PC side keeps the game's textures in before the least 
 Saves from Xenia = Saves do Xenia
 For saves brought over from Xenia: the game signs and checks its saves and profile settings as Xenia does. Saves this game made in COGBox may be reset while it is on - copy the game's saves folder first. Gears 3 always reads Xenia saves. = Para saves trazidos do Xenia: o jogo assina e confere os saves e as configurações de perfil como o Xenia. Saves deste jogo feitos no COGBox podem ser zerados enquanto estiver ligado - copie antes a pasta de saves do jogo. O Gears 3 sempre lê saves do Xenia.
 Gears 3 always reads saves from Xenia. = O Gears 3 sempre lê saves do Xenia.
+# 0.7.4 (GitHub #572)
+ALL GAMES = TODOS OS JOGOS
+This setting is the same in all four games. = Esta configuração é a mesma nos quatro jogos.
+This setting is for this game only. = Esta configuração vale só para este jogo.

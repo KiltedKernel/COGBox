@@ -2092,3 +2092,7 @@ How much video memory the PC side keeps the game's textures in before the least 
 Saves from Xenia = Mentések Xeniából
 For saves brought over from Xenia: the game signs and checks its saves and profile settings as Xenia does. Saves this game made in COGBox may be reset while it is on - copy the game's saves folder first. Gears 3 always reads Xenia saves. = Xeniából áthozott mentésekhez: a játék úgy írja alá és ellenőrzi a mentéseit és profilbeállításait, mint a Xenia. A játék COGBoxban készült mentései visszaállhatnak, amíg be van kapcsolva - előbb másold le a játék mentésmappáját. A Gears 3 mindig beolvassa a Xenia-mentéseket.
 Gears 3 always reads saves from Xenia. = A Gears 3 mindig beolvassa a Xeniából származó mentéseket.
+# 0.7.4 (GitHub #572)
+ALL GAMES = MINDEN JÁTÉK
+This setting is the same in all four games. = Ez a beállítás mind a négy játékban ugyanaz.
+This setting is for this game only. = Ez a beállítás csak erre a játékra vonatkozik.

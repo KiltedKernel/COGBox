@@ -2166,3 +2166,7 @@ How much video memory the PC side keeps the game's textures in before the least 
 Saves from Xenia = 来自 Xenia 的存档
 For saves brought over from Xenia: the game signs and checks its saves and profile settings as Xenia does. Saves this game made in COGBox may be reset while it is on - copy the game's saves folder first. Gears 3 always reads Xenia saves. = 用于从 Xenia 转来的存档：游戏会像 Xenia 一样签名并校验存档和个人资料设置。开启期间，此游戏在 COGBox 中创建的存档可能被重置——请先复制游戏的存档文件夹。Gears 3 始终可读取 Xenia 存档。
 Gears 3 always reads saves from Xenia. = Gears 3 始终可读取来自 Xenia 的存档。
+# 0.7.4 (GitHub #572)
+ALL GAMES = 所有游戏
+This setting is the same in all four games. = 此设置在四款游戏中相同。
+This setting is for this game only. = 此设置仅适用于本游戏。

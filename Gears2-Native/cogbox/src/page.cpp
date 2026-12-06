@@ -1273,12 +1273,17 @@ static void option_row(App &a, int g, const gs::Option &o)
     if (o.id == "Resolution" && gs::ultrawide_sharp_scale(G, a.cur[g], a.env[g]) > 0)   // 0.7.0 (GitHub #438)
         tip += std::string("\n\n") + tr("With Ultrawide on, each choice draws a wider but shorter picture than its name - its real size is shown next to it. Pick the one marked \"sharpest for your screen\": a smaller one is stretched up and looks blurry.");
     if (!gs::wine_note(o, a.env[g]).empty()) tip += "\n" + tr(gs::wine_note(o, a.env[g]));   // proton049 (Proton / Wine only)
+    // 0.7.4 (GitHub #572): say which settings are shared by all four games - a small "ALL GAMES" tag left of the control
+    // and a line in the tooltip; the others are this game's own
+    const bool allGames = o.scope == gs::Scope::Shared;
+    tip += std::string("\n\n") + (allGames ? tr("This setting is the same in all four games.") : tr("This setting is for this game only."));
     ImGui::PushID(o.id.c_str());
     ImVec2 rowA = ImGui::GetCursorScreenPos();
     row_label(o.label.c_str(), "", av.ok);
     // 0.7.3 (GitHub #564): a NEW tag on options added since the version this player ran before, until changed
     const bool isNew = gs::version_newer(gs::option_since(o.id), a.newFrom) &&
                        ("," + a.ini.get("Launcher", "NewSeen") + ",").find("," + o.id + ",") == std::string::npos;
+    float tagRight = 0.0f;   // 0.7.4 (#572): the ALL GAMES tag goes left of a NEW tag
     if (isNew) {
         const ImVec2 at = ImGui::GetCursorScreenPos();
         const char* tag = tr("NEW");
@@ -1287,6 +1292,18 @@ static void option_row(App &a, int g, const gs::Option &o)
         ImDrawList* dl = ImGui::GetWindowDrawList();
         dl->AddRectFilled(ImVec2(x - pad, y - S(1)), ImVec2(x + ts.x + pad, y + ts.y + S(1)), ImGui::GetColorU32(col::amber), S(3));
         dl->AddText(ImVec2(x, y), IM_COL32(0, 0, 0, 255), tag);
+        tagRight = ts.x + pad * 3.0f;
+    }
+    if (allGames) {   // 0.7.4 (GitHub #572): an outlined, quiet tag - not the amber of NEW
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        const char* tag = tr("ALL GAMES");
+        if (F_SMALL) ImGui::PushFont(F_SMALL);
+        const ImVec2 ts = ImGui::CalcTextSize(tag);
+        const float pad = S(4), x = at.x - tagRight - ts.x - pad * 3.0f, y = at.y + (ImGui::GetFrameHeight() - ts.y) * 0.5f;
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRect(ImVec2(x - pad, y - S(1)), ImVec2(x + ts.x + pad, y + ts.y + S(1)), U(col::dim, 0.8f), S(3));
+        dl->AddText(ImVec2(x, y), U(col::dim), tag);
+        if (F_SMALL) ImGui::PopFont();
     }
     if (!av.ok) ImGui::BeginDisabled();
     ImGui::SetNextItemWidth(g_ctrlW);
