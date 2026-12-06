@@ -501,6 +501,15 @@ int summary() {
             if (!ok) { std::cout << "FAIL #530 decal min bias game " << int(g) << " ours " << ours << " theirs " << theirs << "\n"; ++fails; }
         }
     }
+    {   // 0.7.4 (Discord audio report): only YYYYMMDD-HHMMSS[-N] folders are plays for the problem report
+        const std::pair<const char*, bool> want[] = {
+            { "20261206-095714", true }, { "20261206-095714-2", true }, { "20261206-095714-12", true },
+            { "GamesOwn-Vulkan", false }, { "Backup12-Vulkan", false }, { "20261206-0957xx", false },
+            { "20261206-095714-", false }, { "20261206-095714-a", false }, { "20261206-095714-123", false },
+            { "20261206_095714", false }, { "2026120-6095714", false } };
+        for (const auto& w : want)
+            if (is_session_folder_name(w.first) != w.second) { std::cout << "FAIL session folder name " << w.first << "\n"; ++fails; }
+    }
     {   // cg050: "Faster game code" is no user option; 0.6.3: no -normal exe or crash fallback either (one build per game)
         for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
             if (find_option(g, "FastCode")) { std::cout << "FAIL FastCode should not be a user option\n"; ++fails; }

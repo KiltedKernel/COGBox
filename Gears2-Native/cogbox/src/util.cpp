@@ -739,3 +739,15 @@ bool wine_host_is_linux()
     }();
     return l;
 }
+
+bool is_session_folder_name(const std::string &n)
+{
+    if (n.size() < 15 || n.size() > 18 || n[8] != '-') return false;
+    for (size_t i = 0; i < 15; i++)
+        if (i != 8 && (n[i] < '0' || n[i] > '9')) return false;
+    if (n.size() == 15) return true;
+    if (n[15] != '-' || n.size() == 16) return false;
+    for (size_t i = 16; i < n.size(); i++)
+        if (n[i] < '0' || n[i] > '9') return false;
+    return true;
+}

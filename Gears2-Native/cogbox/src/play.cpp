@@ -1045,8 +1045,8 @@ std::string newest_session(int g)
     if (f == INVALID_HANDLE_VALUE) return "";
     do {
         std::string n = narrow(fd.cFileName);
-        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || n.size() < 15 || n[8] != '-') continue;
-        if (n.size() > 15 && (n[15] != '-' || n.size() > 18)) continue;
+        // 0.7.4: only real play folders (a "GamesOwn-Vulkan" folder sorted after every date and was taken as the newest)
+        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || !is_session_folder_name(n)) continue;
         if (file_exists(join(join(game_logs_dir(g), n), "prepare-run.txt"))) { if (session_newer(n, bestPrep)) bestPrep = n; }
         else if (session_newer(n, best)) best = n;
     } while (FindNextFileW(f, &fd));

@@ -76,6 +76,12 @@ bool wine_host_is_linux();   // 0.7.3: under Proton / Wine on Linux (not CrossOv
 // at most once a second (the answer is kept); any thread.
 bool any_game_exe_running();
 
+// 0.7.4 (Discord, Mr. Jericho's "audio vanished" report): a play's log folder name, YYYYMMDD-HHMMSS or
+// YYYYMMDD-HHMMSS-N (N = a second play in the same second). Folders the player made there (e.g. "GamesOwn-Vulkan", a
+// kept copy of an old session) are not plays: a name like that sorted after every date and the problem report took it
+// as the newest play, so the report held an old session instead of the one with the problem.
+bool is_session_folder_name(const std::string &n);
+
 // Opens a folder or a web page with Windows' own handler.
 void shell_open(const std::string &target);
 void shell_select(const std::string &file);   // Explorer opens the folder with that file selected
