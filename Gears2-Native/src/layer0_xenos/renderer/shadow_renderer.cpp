@@ -386,7 +386,7 @@ struct FrameStats {
            dead_resolves = 0, dead_resolves_skipped = 0, dead_resolves_wrong = 0,
            direct_raw_resolves = 0, colour_fill_transfers_skipped = 0, scene_restore_shortcuts = 0,
            deferred_scene_saves = 0, deferred_scene_saves_cancelled = 0, deferred_scene_saves_flushed = 0,
-           scaled_direct_resolves = 0, scaled_guest_lean_skips = 0,
+           scaled_direct_resolves = 0, scaled_direct_7e3_f16 = 0, scaled_guest_lean_skips = 0,
            front_direct_presents = 0, colour_clear_fast_transfers = 0, depth_clear_fast = 0,
            word_transfer_fast_same = 0;
   uint64_t colour_not_modelled[16] = {};  // per colour storage class: draws into it we don't render yet
@@ -1108,6 +1108,15 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
             ColourShaderSource(rr::builtin::kColourResolveCs),
         gpu::ShaderStage::kCompute);
     colour_resolve_direct_ = colour_resolve_dcs ? backend_->CreateComputePipeline(colour_resolve_dcs) : 0;
+    if (REXCVAR_GET(gow2_renderer_scaled_direct_7e3_f16)) {  // the direct pass with 7e3 -> 16_16_16_16_FLOAT fixed
+      const gpu::ShaderHandle d7 = cache_->GetBuiltin(
+          "colour_resolve_direct_7e3_f16_cs",
+          std::string(rr::builtin::kHlslScaledChunk) + ColourShaderSource(rr::builtin::kColourResolve7e3ToF16DirectCs),
+          gpu::ShaderStage::kCompute);
+      colour_resolve_direct_7e3_f16_ = d7 ? backend_->CreateComputePipeline(d7) : 0;
+      REXLOG_INFO("gow2_renderer: direct 7e3 -> 16_16_16_16_FLOAT resolve shader {}",
+                  colour_resolve_direct_7e3_f16_ ? "on" : "OFF (shader or pipeline failed)");
+    }
     if (resolve_draws_) {  // patch 0119: the same step as a draw into the R32_UINT destination
       const gpu::ShaderHandle vs = cache_->GetBuiltin("transfer_vs", rr::builtin::kTransferVs, gpu::ShaderStage::kVertex);
       const gpu::ShaderHandle ps = cache_->GetBuiltin("colour_resolve_ps", ColourShaderSource(rr::builtin::kColourResolvePs),
@@ -4351,7 +4360,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                           uint32_t w, uint32_t h, uint32_t words, uint32_t endian, uint32_t src_scale = 0,
                           rr::TextureCache::ScaledResolveThrough* out_through = nullptr,
                           bool allow_direct = false, const rr::TextureCache::ScaledResolveThrough* prefound = nullptr,
-                          bool* out_used_direct = nullptr) {
+                          bool* out_used_direct = nullptr, gpu::PipelineHandle pipe_direct_7e3_f16 = 0) {
     static_assert(kChunkWidth == 16384 && kChunkBytes == (32u << 20), "builtin_shaders.h kHlslScaledChunk");
     if (out_through) *out_through = {};
     if (out_used_direct) *out_used_direct = false;
@@ -4373,6 +4382,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     const uint32_t pitch = std::max<uint32_t>(info.dest_pitch_aligned_div_32 * 32, 32);
     const uint32_t bpl = words == 2 ? 3u : 2u;
     const uint64_t s0 = info.dest_extent_start, s1 = s0 + info.dest_extent_length;
+    const uint32_t src_samples = b.constants[10];  // c2.z: the colour resolve's sample count, before the window base
     b.constants[13] = 1u | (src_scale << 8);  // patch 0143: 0 = the source is at the destination's scale
     b.constants[10] = info.dest_base;
     b.constants[14] = (pitch & 0xFFFFu) | 0x80000000u;
@@ -4399,10 +4409,18 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       bt.constants[15] = (endian & 3u) | (bpl << 4) | ((out_through->code & 15u) << 8) | ((out_through->endian & 3u) << 12);
       bt.uav_texture = out_through->texture;
       bt.uav2_texture = 0;
-      ResolveDispatch(pipe_direct, bt, (w * res_scale_ + 7) / 8, (h * res_scale_ + 7) / 8, 1);
+      // --gow2_renderer_scaled_direct_7e3_f16 (colour only): a 7e3 source (c1.z 3 / 12), not raw (c2.x), one sample
+      // (c2.z), into a 16_16_16_16_FLOAT texture (destination format 32, two words, decode code 9) - the same pass with
+      // those formats fixed in the shader.
+      const bool fixed_7e3_f16 = pipe_direct_7e3_f16 && (b.constants[6] == 3u || b.constants[6] == 12u) &&
+                                 b.constants[8] == 0u && src_samples <= 1u && (b.constants[7] & 7u) == 0u &&
+                                 ((b.constants[7] >> 7u) & 63u) == 32u && bpl == 3u && (out_through->code & 15u) == 9u;
+      ResolveDispatch(fixed_7e3_f16 ? pipe_direct_7e3_f16 : pipe_direct, bt, (w * res_scale_ + 7) / 8,
+                      (h * res_scale_ + 7) / 8, 1);
       ++scaled_window_writes_;
       ++scaled_fused_;
       ++stats_.scaled_direct_resolves;
+      if (fixed_7e3_f16) ++stats_.scaled_direct_7e3_f16;
       if (out_used_direct) *out_used_direct = true;
       if (s4_log_count_ < 8) {
         ++s4_log_count_;
@@ -14702,7 +14720,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                                       w, h, words, endian, cross,
                                       (!front_lean && dest && resolves_to_guest_ && words_to_guest_) ? &scaled_through
                                                                                                      : nullptr,
-                                      seen >= 2 && !check_frame && !hl_taken_, &scaled_through, &used_direct);
+                                      seen >= 2 && !check_frame && !hl_taken_, &scaled_through, &used_direct,
+                                      colour_resolve_direct_7e3_f16_);
       if (scaled_mem) CheckFused("colour", colour_resolve_, b, info, dx, dy, w, h, words, endian, cross);  // fuse049
     } else if (scaled_resolves_ && (source_scale == res_scale_ || cross)) {  // Stage 7 phase B (per-target scale: scaled targets only)
       if (!sd) sd = ScaledDestination(info, words);
@@ -15295,7 +15314,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                   "format / from depth) unknown source {} | colour -> depth tiles {} | colour resolve-clears {} | 16-bit "
                   "fixed draws blending multiplicatively (1/32 scale wrong there) {} | colour resolves done {}, "
                   "compared {} matched {} (all time) | resolve-only view targets created {} | as draws (0119) {} | exact "
-                  "repeats (#257) {} skipped {} | dead copies {} skipped {} wrong {} | direct raw resolves {} | colour fill skips {} | scene restore shortcuts {} | deferred saves {}/{} (flushed {}) | direct scaled {} | guest lean skips {} | front direct {} | clear xfers {} | depth clears {} | fast xfer same {}",
+                  "repeats (#257) {} skipped {} | dead copies {} skipped {} wrong {} | direct raw resolves {} | colour fill skips {} | scene restore shortcuts {} | deferred saves {}/{} (flushed {}) | direct scaled {} (7e3 -> f16 {}) | guest lean skips {} | front direct {} | clear xfers {} | depth clears {} | fast xfer same {}",
                   frame_ - uint64_t(log_every_) + 1, frame_, stats_.colour_drawn,
                   not_modelled.empty() ? std::string("none") : not_modelled, stats_.mrt_duplicates,
                   stats_.colour_transferred_tiles, stats_.colour_word_transferred_tiles, stats_.colour_unknown_tiles,
@@ -15305,7 +15324,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                   stats_.dead_resolves_skipped, stats_.dead_resolves_wrong,
                   stats_.direct_raw_resolves, stats_.colour_fill_transfers_skipped, stats_.scene_restore_shortcuts,
                   stats_.deferred_scene_saves, stats_.deferred_scene_saves_cancelled, stats_.deferred_scene_saves_flushed,
-                  stats_.scaled_direct_resolves, stats_.scaled_guest_lean_skips,
+                  stats_.scaled_direct_resolves, stats_.scaled_direct_7e3_f16, stats_.scaled_guest_lean_skips,
                   stats_.front_direct_presents, stats_.colour_clear_fast_transfers, stats_.depth_clear_fast,
                   stats_.word_transfer_fast_same);
     }
@@ -15382,6 +15401,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   gpu::PipelineHandle depth_resolve_ = 0, colour_resolve_ = 0, trace_colour_ = 0;
   gpu::PipelineHandle depth_resolve_through_ = 0, colour_resolve_through_ = 0;
   gpu::PipelineHandle depth_resolve_direct_ = 0, colour_resolve_direct_ = 0;
+  gpu::PipelineHandle colour_resolve_direct_7e3_f16_ = 0;  // --gow2_renderer_scaled_direct_7e3_f16
   gpu::PipelineHandle colour_resolve_ms_ = 0;  // Gears 3: MSAA colour sources (Texture2DMS)
   gpu::PipelineHandle depth_resolve_ms_ = 0;   // MSAA depth sources (Texture2DMS)
   bool msaa_depth_resolve_logged_ = false;

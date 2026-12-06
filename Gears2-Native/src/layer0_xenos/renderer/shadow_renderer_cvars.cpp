@@ -1289,6 +1289,10 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_depth_clear_fast, true,  /* 0.7.2: #551 (frema
 REXCVAR_DEFINE_BOOL(gow2_renderer_word_transfer_fast_same_layout, true,  /* 0.7.2: #551 (fremanhl21), on in all four games */ "Gears2",
                     "Session 6 (S6.3): fast 1:1 Load() path in EDRAM WordTransfer when colour source and destination "
                     "share base, pitch, scale, and bpp (32->32 or 64->64)");
+REXCVAR_DEFINE_BOOL(gow2_renderer_scaled_direct_7e3_f16, false, "Gears2",
+                    "Direct scaled resolves (S4.2) of a 7e3 render target (format 3 or 12) into a 16_16_16_16_FLOAT "
+                    "texture use a shader with those formats fixed (same bits as the generic one). Gears 1 copies its "
+                    "7e3 scene this way three times a frame");
 REXCVAR_DEFINE_INT32(gow2_renderer_fused_scaled_check, 0, "Gears2",
                      "fuse049 diagnostic (with --gow2_renderer_fused_scaled_resolve): every Nth frame, each fused scaled "
                      "resolve also runs the old path into a scaled destination and the GPU compares its words with the "

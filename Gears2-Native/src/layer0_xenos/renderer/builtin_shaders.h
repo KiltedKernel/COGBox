@@ -610,6 +610,39 @@ void main(uint3 id : SV_DispatchThreadID) {
 }
 )";
 
+// --gow2_renderer_scaled_direct_7e3_f16 (Gears 1): kColourResolveCs's XE_SCALED_DIRECT pass for one case only - a 7e3
+// source (render target format 3 or 12, which the host keeps as R16G16B16A16_FLOAT) into a 16_16_16_16_FLOAT texture
+// (destination format 32, two words per pixel, scaled decode code 9), not raw, one sample. The same steps in the same
+// order - XeHostToGuestWords, XeColourResolvePixel (decode, 2^bias, swap, encode; endian cleared in c1.w), the two
+// XeChunkSwapWord swaps, XeScaledDecode - with those formats fixed, so the texture gets the same bits; the generic shader
+// keeps every format switch live (Gears 1 copies its 7e3 scene to FP16 with exp bias -3 three times a frame, ~1.6-2.1 ms
+// each at 4K on a GTX 1660 Ti). Constants as kColourResolveCs's direct pass; c1.z, c2 unused.
+constexpr const char* kColourResolve7e3ToF16DirectCs = R"(
+Texture2D<float4> xe_src : register(t0);
+RWTexture2D<float4> xe_through : register(u0);
+cbuffer XeResolveConstants : register(b0) { uint4 c0; uint4 c1; uint4 c2; uint4 c3; };
+[numthreads(8, 8, 1)]
+void main(uint3 id : SV_DispatchThreadID) {
+  uint rs = max(c3.x, 1u);
+  uint ss = (c3.y >> 8u) & 0xFFu;
+  if (ss == 0u) ss = rs;
+  if (id.x >= c0.z * rs || id.y >= c0.w * rs) return;
+  uint2 tp = c1.xy * rs + id.xy;
+  uint tw = ((c3.z >> 16u) & 0x1FFFu) * rs;
+  uint th = ((c3.y >> 16u) & 0x1FFFu) * rs;
+  if (tp.x >= tw || tp.y >= th) return;
+  float4 v = xe_src.Load(int3(int2((c0.xy * rs + id.xy) * ss / rs), 0));
+  uint g = XeHost7e3Fp16ToGuest(uint2(f32tof16(v.r) | (f32tof16(v.g) << 16u), f32tof16(v.b) | (f32tof16(v.a) << 16u)));
+  precise float4 p = XeUnpack7e3(g);
+  p = p * XeExpBiasFactor(XeCopyDestExpBias(c1.w));
+  if (((c1.w >> 24u) & 1u) != 0u) p = p.bgra;
+  uint de = c3.w & 3u, te = (c3.w >> 12u) & 3u;
+  uint w0 = XeChunkSwapWord(XeChunkSwapWord(f32tof16(p.r) | (f32tof16(p.g) << 16u), de), te);
+  uint w1 = XeChunkSwapWord(XeChunkSwapWord(f32tof16(p.b) | (f32tof16(p.a) << 16u), de), te);
+  xe_through[tp] = float4(f16tof32(w0), f16tof32(w0 >> 16u), f16tof32(w1), f16tof32(w1 >> 16u));
+}
+)";
+
 // Patch 0119 (--gow2_renderer_resolve_draws): kColourResolveCs's 32 bpp path as a full-screen draw into the R32_UINT
 // destination (a render target), one fragment per destination word - jobs 427 / 428: on Vulkan a step that reads the
 // target just drawn costs ~16-23 us less as a draw than as a dispatch. The same constants (c0-c3) and the same maths;
