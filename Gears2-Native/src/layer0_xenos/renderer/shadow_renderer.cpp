@@ -850,6 +850,7 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
     report_first_ = uint64_t(std::max(0, REXCVAR_GET(gow2_renderer_draw_report_frame)));  // patch 0101
     report_count_ = uint64_t(std::clamp(REXCVAR_GET(gow2_renderer_draw_report_frames), 1, 4));
     report_samples_ = REXCVAR_GET(gow2_renderer_draw_report_samples);  // patch 0102
+    report_slow_ms_ = double(std::max(0, REXCVAR_GET(gow2_renderer_draw_report_slow_ms)));
     fused_scaled_ = REXCVAR_GET(gow2_renderer_fused_scaled_resolve);
     fused_kinds_ = uint32_t(REXCVAR_GET(gow2_renderer_fused_scaled_kinds)) & 3u;
     fused_check_every_ = fused_scaled_ ? uint32_t(std::max(REXCVAR_GET(gow2_renderer_fused_scaled_check), 0)) : 0u;
@@ -1922,6 +1923,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       REXLOG_INFO("gow2_renderer: pixel shaders without the alpha test from swap {} on (picture check)", XenosSwapCount());
     }
     if (XenosPcssTakeTrace()) pcss_trace_frame_ = frame_ + 1;  // notes/80 s.16: Ctrl+Shift+F12 traces the next frame
+    if (report_slow_ms_ > 0) ReportSlowStep();  // --gow2_renderer_draw_report_slow_ms
     if (report_first_) ReportFrame();  // patch 0101
     DrainCreatedShaders();  // patch 0066
     XENOS_SITE(1);
@@ -2906,6 +2908,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     // pass that makes the shown image is held back and run in the presenter's refresh, writing its image too.
     fold_frame_ = present_fold_ && presenter_ && !presenter_vulkan_ && !native_frame && !fg_wanted_ &&
                   !(hdr_ && (hdr_legacy_ ? hdr_encode_legacy_ : hdr_encode_));
+    if (report_on_) RepTag(false, "present: gamma");  // Gears 1 profiling: the present passes apart in the draw report
     const bool gamma_ok = GammaPass(regs, src, fb_width, fb_height, w, h, table, native_frame);
     gamma_feed_smaa_now_ = false;
     if (!gamma_ok) {
@@ -2920,6 +2923,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       smaa_failed_logged_ = true;
       REXLOG_ERROR("gow2_present: SMAA could not run (shaders or textures missing); presenting without it");
     }
+    if (report_on_) RepTag(false, "present: after SMAA (size to the window, presenter)");
     AoDebugView(w, h);  // notes/80 (--gow2_ao_debug)
     ao_ready_ = false;
     ao_pending_ = false;
@@ -4033,6 +4037,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       gamma_fed_smaa_ = false;
       ++smaa_unpacks_skipped_;
     } else {
+      if (report_on_) RepTag(false, "present: SMAA colour unpack");
       gpu::ComputeBindings b;
       b.constants[0] = w;
       b.constants[1] = h;
@@ -4067,14 +4072,17 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     };
     const bool st = EnsureSmaaStencil(w, h);
     const gpu::TextureHandle stencil = st ? smaa_stencil_ : 0;
+    if (report_on_) RepTag(false, fmt::format("present: SMAA edges {}x{} (clear + pass){}", w, h, st ? ", stencil" : ""));
     if (st) backend_->ClearDepthStencil(smaa_stencil_, true, 1.0f, true, 0, nullptr, 0);
     backend_->ClearColor(smaa_edges_, zero);
     pass(smaa_edges_, st ? smaa_edge_st_ : smaa_edge_, {smaa_color_}, stencil, 1);  // stencil 1 = kept (has an edge)
     // --gow2_present_smaa_lean: the weight pass writes every pixel (full-screen, no discard - zero weights off the
     // edges), so clearing its target first only adds a full-screen write. With the stencil it runs only on the edge
     // pass's pixels: the rest keep the clear's zero, the weight it computes there (no edge = no weight).
+    if (report_on_) RepTag(false, "present: SMAA blend weights");
     if (st || !REXCVAR_GET(gow2_present_smaa_lean)) backend_->ClearColor(smaa_weights_, zero);
     pass(smaa_weights_, st ? smaa_weight_st_ : smaa_weight_, {smaa_edges_, smaa_area_, smaa_search_}, stencil, 1);
+    if (report_on_) RepTag(false, "present: SMAA neighbourhood blending");
     if (native && w == native_hdr_w_ && h == native_hdr_h_) {
       if (!native_hdr_smaa_blend_) {
         gpu::GraphicsPipelineDesc d;
@@ -4104,7 +4112,9 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       if (st) {
         // Stencil 2 where the blend may read a weight; elsewhere it would write the colour as it is - the word the gamma
         // pass already left in present_out_ (smaa_color_ holds that word's n / 1023, read back as n), so it is skipped.
+        if (report_on_) RepTag(false, "present: SMAA blend mark (stencil)");
         pass(0, smaa_mark_, {smaa_edges_}, stencil, 2);
+        if (report_on_) RepTag(false, "present: SMAA neighbourhood blending (marked pixels)");
         pass(present_out_, smaa_blend_st_, {smaa_color_, smaa_weights_}, stencil, 2);
         ++smaa_st_frames_;
       } else {
@@ -9272,6 +9282,11 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     }
   }
   // ---- Patch 0101: the draw report ----
+  // Gears 1 profiling: each step of a resolve (1x pass, scaled pass, guest write) gets its own draw-report record, so
+  // its GPU time shows apart. Only while the draw report runs (report_on_); no effect otherwise.
+  void RepResolveStep(const char* kind, uint32_t copy, const char* step, const std::string& detail) {
+    if (report_on_) RepTag(false, fmt::format("resolve {} copy {} {}: {}", kind, copy, step, detail));
+  }
   void RepTag(bool draw, std::string text) {
     RepRecord r;
     r.tag = ++report_seq_;
@@ -9327,6 +9342,38 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       }
     }
     return t;
+  }
+  // --gow2_renderer_draw_report_slow_ms (Gears 1 profiling): a draw report from the next frame once our GPU time per
+  // frame reaches the limit, for a heavy moment such as an explosion. The time is each frame step's growth
+  // of BackendStats::gpu_ms (our command lists that finished meanwhile - a frame or two late, and lumpy), and the test is
+  // the median of the last 5: one long frame (a level start) does not start a report, a heavy stretch does. The report's
+  // own frames (a timestamp per draw) do not count: the samples start again once it is done.
+  void ReportSlowStep() {
+    const double gpu = backend_->Stats().gpu_ms;
+    const double step = std::max(0.0, gpu - slow_prev_gpu_ms_);
+    slow_prev_gpu_ms_ = gpu;
+    if (report_first_ && !report_done_) {
+      slow_samples_ = 0;
+      return;
+    }
+    slow_ms_[slow_samples_ % 5] = step;
+    ++slow_samples_;
+    if (slow_samples_ < 5 || slow_reports_ >= 10) return;
+    double s[5];
+    std::copy(slow_ms_, slow_ms_ + 5, s);
+    std::nth_element(s, s + 2, s + 5);
+    if (s[2] < report_slow_ms_) return;
+    std::vector<gpu::GpuTagTime> stale;
+    backend_->TakeGpuTagTimes(stale);  // the last report's tags still read back: not this report's numbering
+    report_first_ = frame_ + 1;
+    report_done_ = false;
+    slow_samples_ = 0;
+    ++slow_reports_;
+    REXLOG_INFO("gow2_renderer: draw report on a slow frame (--gow2_renderer_draw_report_slow_ms {}) at frame {}: our GPU "
+                "{:.1f} ms/frame (median of the last 5 frames: {:.1f} {:.1f} {:.1f} {:.1f} {:.1f}) - draw report of frame "
+                "{} ({} of at most 10)",
+                report_slow_ms_, frame_, s[2], slow_ms_[0], slow_ms_[1], slow_ms_[2], slow_ms_[3], slow_ms_[4],
+                report_first_, slow_reports_);
   }
   void ReportFrame() {
     const uint64_t end = report_first_ + report_count_;
@@ -11991,6 +12038,9 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                         o->texture && o->key.msaa == 0 && t.key.msaa == 0 && colour_transfer_ps_ && transfer_vs_;
       const uint64_t run_area = uint64_t(run.rect.x1 - run.rect.x0) * uint64_t(run.rect.y1 - run.rect.y0);
       if (same) GpuCat(1);
+      if (same && report_on_)
+        RepTag(false, fmt::format("transfer colour same {} <- {} rect {},{}-{},{} tiles {}", KeyText(&t), KeyText(o),
+                                  run.rect.x0, run.rect.y0, run.rect.x1, run.rect.y1, tiles));
       if (same && ColourTransfer(*o, t, run.rect)) {
         stats_.xfer_px[0] += run_area;
         stats_.colour_transferred_tiles += tiles;
@@ -12008,6 +12058,10 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                      (transfer_mixed_bpp_ ||
                       rr::RenderTargetCache::Is64bpp(*o) == rr::RenderTargetCache::Is64bpp(t)));
       if (word_ok) GpuCat(5);
+      if (word_ok && report_on_)
+        RepTag(false, fmt::format("transfer colour word {} <- {} rect {},{}-{},{} tiles {} known {} read_only {}",
+                                  KeyText(&t), KeyText(o), run.rect.x0, run.rect.y0, run.rect.x1, run.rect.y1, tiles,
+                                  run.known ? 1 : 0, read_only ? 1 : 0));
       if (word_ok && WordTransfer(*o, t, run.rect)) {
         stats_.xfer_px[1] += run_area;
         stats_.colour_word_transferred_tiles += tiles;
@@ -14384,10 +14438,18 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     const bool guest_lean = REXCVAR_GET(gow2_renderer_scaled_guest_lean) && fused_eligible &&
                             scaled_through.texture && scaled_through.guest_lean_ok && seen >= 2 &&
                             !check_frame && !rb_this && !t2_measure_skip_ && endian <= 3;
+    if (report_on_)
+      RepResolveStep("depth", copy, "1x",
+                     fmt::format("fmt {} -> dest fmt {} endian {} {}x{} s{} fused_ok {} through {} direct_ok {} "
+                                 "lean_ok {} seen {} lean {}",
+                                 rg.depth_format, info.dest_format, endian, w, h, rt->scale, fused_eligible ? 1 : 0,
+                                 scaled_through.texture ? 1 : 0, scaled_through.direct_ok ? 1 : 0,
+                                 scaled_through.guest_lean_ok ? 1 : 0, seen, guest_lean ? 1 : 0));
     if (!guest_lean) ResolveDispatch(depth_pipe, b, (w + 7) / 8, (h + 7) / 8, 1);
     bool scaled = false;
     bool used_direct = false;
     if (cross) b.constants[12] = res_scale_;
+    RepResolveStep("depth", copy, "scaled", "");
     if (!ms_depth && scaled_resolves_ && (rt->scale == res_scale_ || cross) && fused_scaled_ && (fused_kinds_ & 2u)) {  // job 238: straight into the windows (depth is never presented)
       scaled = FusedScaledResolve(depth_resolve_, depth_resolve_through_, depth_resolve_direct_, b, info, dx, dy, w, h,
                                   1, endian, cross,
@@ -14402,12 +14464,17 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
         scaled = ScaledToMemory(*sd, info, dx, dy, w, h, endian);
       }
     }
+    if (report_on_)
+      RepResolveStep("depth", copy, "guest",
+                     fmt::format("scaled {} used_direct {} write {}", scaled ? 1 : 0, used_direct ? 1 : 0,
+                                 (guest_lean && scaled) ? 0 : 1));
     if (guest_lean && scaled) {
       MarkScaledGuestLean(info);
       ++stats_.scaled_guest_lean_skips;
     } else {
       WriteResolveToGuest(dest, info, endian, 1, dx, dy, w, h, scaled);
     }
+    RepResolveStep("depth", copy, "end", "");
     if (scaled) {
       if (scaled_through.texture)
         textures_->ScaledResolveThroughWritten(scaled_through, info.dest_extent_start, info.dest_extent_length, used_direct);
@@ -14909,6 +14976,15 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                             !check_frame && !rb_this && !t2_measure_skip_ && endian <= 3;
     ScaledDest* sd = nullptr;
     if (front_lean_pre) sd = ScaledDestination(info, words);
+    if (report_on_)
+      RepResolveStep("colour", copy, "1x",
+                     fmt::format("src fmt {} cls {} -> dest fmt {} exp {} endian {} {}x{} s{} raw {} direct_src {} "
+                                 "fused_ok {} through {} direct_ok {} lean_ok {} seen {} lean {} skip1x {}",
+                                 rg.color_format, rt->key.storage_class, info.dest_format, exp_bias, endian, w, h,
+                                 source_scale, is_raw ? 1 : 0, direct_src ? 1 : 0, fused_eligible ? 1 : 0,
+                                 scaled_through.texture ? 1 : 0, scaled_through.direct_ok ? 1 : 0,
+                                 scaled_through.guest_lean_ok ? 1 : 0, seen, guest_lean ? 1 : 0,
+                                 (guest_lean || (front_lean_pre && sd)) ? 1 : 0));
     if (!guest_lean && !(front_lean_pre && sd)) {
       if (as_draw)
         ResolveDraw(b, dx, dy, dx + w, dy + h);
@@ -14926,6 +15002,14 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     // motion blur off) gets no scaled pass. Only after the 1x pass above (not lean), whose result goes to guest memory.
     const bool unread_skip = fused_eligible && !guest_lean && !(front_lean_pre && sd) && !check_frame &&
                              UnreadSkip(info);
+    if (report_on_)  // the 1x record is dropped when no 1x pass follows it (lean): the formats again here
+      RepResolveStep("colour", copy, "scaled",
+                     fmt::format("src fmt {} cls {} -> dest {:08X} fmt {} exp {} {}x{} lean {} raw {} dsrc {} through {} "
+                                 "direct_ok {} seen {} vel {} unread_skip {}",
+                                 rg.color_format, rt->key.storage_class, info.dest_base, info.dest_format, exp_bias, w,
+                                 h, guest_lean ? 1 : 0, is_raw ? 1 : 0, direct_src ? 1 : 0,
+                                 scaled_through.texture ? 1 : 0, scaled_through.direct_ok ? 1 : 0, seen,
+                                 vel_seen_ ? 1 : 0, unread_skip ? 1 : 0));
     // Job 238: fused unless the presenter has shown this destination (it reads the scaled destination texture). Not
     // for MSAA sources: their shader takes the sample count / map in c2.z / c2.w, which the fused pass uses itself.
     if (narrow_or_wide) {
@@ -14957,6 +15041,11 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
         else scaled_mem = ScaledToMemory(*sd, info, dx, dy, w, h, endian);
       }
     }
+    if (report_on_)
+      RepResolveStep("colour", copy, "guest",
+                     fmt::format("scaled_mem {} used_direct {} front_lean {} write {}", scaled_mem ? 1 : 0,
+                                 used_direct ? 1 : 0, front_lean ? 1 : 0,
+                                 (!front_lean && !(guest_lean && scaled_mem)) ? 1 : 0));
     if (dead_key_valid_ && !front_lean && guest_lean && scaled_mem)  // Gears 1 dead copies: the scaled pass alone
       dead_lean_.insert(dead_key_now_);
     if (!front_lean) {
@@ -14967,6 +15056,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
         WriteResolveToGuest(dest, info, endian, words, dx, dy, w, h, scaled_mem);
       }
     }
+    RepResolveStep("colour", copy, "end", "");
     if (!front_lean && scaled_mem) {
       if (scaled_through.texture)
         textures_->ScaledResolveThroughWritten(scaled_through, info.dest_extent_start, info.dest_extent_length,
@@ -16270,6 +16360,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   };
   uint64_t report_first_ = 0, report_count_ = 1;
   bool report_on_ = false, report_done_ = false, report_samples_ = false;
+  double report_slow_ms_ = 0, slow_prev_gpu_ms_ = 0, slow_ms_[5] = {};  // --gow2_renderer_draw_report_slow_ms
+  uint32_t slow_samples_ = 0, slow_reports_ = 0;
   // --gow2_renderer_particle_vrs (Gears 1 smoke): 2 = on (the backend has per-draw variable-rate shading), 0 = off.
   // vrs_depth_tex_: the textures bound for this draw include a 2D R32F one at the resolution scale (the scene's depth
   // copy, which soft particles read); kept for a texture-memo hit with the memo's other results.

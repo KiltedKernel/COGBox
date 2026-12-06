@@ -502,6 +502,11 @@ REXCVAR_DEFINE_INT32(gow2_renderer_particle_vrs, 0, "Gears2",
                      "3 = any scaled resolution >= 2x; blended non-discard draws into the scene that test depth without "
                      "writing it and read the scene's depth copy - smoke, fire, dust) run their pixel shader once per "
                      "2x2 block; depth test, edges and blending stay per pixel. Changes the picture of those effects. 0 = off");
+REXCVAR_DEFINE_INT32(gow2_renderer_draw_report_slow_ms, 0, "Gears2",
+                     "Gears 1 profiling (developer): non-zero = a draw report (patch 0101) starts by itself from the "
+                     "next frame once our GPU time per frame reaches this many ms (the median of the last 5 frames, so "
+                     "one long frame does not start one and a heavy stretch such as an explosion does) - when no report "
+                     "is pending or running; at most 10 a run. 0 = off");
 REXCVAR_DEFINE_INT32(gow2_renderer_vulkan_async_play_threads, 2, "Gears2",
                      "0.6.1 (with --gow2_renderer_vulkan_async_shaders): background threads that convert the shader "
                      "backlog while the game draws (64+ draws in the frame); on loading screens, menus under 64 draws "

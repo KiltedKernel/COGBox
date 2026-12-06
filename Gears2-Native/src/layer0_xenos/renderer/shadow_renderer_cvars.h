@@ -128,6 +128,7 @@ REXCVAR_DECLARE(bool, gow2_renderer_draw_report_samples);
 REXCVAR_DECLARE(bool, gow2_renderer_vulkan_discard_terminates);
 REXCVAR_DECLARE(bool, gow2_renderer_vulkan_float_controls);
 REXCVAR_DECLARE(int32_t, gow2_renderer_draw_report_frames);
+REXCVAR_DECLARE(int32_t, gow2_renderer_draw_report_slow_ms);
 REXCVAR_DECLARE(int32_t, gow2_renderer_particle_vrs);
 REXCVAR_DECLARE(int32_t, gow2_renderer_vulkan_async_play_threads);
 REXCVAR_DECLARE(bool, gow2_renderer_vulkan_async_shaders);
