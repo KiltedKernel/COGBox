@@ -110,6 +110,25 @@ uint main(XeSmaaV v) : SV_Target0 {
   return q.r | (q.g << 10u) | (q.b << 20u) | (3u << 30u);
 }
 )";
+// --gow2_present_smaa_stencil: keeps (stencil written) the pixels whose neighbourhood blending may read a weight. The
+// blend reads this pixel's red and blue weights, the alpha of the pixel to the right and the green of the pixel below
+// (clamped at the border: then its own). SMAA's weight pass sets red/green only for a pixel with a top edge (edges .g)
+// and blue/alpha only for one with a left edge (edges .r), and leaves zero everywhere else - so a pixel with no edge
+// of its own, no left edge to its right and no top edge below gets no weight and the blend writes its colour as it is.
+// No colour output (a depth / stencil only pass).
+inline constexpr const char* kMarkPs = R"(
+Texture2D xe_edges : register(t0, space0);
+void main(XeSmaaV v) {
+  uint w, h;
+  xe_edges.GetDimensions(w, h);
+  const int2 p = int2(v.pos.xy);
+  const int2 last = int2(int(w) - 1, int(h) - 1);
+  const float2 e = xe_edges.Load(int3(p, 0)).rg;
+  const float right_left = xe_edges.Load(int3(min(p + int2(1, 0), last), 0)).r;
+  const float below_top = xe_edges.Load(int3(min(p + int2(0, 1), last), 0)).g;
+  if (e.r == 0.0 && e.g == 0.0 && right_left == 0.0 && below_top == 0.0) discard;
+}
+)";
 
 // ---- SMAA T2x (notes/80 s.7): SMAA 1x on the HDR scene with two alternating sub-pixel jitters, and a temporal
 // resolve of this frame with the last one reprojected by the motion vectors. Runs at the scene colour resolve (as the

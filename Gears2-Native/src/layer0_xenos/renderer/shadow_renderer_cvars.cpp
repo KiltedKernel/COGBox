@@ -1290,6 +1290,17 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_fill_vs_gears1_same, false, "Gears2",
                     "Gears 1's clear VS 0A6D1DD7767FDF27 (older XDK) is taken as 1E6883FC wherever that hash is "
                     "special (constant-Z fill rect, S5.4 depth_clear_fast): the microcode differs only in the unused "
                     "third-operand select of its two MAX moves and in a no-write padding ALU word");
+REXCVAR_DEFINE_BOOL(gow2_present_smaa_lean, false, "Gears2",
+                    "SMAA 1x without redundant work, same pixels: the edges in R8G8 (SMAA's reference format; only red "
+                    "and green are written or read) and no clear of the weight target (the weight pass writes every "
+                    "pixel)");
+REXCVAR_DEFINE_BOOL(gow2_present_smaa_stencil, false, "Gears2",
+                    "SMAA 1x with stencil masks, same pixels (D3D12): as SMAA's reference, the edge pass marks the "
+                    "pixels it keeps and the weight pass runs only there (its target cleared to zero first); a light "
+                    "pass then marks the pixels whose blend reads an edge (their own, or the left edge of the pixel to "
+                    "the right, or the top edge of the pixel below), and the blending pass runs only there - every "
+                    "other pixel keeps the gamma pass's word, which is what the blend writes when it has no weight. "
+                    "Gears 1 at 4K: the weight and blending passes were 0.6-1.3 ms over every pixel");
 REXCVAR_DEFINE_BOOL(gow2_renderer_quad_vs_gears1, false, "Gears2",
                     "Gears 1's full-screen quad VS C843E77CA4324C92 is read as E3069249 for the quad's rectangle (its "
                     "vertex fetches and position export are the same), so a full-screen pass that overwrites a target "

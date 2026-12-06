@@ -3874,7 +3874,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
         d.color_write_masks[0] = 0xF;
         return backend_->GetGraphicsPipeline(d);
       };
-      if (!smaa_edge_) smaa_edge_ = pipe("smaa_edge", rr::smaa::kEdgeVs, rr::smaa::kEdgePs, gpu::Format::kR8G8B8A8Unorm);
+      if (!smaa_edge_) smaa_edge_ = pipe("smaa_edge", rr::smaa::kEdgeVs, rr::smaa::kEdgePs, SmaaEdgesFormat());
       if (!smaa_weight_) smaa_weight_ = pipe("smaa_weight", rr::smaa::kWeightVs, rr::smaa::kWeightPs, gpu::Format::kR8G8B8A8Unorm);
       if (!smaa_blend_) smaa_blend_ = pipe("smaa_blend", rr::smaa::kBlendVs, rr::smaa::kBlendPs, gpu::Format::kR32Uint);
       gpu::TextureDesc ad;
@@ -3911,16 +3911,96 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       d.usage = gpu::kUsageSampled | gpu::kUsageStorage;
       d.debug_name = "SMAA colour";
       smaa_color_ = backend_->CreateTexture(d);
-      d.format = gpu::Format::kR8G8B8A8Unorm;
+      d.format = SmaaEdgesFormat();
       d.usage = gpu::kUsageSampled | gpu::kUsageRenderTarget;
       d.debug_name = "SMAA edges";
       smaa_edges_ = backend_->CreateTexture(d);
+      d.format = gpu::Format::kR8G8B8A8Unorm;
       d.debug_name = "SMAA weights";
       smaa_weights_ = backend_->CreateTexture(d);
       smaa_w_ = w;
       smaa_h_ = h;
     }
     return smaa_color_ && smaa_edges_ && smaa_weights_;
+  }
+  // --gow2_present_smaa_lean: SMAA's edges in R8G8 (its reference format; the pass writes only red/green, the weight
+  // pass reads only .rg, the same 8-bit values filtered alike) instead of RGBA8 - half the bytes written and read.
+  static gpu::Format SmaaEdgesFormat() {
+    return REXCVAR_GET(gow2_present_smaa_lean) ? gpu::Format::kR8G8Unorm : gpu::Format::kR8G8B8A8Unorm;
+  }
+  // --gow2_present_smaa_stencil (D3D12): SMAA's passes masked by a stencil, same pixels. Stencil 1 = kept by the edge
+  // pass (SMAA's reference mask: every pixel with an edge), where the weight pass runs; stencil 2 = kept by the mark
+  // pass (rr::smaa::kMarkPs: the pixels whose blend may read a weight), where the blending pass runs.
+  static constexpr gpu::Format kSmaaStencilFormat = gpu::Format::kD24UnormS8;
+  gpu::PipelineHandle smaa_edge_st_ = 0, smaa_weight_st_ = 0, smaa_mark_ = 0, smaa_blend_st_ = 0;
+  gpu::TextureHandle smaa_stencil_ = 0;
+  uint32_t smaa_st_w_ = 0, smaa_st_h_ = 0, smaa_st_tries_ = 0;
+  uint64_t smaa_st_frames_ = 0;  // blends done on the marked pixels only
+  bool smaa_st_logged_ = false;
+  bool EnsureSmaaStencil(uint32_t w, uint32_t h) {
+    if (!REXCVAR_GET(gow2_present_smaa_stencil) || backend_->GetShaderIL() != gpu::ShaderIL::kDxil) return false;
+    if ((!smaa_edge_st_ || !smaa_weight_st_ || !smaa_mark_ || !smaa_blend_st_) && smaa_st_tries_ < 3) {
+      ++smaa_st_tries_;
+      // The same shaders as EnsureSmaa's pipelines (same names and sources), with a stencil target and test.
+      auto pipe = [&](const char* vs_name, const char* vs, const char* ps_name, const char* ps, gpu::Format colour,
+                      gpu::CompareFunc func, gpu::StencilOp on_pass, uint8_t write_mask) -> gpu::PipelineHandle {
+        const gpu::ShaderHandle v = cache_->GetBuiltin(vs_name, rr::smaa::Source(vs), gpu::ShaderStage::kVertex);
+        const gpu::ShaderHandle p = cache_->GetBuiltin(ps_name, rr::smaa::Source(ps), gpu::ShaderStage::kPixel);
+        if (!v || !p) return 0;
+        gpu::GraphicsPipelineDesc d;
+        d.vs = v;
+        d.ps = p;
+        d.topology = gpu::Topology::kTriangleList;
+        d.depth_clip = false;
+        if (colour != gpu::Format::kUnknown) {
+          d.color_count = 1;
+          d.color_formats[0] = colour;
+          d.color_write_masks[0] = 0xF;
+        }
+        d.depth_format = kSmaaStencilFormat;
+        d.stencil_enable = true;
+        d.stencil_read_mask = 0xFF;
+        d.stencil_write_mask = write_mask;
+        d.stencil_front.func = d.stencil_back.func = func;
+        d.stencil_front.pass = d.stencil_back.pass = on_pass;
+        return backend_->GetGraphicsPipeline(d);
+      };
+      using CF = gpu::CompareFunc;
+      using SO = gpu::StencilOp;
+      if (!smaa_edge_st_)
+        smaa_edge_st_ = pipe("smaa_edge_vs", rr::smaa::kEdgeVs, "smaa_edge_ps", rr::smaa::kEdgePs, SmaaEdgesFormat(),
+                             CF::kAlways, SO::kReplace, 0xFF);
+      if (!smaa_weight_st_)
+        smaa_weight_st_ = pipe("smaa_weight_vs", rr::smaa::kWeightVs, "smaa_weight_ps", rr::smaa::kWeightPs,
+                               gpu::Format::kR8G8B8A8Unorm, CF::kEqual, SO::kKeep, 0x00);
+      if (!smaa_mark_)
+        smaa_mark_ = pipe("smaa_blend_vs", rr::smaa::kBlendVs, "smaa_mark_ps", rr::smaa::kMarkPs, gpu::Format::kUnknown,
+                          CF::kAlways, SO::kReplace, 0xFF);
+      if (!smaa_blend_st_)
+        smaa_blend_st_ = pipe("smaa_blend_vs", rr::smaa::kBlendVs, "smaa_blend_ps", rr::smaa::kBlendPs,
+                              gpu::Format::kR32Uint, CF::kEqual, SO::kKeep, 0x00);
+      REXLOG_INFO("gow2_present: SMAA stencil pipelines {} {} {} {}", smaa_edge_st_ != 0, smaa_weight_st_ != 0,
+                  smaa_mark_ != 0, smaa_blend_st_ != 0);
+    }
+    if (!smaa_edge_st_ || !smaa_weight_st_ || !smaa_mark_ || !smaa_blend_st_) return false;
+    if (!smaa_stencil_ || smaa_st_w_ != w || smaa_st_h_ != h) {
+      if (smaa_stencil_) backend_->DestroyTexture(smaa_stencil_);
+      gpu::TextureDesc d;
+      d.width = w;
+      d.height = h;
+      d.format = kSmaaStencilFormat;
+      d.usage = gpu::kUsageDepthStencil;
+      d.clear_depth = 1.0f;
+      d.debug_name = "SMAA stencil";
+      smaa_stencil_ = backend_->CreateTexture(d);
+      smaa_st_w_ = w;
+      smaa_st_h_ = h;
+      if (!smaa_st_logged_) {
+        smaa_st_logged_ = true;
+        REXLOG_INFO("gow2_present: SMAA stencil masks {} ({}x{})", smaa_stencil_ ? "on" : "OFF (no stencil target)", w, h);
+      }
+    }
+    return smaa_stencil_ != 0;
   }
   // The present image (present_out_, w x h packed words) anti-aliased in place.
   bool SmaaPass(uint32_t w, uint32_t h, gpu::TextureHandle native = 0) {
@@ -3950,22 +4030,31 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       s[i].max_lod = 0.0f;
     }
     const float zero[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    auto pass = [&](gpu::TextureHandle target, gpu::PipelineHandle pipeline, std::initializer_list<gpu::TextureHandle> inputs) {
+    // depth: a stencil target (--gow2_present_smaa_stencil) and the reference value its test / replace uses
+    auto pass = [&](gpu::TextureHandle target, gpu::PipelineHandle pipeline, std::initializer_list<gpu::TextureHandle> inputs,
+                    gpu::TextureHandle depth = 0, uint8_t ref = 0) {
       gpu::TextureView views[96];
       uint32_t n = 0;
       for (gpu::TextureHandle t : inputs) views[n++].texture = t;
-      backend_->SetRenderTargets(1, &target, 0);
+      backend_->SetRenderTargets(target ? 1 : 0, &target, depth);
       backend_->SetViewport({0.0f, 0.0f, float(w), float(h), 0.0f, 1.0f});
       backend_->SetScissor({0, 0, int32_t(w), int32_t(h)});
       backend_->SetPipeline(pipeline);
+      if (depth) backend_->SetStencilRef(ref);
       backend_->SetConstantsBoth(gpu::kCbSystem, rt, sizeof(rt));
       backend_->SetTextures(views, s, n, 2);
       backend_->Draw(3);
     };
+    const bool st = EnsureSmaaStencil(w, h);
+    const gpu::TextureHandle stencil = st ? smaa_stencil_ : 0;
+    if (st) backend_->ClearDepthStencil(smaa_stencil_, true, 1.0f, true, 0, nullptr, 0);
     backend_->ClearColor(smaa_edges_, zero);
-    pass(smaa_edges_, smaa_edge_, {smaa_color_});
-    backend_->ClearColor(smaa_weights_, zero);
-    pass(smaa_weights_, smaa_weight_, {smaa_edges_, smaa_area_, smaa_search_});
+    pass(smaa_edges_, st ? smaa_edge_st_ : smaa_edge_, {smaa_color_}, stencil, 1);  // stencil 1 = kept (has an edge)
+    // --gow2_present_smaa_lean: the weight pass writes every pixel (full-screen, no discard - zero weights off the
+    // edges), so clearing its target first only adds a full-screen write. With the stencil it runs only on the edge
+    // pass's pixels: the rest keep the clear's zero, the weight it computes there (no edge = no weight).
+    if (st || !REXCVAR_GET(gow2_present_smaa_lean)) backend_->ClearColor(smaa_weights_, zero);
+    pass(smaa_weights_, st ? smaa_weight_st_ : smaa_weight_, {smaa_edges_, smaa_area_, smaa_search_}, stencil, 1);
     if (native && w == native_hdr_w_ && h == native_hdr_h_) {
       if (!native_hdr_smaa_blend_) {
         gpu::GraphicsPipelineDesc d;
@@ -3991,8 +4080,17 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     }
     // Native HDR consumes the FP16 blend. The SDR edge/weight inputs are still
     // needed, but a second neighbourhood blend would be overwritten unused.
-    if (!native || !native_hdr_aa_ready_)
-      pass(present_out_, smaa_blend_, {smaa_color_, smaa_weights_});
+    if (!native || !native_hdr_aa_ready_) {
+      if (st) {
+        // Stencil 2 where the blend may read a weight; elsewhere it would write the colour as it is - the word the gamma
+        // pass already left in present_out_ (smaa_color_ holds that word's n / 1023, read back as n), so it is skipped.
+        pass(0, smaa_mark_, {smaa_edges_}, stencil, 2);
+        pass(present_out_, smaa_blend_st_, {smaa_color_, smaa_weights_}, stencil, 2);
+        ++smaa_st_frames_;
+      } else {
+        pass(present_out_, smaa_blend_, {smaa_color_, smaa_weights_});
+      }
+    }
     tex_memo_valid_ = false;  // the bound views and constants changed
     backend_->SetTextures(nullptr, nullptr);
     ++smaa_frames_;
@@ -4104,10 +4202,12 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       REXLOG_INFO("gow2_present: ours frames {}-{}: swaps {} | presented {} (on screen {}, outdated drops {}, failed {}) "
                   "| refresh failed {} | gamma pass not run {} "
                   "| frame images delivered {} | no matching front-buffer copy {} | unpack passes left out so far: SMAA {}, "
-                  "presenter {} | game frame interval mean {:.2f} ms max {:.1f} ms, hitches {} (over 3x the average and 25 ms){}",
+                  "presenter {} | SMAA blends on marked pixels so far {} | game frame interval mean {:.2f} ms max {:.1f} "
+                  "ms, hitches {} (over 3x the average and 25 ms){}",
                   frame_ + 1 - uint64_t(log_every_), frame_, display_stats_.swaps, o.presented, host.presented,
                   host.dropped_outdated, host.not_presented, o.refresh_failed,
                   o.not_presented, o.images, display_stats_.no_source, smaa_unpacks_skipped_, present_folds_,
+                  smaa_st_frames_,
                   display_stats_.intervals ? display_stats_.interval_sum_ms / double(display_stats_.intervals) : 0.0,
                   display_stats_.interval_max_ms, display_stats_.hitches, IntervalSpread(display_stats_.interval_ms));
       ours_stats_ = {};
