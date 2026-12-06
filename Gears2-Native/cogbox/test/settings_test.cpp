@@ -1617,6 +1617,29 @@ int summary() {
             }
         }
     }
+    // GitHub #578: the movement keys are Controls rows. Defaults: WASD + arrows exactly once each; a player's own key is
+    // sent instead; the camera stick keeps no keys; with keyboard and mouse off nothing is sent.
+    for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment }) {
+        for (int own = 0; own <= 2; ++own) {
+            Environment e; e.update_ready = true;
+            e.cap.exe_has = [](const std::string&) { return true; };
+            e.cap.runtime_has = e.cap.exe_has; e.cap.file_next_to_exe = e.cap.exe_has;
+            if (own == 1) e.keys["keybind_lstick_up"] = "I";
+            Store st; Settings s = st.view(g, e);
+            s.set("Mnk", own == 2 ? 0 : 1);
+            int up = 0, down = 0, rstick = 0;
+            std::string upv;
+            for (const std::string& x : build_args(g, Version::TitleUpdate, s, e, nullptr)) {
+                if (x.rfind("--keybind_lstick_up=", 0) == 0) { ++up; upv = x; }
+                if (x == "--keybind_lstick_down=S,Down") ++down;
+                if (x.rfind("--keybind_rstick_", 0) == 0 && x.find("=None") != std::string::npos) ++rstick;
+            }
+            const bool ok = own == 2 ? (up == 0 && down == 0)
+                                     : (up == 1 && down == 1 && rstick == 4 &&
+                                        upv == (own == 1 ? "--keybind_lstick_up=I" : "--keybind_lstick_up=W,Up"));
+            if (!ok) { std::cout << "FAIL movement keys (#578) for game " << static_cast<int>(g) << " case " << own << ": " << upv << "\n"; ++fails; }
+        }
+    }
     std::cout << (fails ? "SELF-CHECKS FAILED\n" : "self-checks ok\n");
     return fails ? 1 : 0;
 }

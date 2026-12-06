@@ -1426,6 +1426,12 @@ const std::vector<KeyAction> &key_actions(Game g)
 {
     // The Gears layout COGBox has always sent (PS1 930-937), now one row each so the player can change them.
     static const std::vector<KeyAction> v = {
+        // GitHub #578 (0.7.4): movement as rows too. The keys are the ones build_args always sent before (WASD and the
+        // arrow keys, 0.2.1), so nothing changes until the player picks other keys.
+        { "keybind_lstick_up", "Left stick up", "Move forward", "W,Up" },
+        { "keybind_lstick_down", "Left stick down", "Move back", "S,Down" },
+        { "keybind_lstick_left", "Left stick left", "Move left", "A,Left" },
+        { "keybind_lstick_right", "Left stick right", "Move right", "D,Right" },
         { "keybind_right_trigger", "RT", "Fire", "LMB" },
         { "keybind_left_trigger", "LT", "Aim", "RMB" },
         { "keybind_a", "A", "Cover / roadie run / evade", "Space" },
@@ -3385,7 +3391,9 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
         for (const KeyAction &k : key_actions(g)) {   // 0.2.0: the Gears layout, or the player's own keys (Controls tab)
             auto it = env.keys.find(k.cvar);
             const std::string v = it != env.keys.end() && !it->second.empty() ? it->second : k.def;
-            if (v != k.def) defaultKeys = false;
+            // (GitHub #578) the movement rows have no key caps in the prompts, so they don't decide which prompt art is used
+            const bool movement = std::strncmp(k.cvar, "keybind_lstick_", 15) == 0 && std::strcmp(k.cvar, "keybind_lstick_press") != 0;
+            if (v != k.def && !movement) defaultKeys = false;
             if (std::string(k.cvar) == "keybind_walk") {   // GitHub #125: a runtime with SDK patch 60 only
                 if (v != "None" && cap_rt(env, "keybind_walk")) {
                     a.push_back("--keybind_walk=" + v);
@@ -3439,9 +3447,10 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
             if (dir.empty() && defaultKeys) dir = env.prompt_dir;
             if (!dir.empty()) a.push_back("--gow2_texture_overlay_dir=" + q(dir));
         }
-        // 0.2.1 (quick win): move with WASD and the arrow keys alike; the arrows used to turn the camera (the mouse does)
-        for (const char* m : { "keybind_lstick_up=W,Up", "keybind_lstick_down=S,Down", "keybind_lstick_left=A,Left", "keybind_lstick_right=D,Right",
-                               "keybind_rstick_up=None", "keybind_rstick_down=None", "keybind_rstick_left=None", "keybind_rstick_right=None" })
+        // 0.2.1 (quick win): move with WASD and the arrow keys alike; the arrows used to turn the camera (the mouse does).
+        // GitHub #578 (0.7.4): the movement keys are rows of key_actions now (sent in the loop above); the camera stick
+        // keeps no keys.
+        for (const char* m : { "keybind_rstick_up=None", "keybind_rstick_down=None", "keybind_rstick_left=None", "keybind_rstick_right=None" })
             a.push_back(std::string("--") + m);
     }
     // 0.7.1 (Shagg 30 Nov 08:50 / 09:32): no recipe packs, no start-up package reading, no done-list - removed like
