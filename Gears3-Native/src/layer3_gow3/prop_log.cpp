@@ -14,6 +14,8 @@
 #include <rex/logging/macros.h>
 
 #include <algorithm>
+#include <cctype>
+#include <set>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -23,6 +25,12 @@
 
 REXCVAR_DEFINE_STRING(mod_log_props, "", "Gears3",
                       "Developer mode: log properties of live objects every 5 s, \"Class:Prop,Prop.Sub;Class2:Prop\"");
+// 0.7.4 (GitHub #586, the frequent "saving" notice): --mod_find_names="Sav,Checkpoint" logs, once a minute, every object
+// whose name holds one of the parts (case-insensitive) and that wasn't logged before, with its class and outer:
+//   names: <object> (<class>) in <outer>
+// To find the script function / UI scene that shows the notice before a switch hides it. Nothing without the switch.
+REXCVAR_DEFINE_STRING(mod_find_names, "", "Gears3",
+                      "Developer mode: log objects whose names hold one of these comma-separated parts (once a minute, new ones)");
 
 namespace {
 namespace obj = ue3::obj;
@@ -89,11 +97,37 @@ void Run(std::string spec) {
   }
 }
 
+std::string Lower(std::string s) {
+  for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+  return s;
+}
+void FindNames(std::string spec) {
+  while (!obj::Ready() && !obj::Init(gow3::addr::kGNamesVar, gow3::addr::kGObjectsVar))
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+  const std::vector<std::string> parts = Split(Lower(spec), ',');
+  REXLOG_INFO("names: looking for {}", spec);
+  std::set<uint32_t> seen;
+  for (int round = 0; round < 120; ++round) {   // two hours at most
+    std::this_thread::sleep_for(std::chrono::seconds(round ? 60 : 20));
+    int found = 0;
+    for (uint32_t o : obj::AllObjects()) {
+      if (seen.count(o) || !obj::IsLive(o)) continue;
+      const std::string name = obj::ObjectName(o), low = Lower(name);
+      if (std::none_of(parts.begin(), parts.end(), [&](const std::string& p) { return low.find(p) != std::string::npos; })) continue;
+      seen.insert(o);
+      const uint32_t cls = obj::ClassOf(o), outer = obj::Read32(o + 40u);   // UObject +40 Outer (objects.h)
+      REXLOG_INFO("names: {} ({}) in {}", name, cls ? obj::ObjectName(cls) : std::string("?"),
+                  outer ? obj::ObjectName(outer) : std::string("-"));
+      if (++found >= 400) break;   // a part that matches everything stays readable
+    }
+  }
+}
 }  // namespace
 
-// OnPostSetup: nothing without the switch
+// OnPostSetup: nothing without the switches
 void Gow3InstallPropLogIfRequested() {
   const std::string spec = REXCVAR_GET(mod_log_props);
-  if (spec.empty()) return;
-  std::thread(Run, spec).detach();
+  if (!spec.empty()) std::thread(Run, spec).detach();
+  const std::string names = REXCVAR_GET(mod_find_names);
+  if (!names.empty()) std::thread(FindNames, names).detach();
 }
