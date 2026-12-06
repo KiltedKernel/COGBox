@@ -240,6 +240,27 @@ void upgrade_cleanup_startup(App &a, const std::string &prevVersionIn)
         else { log += "settings.ini: Gears 2 Texture memory couldn't be saved - tried again next start\r\n"; allDone = false; }
     }
 
+    // 1d. 0.7.4 (Shagg 6 Dec 09:25): the texture cache has no Auto any more (TexCacheSize: 512 MB / 1 GB / 2 GB / 4 GB,
+    // default 1 GB). Once, for every game: a size saved in the old TexCache keeps its size; Auto (or nothing saved)
+    // becomes the size Auto gave on this PC in 0.7.3, so nothing plays differently: 512 MB on cards under ~4 GB or of
+    // unknown size, 1 GB from 4 GB; with a texture pack on, 1 GB, or 2 GB from 6 GB. Saved per game.
+    if (a.ini.get("Cleanup", "TexCache074").empty()) {
+        for (int g = 0; g < G_COUNT; g++) {
+            const gs::Environment &e = a.env[g];
+            const int old = a.cur[g].i("TexCache");
+            const int size = old >= 1 && old <= 4 ? old - 1
+                           : !e.texture_pack_mods.empty() ? (e.vram_mb >= 5800 ? 2 : 1) : e.vram_mb >= 3800 ? 1 : 0;
+            a.cur[g].set("TexCacheSize", size);
+            a.store.set_saved((gs::Game)g, "TexCacheSize", size);
+            static const char *const k_name[4] = { "512 MB", "1 GB", "2 GB", "4 GB" };
+            log += std::string("settings.ini: ") + game_def(g).shortName + " Texture cache " +
+                   (old >= 1 && old <= 4 ? "kept at " : "Auto -> ") + k_name[size] + " (video memory " + std::to_string(e.vram_mb) +
+                   " MB" + (e.texture_pack_mods.empty() ? "" : ", texture pack on") + ")\r\n";
+        }
+        if (write_file(join(root, "settings.ini"), a.store.save_ini())) a.ini.set("Cleanup", "TexCache074", "1");
+        else { log += "settings.ini: Texture cache couldn't be saved - tried again next start\r\n"; allDone = false; }
+    }
+
     // 2. shader caches tied to the old shader compiler / D3D12 runtime
     {
         std::string sums;

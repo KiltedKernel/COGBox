@@ -428,12 +428,21 @@ std::vector<Option> make_options(Game g) {
     // 0.6.4 (GitHub #341): the renderer's host texture cache (--gow2_renderer_texture_cache_mb, 512 MB by default) - the
     // video memory the PC keeps textures in, not the game's own pool. A 4x texture pack fills 512 MB quickly; evicted pack
     // textures are read from disk again when the game draws them, which stutters.
-    add(choice("TexCache", "Texture cache (video memory)", Tab::Graphics, PG,
-               { "Auto", "512 MB", "1 GB", "2 GB", "4 GB" }, 0,
+    // 0.7.4 (Shagg 6 Dec 09:25: no Auto): TexCacheSize, a size only. The old TexCache (0 = Auto, 1-4 = 512 MB - 4 GB) is
+    // kept hidden so a saved value is read once (upgrade_cleanup 1d: a size keeps its size, Auto becomes the size Auto
+    // gave on this PC); TexCache itself is no longer sent.
+    {
+        Option o = choice("TexCache", "Texture cache (video memory)", Tab::Graphics, PG, { "Auto", "512 MB", "1 GB", "2 GB", "4 GB" }, 0,
+                          "Replaced by the texture cache sizes.", 0);
+        o.hidden = true;
+        add(std::move(o), "texcache");
+    }
+    add(choice("TexCacheSize", "Texture cache (video memory)", Tab::Graphics, PG,
+               { "512 MB", "1 GB", "2 GB", "4 GB" }, 1,
                "How much video memory the PC side keeps the game's textures in before the least recently used ones are "
-               "freed. Texture packs need more: a freed pack texture is read from disk again when it is next drawn, which "
-               "stutters. Auto: 1 GB on cards with 4 GB or more (512 MB below that or when the size is unknown); with a "
-               "texture pack on, 2 GB (1 GB on cards with less than 6 GB). Keep it well under your graphics card's memory.",
+               "freed. 1 GB is the default; 512 MB for graphics cards with less than 4 GB. Texture packs need more (2 GB on "
+               "cards with 6 GB or more): a freed pack texture is read from disk again when it is next drawn, which "
+               "stutters. Keep it well under your graphics card's memory.",
                0), "texcache");
     add(choice("DrawDist", "Draw distance", Tab::Graphics, PG, { "Original", "Far (1.5x)", "Farthest (2x)" }, 0,
                "How far away detail and objects are still drawn.", 361), "drawdist", "", true);
@@ -2814,17 +2823,11 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
             a.push_back(sw[gi] + std::to_string(mb));
         }
     }
-    // 0.6.4 (GitHub #341): the host texture cache; Auto = the renderer's 512 MB (0.7.3: 1 GB on 4 GB+ cards), 2 GB with a texture pack on. Sent only
-    // when it is not 512 (the renderer's default)
-    if (avail("TexCache")) {
-        static const int k_cacheMb[5] = { 0, 512, 1024, 2048, 4096 };
-        int mb = k_cacheMb[std::max(0, std::min(4, s.i("TexCache")))];
-        // review r1937: 2 GB only on cards with 6 GB or more (or unknown size: 1 GB) - Vulkan stops on a failed texture
-        // allocation, D3D12 slows down
-        // 0.7.3 (Discord RTX 3050 log: stutter from evictions out of the 512 MB cache): Auto without a pack is 1 GB on
-        // cards with 4 GB or more (reported sizes run a little under: 3800)
-        if (!mb) mb = !env.texture_pack_mods.empty() && cap_exe(env, "gow2_texture_pack_dirs") ? (env.vram_mb >= 5800 ? 2048 : 1024)
-                      : env.vram_mb >= 3800 ? 1024 : 512;
+    // 0.6.4 (GitHub #341): the host texture cache. 0.7.4: a size only (TexCacheSize; upgrade_cleanup 1d turned a saved Auto
+    // into the size it gave on that PC); sent only when it is not 512 (the renderer's default)
+    if (avail("TexCacheSize")) {
+        static const int k_cacheMb[4] = { 512, 1024, 2048, 4096 };
+        const int mb = k_cacheMb[std::max(0, std::min(3, s.i("TexCacheSize")))];
         if (mb != 512) a.push_back("--gow2_renderer_texture_cache_mb=" + std::to_string(mb));
     }
     // PS1 866-867: Gears 3 / Judgment trilinear and fast mip fade (on by default there, so always sent)

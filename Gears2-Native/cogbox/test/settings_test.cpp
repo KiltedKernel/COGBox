@@ -777,27 +777,26 @@ int summary() {
                                       << ", lines " << lines << ", res " << res << ", cas " << cas << "\n"; ++fails; }
                     }
                 }
-    // 0.6.4 (GitHub #341): the texture cache - Auto sends nothing (512; 0.7.3: 1 GB on 4 GB+ cards) without a texture pack and 2048 with one; a size
-    // other than 512 is sent as picked; nothing for an exe without the cvar
+    // 0.6.4 (GitHub #341): the texture cache. 0.7.4: a size only (TexCacheSize 0-3 = 512 MB - 4 GB, default 1 GB); 512 sends
+    // nothing (the renderer's default), the old TexCache is never sent; nothing for an exe without the cvar
     for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
         for (int cap = 0; cap <= 1; ++cap)
-            for (int packs = 0; packs <= 1; ++packs)
-                for (int pick = 0; pick <= 4; ++pick)
-                for (unsigned vram : { 0u, 2048u, 3790u, 3800u, 4096u, 5900u, 8192u }) {
-                    Environment e; e.update_ready = true; e.vram_mb = vram;
+            for (int pick = -1; pick <= 3; ++pick)
+                for (int old = 0; old <= 4; ++old) {
+                    Environment e; e.update_ready = true; e.vram_mb = 2048;
                     e.cap.exe_has = [cap](const std::string& n) { return cap || n != "gow2_renderer_texture_cache_mb"; };
                     e.cap.runtime_has = e.cap.exe_has; e.cap.file_next_to_exe = e.cap.exe_has;
-                    if (packs) { e.mods = { "C:/G/mods/A" }; e.texture_pack_mods = { "C:/G/mods/A" }; }
                     Store st; Settings s = st.view(g, e);
-                    s.set("TexCache", pick);
+                    s.set("TexCache", old);
+                    if (pick >= 0) s.set("TexCacheSize", pick);
                     const std::vector<std::string> a = build_args(g, Version::TitleUpdate, s, e, nullptr);
-                    std::string got;
-                    for (const std::string& x : a) if (x.rfind("--gow2_renderer_texture_cache_mb=", 0) == 0) got = x;
-                    static const int k_mb[5] = { 0, 512, 1024, 2048, 4096 };
-                    const int mb = pick ? k_mb[pick] : packs ? (vram >= 5800 ? 2048 : 1024) : vram >= 3800 ? 1024 : 512;  // 0.7.3: 1 GB on 4 GB+ cards
+                    std::string got; int n = 0;
+                    for (const std::string& x : a) if (x.rfind("--gow2_renderer_texture_cache_mb=", 0) == 0) { got = x; ++n; }
+                    static const int k_mb[4] = { 512, 1024, 2048, 4096 };
+                    const int mb = k_mb[pick >= 0 ? pick : 1];
                     const std::string want = cap && mb != 512 ? "--gow2_renderer_texture_cache_mb=" + std::to_string(mb) : "";
-                    if (got != want) { std::cout << "FAIL texture cache (game " << int(g) << ", cap " << cap << ", packs " << packs
-                                                 << ", pick " << pick << ", vram " << vram << "): '" << got << "'\n"; ++fails; }
+                    if (got != want || n > 1) { std::cout << "FAIL texture cache (game " << int(g) << ", cap " << cap << ", pick " << pick
+                                                          << ", old " << old << "): '" << got << "'\n"; ++fails; }
                 }
     // 0.7.3 (GitHub #564): NEW tags - version compare and the options' first versions
     {
