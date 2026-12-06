@@ -221,6 +221,25 @@ void upgrade_cleanup_startup(App &a, const std::string &prevVersionIn)
         else { log += "settings.ini: Texture memory couldn't be saved - tried again next start\r\n"; allDone = false; }
     }
 
+    // 1c. 0.7.4 (Discord, Gears 2 on an RTX 3050 4 GB: stutter and a crash on Exit to Main Menu until Texture memory was
+    // put back on Large; Shagg 6 Dec: "256 is the default"). 1b moved Gears 2's 0.7.0 lock ("Game's own", 140 MB) only
+    // when the previous version read as 0.7.0 - the version of the last "What's new" notice answered, so a player who
+    // went past 0.7.0 without answering it (or came from a copied settings.ini) kept the lock. Once, on the update to
+    // 0.7.4: Gears 2 on "Game's own" becomes Large (256 MB), whatever the previous version. Its own key, so a later
+    // choice of Game's own (e.g. for the Riftworm chapter, #507) is kept from then on.
+    if (a.ini.get("Cleanup", "Pool074").empty()) {
+        bool changed = false;
+        if (a.cur[G_GEARS2].i("Pool") == 0) {
+            a.cur[G_GEARS2].set("Pool", 2);
+            a.store.set_saved((gs::Game)G_GEARS2, "Pool", 2);
+            changed = true;
+            log += "settings.ini: Gears 2 Texture memory Game's own -> Large (256 MB)\r\n";
+        }
+        const bool saved = !changed || write_file(join(root, "settings.ini"), a.store.save_ini());
+        if (saved) a.ini.set("Cleanup", "Pool074", "1");
+        else { log += "settings.ini: Gears 2 Texture memory couldn't be saved - tried again next start\r\n"; allDone = false; }
+    }
+
     // 2. shader caches tied to the old shader compiler / D3D12 runtime
     {
         std::string sums;
