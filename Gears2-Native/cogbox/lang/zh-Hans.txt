@@ -2156,3 +2156,10 @@ Gears 3 and Judgment: the camera turns slower while the crosshair is over an ene
 NEW = 新
 Clear the NEW tags when COGBox starts again = 下次启动 COGBox 时清除“新”标记
 Options added in an update are marked NEW until you change them. On: the tags go when you next start COGBox. = 更新中新增的选项会标记为“新”，直到你更改它。开启：下次启动 COGBox 时标记消失。
+
+# 0.7.4: HUD size, texture memory and texture cache sizes
+HUD size = HUD 大小
+Console size = 主机大小
+The size of the in-game HUD (health, ammo, reload bar, crosshair), as a share of the console's. Console size is the Xbox 360's size at every resolution. 67% at 1080p is about the HUD's pixel size on a 1080p console screen; at 1440p and 4K the smaller sizes keep it crisp. = 游戏内 HUD（生命、弹药、换弹条、准星）的大小，以主机上大小的比例表示。主机大小即在任何分辨率下都与 Xbox 360 相同。1080p 下的 67% 约等于 1080p 主机画面上 HUD 的像素大小；在 1440p 和 4K 下，较小的尺寸依然清晰。
+The memory the game streams its textures into. Bigger = fewer blurry textures waiting to sharpen and less stutter. 256 MB is the default. Gears 2: if the Riftworm chapter crashes while it loads (GitHub #507), use Game's own for that chapter. = 游戏载入纹理所用的内存。越大 = 等待变清晰的模糊纹理越少、卡顿越少。默认 256 MB。Gears 2：如果Riftworm 一章在载入时崩溃（GitHub #507），该章请改用“游戏自带”。
+How much video memory the PC side keeps the game's textures in before the least recently used ones are freed. 1 GB is the default; 512 MB for graphics cards with less than 4 GB. Texture packs need more (2 GB on cards with 6 GB or more): a freed pack texture is read from disk again when it is next drawn, which stutters. Keep it well under your graphics card's memory. = PC 端在释放最久未用的纹理之前，为游戏纹理保留的显存大小。默认 1 GB；显存少于 4 GB 的显卡用 512 MB。纹理包需要更多（显存 6 GB 及以上的显卡用 2 GB）：被释放的纹理包纹理下次绘制时要从磁盘重新读取，会造成卡顿。请远低于显卡的显存。

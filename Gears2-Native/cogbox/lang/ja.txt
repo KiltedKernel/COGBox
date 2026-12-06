@@ -2156,3 +2156,10 @@ Gears 3 and Judgment: the camera turns slower while the crosshair is over an ene
 NEW = NEW
 Clear the NEW tags when COGBox starts again = 次回 COGBox 起動時に NEW 表示を消す
 Options added in an update are marked NEW until you change them. On: the tags go when you next start COGBox. = アップデートで追加されたオプションは、変更するまで NEW と表示されます。オン：次回 COGBox を起動したときに表示が消えます。
+
+# 0.7.4: HUD size, texture memory and texture cache sizes
+HUD size = HUDサイズ
+Console size = コンソールサイズ
+The size of the in-game HUD (health, ammo, reload bar, crosshair), as a share of the console's. Console size is the Xbox 360's size at every resolution. 67% at 1080p is about the HUD's pixel size on a 1080p console screen; at 1440p and 4K the smaller sizes keep it crisp. = ゲーム内HUD（体力、弾薬、リロードバー、照準）の大きさを、コンソールでの大きさに対する割合で指定します。コンソールサイズは、どの解像度でもXbox 360と同じ大きさです。1080pで67%は、1080pのコンソール画面でのHUDのピクセルサイズとほぼ同じです。1440pや4Kでは、小さいサイズでもくっきり表示されます。
+The memory the game streams its textures into. Bigger = fewer blurry textures waiting to sharpen and less stutter. 256 MB is the default. Gears 2: if the Riftworm chapter crashes while it loads (GitHub #507), use Game's own for that chapter. = ゲームがテクスチャを読み込むメモリです。大きいほど、ぼやけたまま待つテクスチャやカクつきが減ります。既定は256 MBです。Gears 2：Riftwormの章の読み込み中にクラッシュする場合（GitHub #507）、その章ではゲーム標準を使ってください。
+How much video memory the PC side keeps the game's textures in before the least recently used ones are freed. 1 GB is the default; 512 MB for graphics cards with less than 4 GB. Texture packs need more (2 GB on cards with 6 GB or more): a freed pack texture is read from disk again when it is next drawn, which stutters. Keep it well under your graphics card's memory. = 最近使われていないものが解放されるまで、PC側がゲームのテクスチャを保持するビデオメモリの量です。既定は1 GB、メモリが4 GB未満のグラフィックカードでは512 MBです。テクスチャパックにはもっと必要です（6 GB以上のカードでは2 GB）：解放されたパックのテクスチャは次に描画されるときにディスクから再読み込みされ、カクつきの原因になります。グラフィックカードのメモリより十分小さくしてください。
