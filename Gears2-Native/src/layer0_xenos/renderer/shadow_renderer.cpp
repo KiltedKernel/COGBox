@@ -386,7 +386,7 @@ struct FrameStats {
            dead_resolves = 0, dead_resolves_skipped = 0, dead_resolves_wrong = 0,
            direct_raw_resolves = 0, colour_fill_transfers_skipped = 0, scene_restore_shortcuts = 0,
            deferred_scene_saves = 0, deferred_scene_saves_cancelled = 0, deferred_scene_saves_flushed = 0,
-           scaled_direct_resolves = 0, scaled_direct_7e3_f16 = 0, scaled_guest_lean_skips = 0,
+           scaled_direct_resolves = 0, scaled_direct_7e3_f16 = 0, scaled_guest_lean_skips = 0, unread_scaled_skips = 0,
            front_direct_presents = 0, colour_clear_fast_transfers = 0, depth_clear_fast = 0,
            word_transfer_fast_same = 0;
   uint64_t colour_not_modelled[16] = {};  // per colour storage class: draws into it we don't render yet
@@ -866,6 +866,7 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
     }
     fill_vs_gears1_same_ = REXCVAR_GET(gow2_renderer_fill_vs_gears1_same);
     quad_vs_gears1_ = REXCVAR_GET(gow2_renderer_quad_vs_gears1);
+    unread_scaled_skip_ = REXCVAR_GET(gow2_renderer_unread_scaled_skip);
     {   // job 709
       const std::string list = REXCVAR_GET(gow2_renderer_fill_vs_extra);
       size_t at = 0;
@@ -10232,6 +10233,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
           REXLOG_INFO("gow2_renderer: S3.3 scene_restore_shortcut: reclaimed {} ({}x{}) skipping PS 6E57",
                       KeyText(saved), target_w, target_h);
         }
+        // the skipped draw samples the saved copy: a read of it (--gow2_renderer_unread_scaled_skip, and the dead copies)
+        if (unread_open_) UnreadReadRange(scene_save_.dest_start, scene_save_.dest_len);
         return;
       } else if (s3_restore_log_count_ < 12) {
         ++s3_restore_log_count_;
@@ -14713,10 +14716,16 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     // Patch 0143 (upscaling modes): a scene-scale source above 1x (not MSAA) also fills the output-scale copy (nearest);
     // the passes below then run at the output scale with the source's scale in c3.y bits 8-15.
     if (cross) b.constants[12] = res_scale_;
+    // --gow2_renderer_unread_scaled_skip: a destination no draw has fetched from (Gears 1's velocity copy with its
+    // motion blur off) gets no scaled pass. Only after the 1x pass above (not lean), whose result goes to guest memory.
+    const bool unread_skip = fused_eligible && !guest_lean && !(front_lean_pre && sd) && !check_frame &&
+                             UnreadSkip(info);
     // Job 238: fused unless the presenter has shown this destination (it reads the scaled destination texture). Not
     // for MSAA sources: their shader takes the sample count / map in c2.z / c2.w, which the fused pass uses itself.
     if (narrow_or_wide) {
       // Patch 0030: unscaled only (the scaled-memory paths are 32/64 bpp).
+    } else if (unread_skip) {
+      ++stats_.unread_scaled_skips;  // scaled_mem stays false: guest memory from the 1x pass, pages not scaled-current
     } else if (scaled_resolves_ && (source_scale == res_scale_ || cross) && fused_scaled_ && (fused_kinds_ & 1u) && !ms_src && !front_bases_.count(info.dest_base)) {
       scaled_mem = FusedScaledResolve(colour_resolve_, colour_resolve_through_, colour_resolve_direct_, b, info, dx, dy,
                                       w, h, words, endian, cross,
@@ -15316,7 +15325,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                   "format / from depth) unknown source {} | colour -> depth tiles {} | colour resolve-clears {} | 16-bit "
                   "fixed draws blending multiplicatively (1/32 scale wrong there) {} | colour resolves done {}, "
                   "compared {} matched {} (all time) | resolve-only view targets created {} | as draws (0119) {} | exact "
-                  "repeats (#257) {} skipped {} | dead copies {} skipped {} wrong {} | direct raw resolves {} | colour fill skips {} | scene restore shortcuts {} | deferred saves {}/{} (flushed {}) | direct scaled {} (7e3 -> f16 {}) | guest lean skips {} | front direct {} | clear xfers {} | depth clears {} | fast xfer same {}",
+                  "repeats (#257) {} skipped {} | dead copies {} skipped {} wrong {} | direct raw resolves {} | colour fill skips {} | scene restore shortcuts {} | deferred saves {}/{} (flushed {}) | direct scaled {} (7e3 -> f16 {}) | guest lean skips {} | unread scaled skips {} | front direct {} | clear xfers {} | depth clears {} | fast xfer same {}",
                   frame_ - uint64_t(log_every_) + 1, frame_, stats_.colour_drawn,
                   not_modelled.empty() ? std::string("none") : not_modelled, stats_.mrt_duplicates,
                   stats_.colour_transferred_tiles, stats_.colour_word_transferred_tiles, stats_.colour_unknown_tiles,
@@ -15327,7 +15336,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                   stats_.direct_raw_resolves, stats_.colour_fill_transfers_skipped, stats_.scene_restore_shortcuts,
                   stats_.deferred_scene_saves, stats_.deferred_scene_saves_cancelled, stats_.deferred_scene_saves_flushed,
                   stats_.scaled_direct_resolves, stats_.scaled_direct_7e3_f16, stats_.scaled_guest_lean_skips,
-                  stats_.front_direct_presents, stats_.colour_clear_fast_transfers, stats_.depth_clear_fast,
+                  stats_.unread_scaled_skips, stats_.front_direct_presents, stats_.colour_clear_fast_transfers, stats_.depth_clear_fast,
                   stats_.word_transfer_fast_same);
     }
     if (queries_mode_ != QueriesMode::kOff) {  // upl-s4c
@@ -15720,26 +15729,151 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       REXLOG_WARN("gow2_renderer: a skipped dead copy (key {:016X}) was needed - {}; never skipped again", key, why);
   }
   // the guest addresses a draw's texture and vertex fetches may read (sizes over-estimated: more reads = fewer skips)
+  // --gow2_renderer_unread_scaled_skip: the same reads mark the watched copy destinations read
   void DeadReadsOfDraw(const uint32_t* r, uint32_t tex_slots, const uint32_t vfetch[3]) {
-    if (dead_open_.empty()) return;
+    if (dead_open_.empty() && !unread_open_) return;
     for (uint32_t m = tex_slots; m; m &= m - 1) {
       const uint32_t* tf = &r[kRegFetchConst + 6 * uint32_t(std::countr_zero(m))];
-      const uint32_t pitch = std::max(1u, Bits(tf[0], 22, 9)) * 32u;
-      const uint32_t w = Bits(tf[2], 0, 13) + 1u, h = Bits(tf[2], 13, 13) + 1u;
-      const uint64_t layers = 64;   // 3D depth / cube faces / array slices: at most this many (over-estimate)
-      const uint64_t bytes = uint64_t(std::max(pitch, (w + 31u) & ~31u)) * ((h + 31u) & ~31u) * 16u * layers;
-      const uint32_t base = tf[1] & 0xFFFFF000u, mip = tf[5] & 0xFFFFF000u;
-      const uint32_t len = uint32_t(std::min<uint64_t>(bytes, 0x20000000u));
-      DeadReadRange(base, len);
-      if (mip) DeadReadRange(mip, len);
-      if (dead_open_.empty()) return;
+      if (!dead_open_.empty()) {
+        const uint32_t pitch = std::max(1u, Bits(tf[0], 22, 9)) * 32u;
+        const uint32_t w = Bits(tf[2], 0, 13) + 1u, h = Bits(tf[2], 13, 13) + 1u;
+        const uint64_t layers = 64;   // 3D depth / cube faces / array slices: at most this many (over-estimate)
+        const uint64_t bytes = uint64_t(std::max(pitch, (w + 31u) & ~31u)) * ((h + 31u) & ~31u) * 16u * layers;
+        const uint32_t base = tf[1] & 0xFFFFF000u, mip = tf[5] & 0xFFFFF000u;
+        const uint32_t len = uint32_t(std::min<uint64_t>(bytes, 0x20000000u));
+        DeadReadRange(base, len);
+        if (mip) DeadReadRange(mip, len);
+      }
+      if (unread_open_) {   // its own bound: the 64 layers x 16 bytes above reach 512 MB, any texture below would count
+        const UnreadTexRanges u = UnreadTextureRanges(tf);
+        UnreadReadRange(u.base, u.base_len, tf);
+        if (u.mip_len) UnreadReadRange(u.mip, u.mip_len, tf);
+      }
+      if (dead_open_.empty() && !unread_open_) return;
     }
     for (uint32_t k = 0; k < 3; ++k)
       for (uint32_t m = vfetch[k]; m; m &= m - 1) {
         const uint32_t j = 32 * k + uint32_t(std::countr_zero(m));
         const uint32_t* vf = &r[kRegFetchConst + 2 * j];
-        DeadReadRange(vf[0] & 0x1FFFFFFCu, Bits(vf[1], 2, 24) * 4u);
+        const uint32_t start = vf[0] & 0x1FFFFFFCu, length = Bits(vf[1], 2, 24) * 4u;
+        if (!dead_open_.empty()) DeadReadRange(start, length);
+        if (unread_open_) UnreadReadRange(start, length);
       }
+  }
+  // --gow2_renderer_unread_scaled_skip: the guest bytes the texture cache loads for a fetch constant - the same
+  // decode and GetGuestLayout extents as TextureCache::Load (base level; mip chain, or a packed tail kept at the base
+  // address, taken as there whatever --gow2_renderer_packed_tail_at_base says). Test I: a 2x margin on a 32-aligned estimate made a
+  // k_8 640x360 texture 0xF000 below the velocity copy count as reading it.
+  struct UnreadTexRanges { uint32_t base = 0, base_len = 0, mip = 0, mip_len = 0; };
+  static UnreadTexRanges UnreadTextureRanges(const uint32_t* tf) {
+    namespace tx = ::xenos::texture;
+    UnreadTexRanges o;
+    if ((tf[0] & 3u) != 2u) return o;
+    const uint32_t format = Bits(tf[1], 0, 6), dim = Bits(tf[5], 9, 2);
+    const bool tiled = Bits(tf[0], 31, 1), stacked = Bits(tf[1], 10, 1), packed = Bits(tf[5], 11, 1);
+    const uint32_t mip_base = tf[5] & 0x1FFFF000u;
+    o.base = tf[1] & 0x1FFFF000u;
+    if (!o.base && !mip_base) return o;
+    uint32_t w = 1, h = 1, d = 1;
+    tx::Dimension gd = tx::Dimension::k2DOrStacked;
+    if (dim == 0) {
+      w = Bits(tf[2], 0, 24) + 1u;
+      gd = tx::Dimension::k1D;
+    } else if (dim == 2) {
+      w = Bits(tf[2], 0, 11) + 1u;
+      h = Bits(tf[2], 11, 11) + 1u;
+      d = Bits(tf[2], 22, 10) + 1u;
+      gd = tx::Dimension::k3D;
+    } else {
+      w = Bits(tf[2], 0, 13) + 1u;
+      h = Bits(tf[2], 13, 13) + 1u;
+      d = dim == 3 ? 6u : (stacked ? Bits(tf[2], 26, 6) + 1u : 1u);
+      gd = dim == 3 ? tx::Dimension::kCube : tx::Dimension::k2DOrStacked;
+    }
+    if (!tx::GetFormatBlock(format).bytes_per_block()) {  // the cache does not load these; a wide bound all the same
+      const uint64_t bytes = uint64_t(std::max(Bits(tf[0], 22, 9) * 32u, (w + 31u) & ~31u)) * ((h + 31u) & ~31u) * 16u * d;
+      o.base_len = uint32_t(std::min<uint64_t>(bytes, 0x20000000u));
+      o.mip = mip_base;
+      o.mip_len = mip_base ? o.base_len : 0;
+      return o;
+    }
+    const bool tail_at_base =
+        packed && dim != 0 && !mip_base && Bits(tf[4], 6, 4) != 0 && tx::PackedMipLevel(w, h) == 0;
+    uint32_t max_level = mip_base || tail_at_base ? Bits(tf[4], 6, 4) : 0;
+    max_level = std::min(max_level, tx::Log2Floor(std::max(std::max(w, h), dim == 2 ? d : 1u)));
+    const tx::GuestLayout L = tx::GetGuestLayout(gd, Bits(tf[0], 22, 9), w, h, d, tiled, format, packed, true, max_level);
+    o.base_len = std::max(L.base.level_data_extent_bytes, 1u);
+    if (L.max_level > 0) {
+      o.mip = L.packed_level == 0 && (mip_base || tail_at_base) ? o.base : mip_base;
+      o.mip_len = std::max(L.mips_total_extent_bytes, 1u);
+    }
+    return o;
+  }
+  // --gow2_renderer_unread_scaled_skip: colour copy destinations (their guest extent) and whether any draw has fetched
+  // from them since their first copy. One read for kUnreadSkipAfter copies in a row = its scaled pass is skipped (the
+  // 1x pass and guest memory as for a 1x target: pages not scaled-current, so a later texture loads the 1x data). The
+  // first fetch overlapping one marks it read for the rest of the session: its scaled pass is done again.
+  static constexpr uint32_t kUnreadSkipAfter = 600;
+  struct UnreadWatch { uint32_t start = 0, length = 0, copies = 0; bool read = false; };
+  std::vector<UnreadWatch> unread_watch_;
+  uint32_t unread_open_ = 0;   // watched destinations not read yet (the fetch checks run only while some are)
+  uint32_t unread_logs_ = 0;
+  bool unread_scaled_skip_ = false;
+  void UnreadReadRange(uint32_t start, uint32_t length, const uint32_t* tf = nullptr) {
+    if (!length) return;
+    start &= 0x1FFFFFFFu;
+    const uint64_t end = uint64_t(start) + length;
+    for (UnreadWatch& u : unread_watch_) {
+      if (u.read || !(uint64_t(u.start) < end && start < uint64_t(u.start) + u.length)) continue;
+      u.read = true;
+      --unread_open_;
+      if (unread_logs_ < 16) {
+        ++unread_logs_;
+        const std::string by =
+            tf ? fmt::format("texture {:08X} mip {:08X} fmt {} dim {} {}x{} pitch {} (+{:X} bytes counted)",
+                             tf[1] & 0x1FFFF000u, tf[5] & 0x1FFFF000u, Bits(tf[1], 0, 6), Bits(tf[5], 9, 2),
+                             Bits(tf[2], 0, 13) + 1u, Bits(tf[2], 13, 13) + 1u, Bits(tf[0], 22, 9) * 32u, length)
+               : fmt::format("fetch {:08X} +{:X}", start, length);
+        REXLOG_INFO("gow2_renderer: unread scaled skip: destination {:08X} (+{:X}) read by a draw ({}) after {} "
+                    "copies, frame {}{}", u.start, u.length, by, u.copies, frame_ + 1,
+                    u.copies >= kUnreadSkipAfter ? " - its scaled pass is done again from the next copy" : "");
+      }
+    }
+  }
+  // Called for a colour copy that would take the fused scaled pass; true = skip that pass.
+  bool UnreadSkip(const ::xenos::resolve::Info& info) {
+    // not while features read copies by their own paths (as the dead copies above)
+    if (!unread_scaled_skip_ || up_active_ || ao_mode_ == rr::ao::Mode::kGtao || hl_format_ || vel_seen_ || trace_on_ ||
+        hdr_ || !info.dest_extent_length)
+      return false;
+    const uint32_t start = info.dest_extent_start & 0x1FFFFFFFu;
+    UnreadWatch* w = nullptr;
+    for (UnreadWatch& u : unread_watch_)
+      if (u.start == start) { w = &u; break; }
+    if (!w) {
+      if (unread_watch_.size() >= 64) {
+        for (UnreadWatch& u : unread_watch_) {
+          if (u.read) {
+            u = UnreadWatch{start, info.dest_extent_length, 1, false};
+            ++unread_open_;
+            return false;
+          }
+        }
+        return false;
+      }
+      unread_watch_.push_back(UnreadWatch{start, info.dest_extent_length, 1, false});
+      ++unread_open_;
+      return false;
+    }
+    if (w->read) return false;
+    w->length = std::max(w->length, info.dest_extent_length);
+    if (++w->copies < kUnreadSkipAfter) return false;
+    if (w->copies == kUnreadSkipAfter && unread_logs_ < 16) {
+      ++unread_logs_;
+      REXLOG_INFO("gow2_renderer: unread scaled skip: destination {:08X} (+{:X}, fmt {}) not read by any draw in {} "
+                  "copies - its scaled pass is skipped from now on", w->start, w->length, info.dest_format, w->copies);
+    }
+    return true;
   }
   void DeadEndFrame() {   // copies neither read nor copied over this frame: live (a skipped one was wrong)
     for (const DeadCandidate& c : dead_open_) {

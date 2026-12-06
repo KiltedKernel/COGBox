@@ -1301,6 +1301,11 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_scaled_direct_7e3_f16, false, "Gears2",
                     "Direct scaled resolves (S4.2) of a 7e3 render target (format 3 or 12) into a 16_16_16_16_FLOAT "
                     "texture use a shader with those formats fixed (same bits as the generic one). Gears 1 copies its "
                     "7e3 scene this way three times a frame");
+REXCVAR_DEFINE_BOOL(gow2_renderer_unread_scaled_skip, false, "Gears2",
+                    "A colour copy whose destination no draw has fetched from (texture or vertex fetch) in 600 copies "
+                    "skips its scaled pass: its 1x pass and guest memory as for a 1x target (Gears 1's velocity copy "
+                    "with its motion blur off, ~0.6 ms at 4K). The first fetch from one brings its scaled pass back for "
+                    "the session (log line). Not with the upscaler, XeGTAO, native HDR or the HUD-less copy");
 REXCVAR_DEFINE_INT32(gow2_renderer_fused_scaled_check, 0, "Gears2",
                      "fuse049 diagnostic (with --gow2_renderer_fused_scaled_resolve): every Nth frame, each fused scaled "
                      "resolve also runs the old path into a scaled destination and the GPU compares its words with the "
