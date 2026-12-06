@@ -954,12 +954,18 @@ uint32_t TextureCache::Bind(const uint32_t* fetch, uint32_t slots_2d, uint32_t s
     sd.min_linear = Bits(dw3, 21, 2) == 1;
     if (!sd.mag_linear && scale_ > 1 && REXCVAR_GET(gow2_renderer_scaled_point_mag_linear)) {   // GitHub #526
       const uint32_t fmt = Bits(tf[1], 0, 6);
+      // 0.7.4 (#526 follow-up): each format logged once - made linear, or kept as point (to see whether some menu text
+      // uses another format, e.g. k_DXT1 or k_8_8, that should join the list)
+      static std::atomic<uint64_t> told_linear{0}, told_point{0};
+      const uint64_t bit = uint64_t(1) << fmt;
       if (fmt == 2 || fmt == 20) {   // k_8, k_DXT4_5
         sd.mag_linear = true;
-        static std::atomic<bool> told{false};
-        if (!told.exchange(true))
+        if (!(told_linear.fetch_or(bit) & bit))
           REXLOG_INFO("gow2_renderer: GitHub #526: point magnification of a format {} texture made linear at {}x "
                       "(--gow2_renderer_scaled_point_mag_linear)", fmt, scale_);
+      } else if (!(told_point.fetch_or(bit) & bit)) {
+        REXLOG_INFO("gow2_renderer: GitHub #526: point magnification of a format {} texture kept at {}x (not in the "
+                    "linear list)", fmt, scale_);
       }
     }
     const uint32_t mip = Bits(dw3, 23, 2);
