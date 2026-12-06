@@ -3106,7 +3106,23 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
     else {
         a.push_back("--fullscreen=false");   // GitHub #81/#67: the ports default to full screen; windowed must say so
         int w = std::max(0, std::min(6, s.i("WindowSize")));
-        if (w > 0) { a.push_back("--window_width=" + std::to_string(k_winSizes[w][0])); a.push_back("--window_height=" + std::to_string(k_winSizes[w][1])); }
+        int ww = w > 0 ? k_winSizes[w][0] : 1280, wh = w > 0 ? k_winSizes[w][1] : 720;   // 0 = the game's own 1280x720
+        // GitHub #569 (0.7.4): window sizes are in window units, which Windows display scaling enlarges - 2560x1440 at
+        // 200% is 5120x2880 pixels and opened cropped on a 4K screen. A size that doesn't fit the screen's usable area
+        // (with room for the title bar) becomes the largest 16:9 size of the list that does, or the area's own 16:9 size.
+        const int fitW = env.usable_w, fitH = env.usable_h - 48;
+        if (fitW > 0 && fitH > 0 && (ww > fitW || wh > fitH)) {
+            const int asked_w = ww, asked_h = wh;
+            int bw = 0, bh = 0;
+            for (int k = 1; k <= 5; ++k)   // the 16:9 entries (1366 x 768 is not)
+                if (k_winSizes[k][0] <= fitW && k_winSizes[k][1] <= fitH && k_winSizes[k][0] > bw) { bw = k_winSizes[k][0]; bh = k_winSizes[k][1]; }
+            if (!bw) { bw = std::min(fitW, fitH * 16 / 9) & ~1; bh = (bw * 9 / 16) & ~1; }
+            ww = bw; wh = bh; w = -1;   // (-1: send the fitted size)
+            notes.push_back("launcher: window " + std::to_string(asked_w) + "x" + std::to_string(asked_h) + " doesn't fit the screen at its "
+                            "display scaling (" + std::to_string(env.usable_w) + "x" + std::to_string(env.usable_h) + " usable) - " +
+                            std::to_string(ww) + "x" + std::to_string(wh) + " (GitHub #569)");
+        }
+        if (w != 0) { a.push_back("--window_width=" + std::to_string(ww)); a.push_back("--window_height=" + std::to_string(wh)); }
     }
     // PS1 904-908: stick dead zone, vibration
     {

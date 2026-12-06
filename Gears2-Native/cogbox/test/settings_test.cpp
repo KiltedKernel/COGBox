@@ -1640,6 +1640,34 @@ int summary() {
             if (!ok) { std::cout << "FAIL movement keys (#578) for game " << static_cast<int>(g) << " case " << own << ": " << upv << "\n"; ++fails; }
         }
     }
+    // GitHub #569: a window size larger than the screen's usable area (display scaling applied) is fitted; unknown area or a
+    // size that fits is sent as before; the game's own size (Default) sends nothing unless it doesn't fit.
+    {
+        struct Case { int size, uw, uh; int ew, eh; };   // expected 0x0 = no window size sent
+        const Case cases[] = {
+            { 4, 0, 0, 2560, 1440 },          // area unknown: as chosen
+            { 4, 1920, 1032, 1600, 900 },     // 4K at 200%: 2560x1440 -> the largest 16:9 that fits
+            { 3, 2560, 1392, 1920, 1080 },    // fits: unchanged
+            { 0, 2560, 1392, 0, 0 },          // Default fits: nothing sent
+            { 0, 1024, 720, 1024, 576 },      // Default too large: the area's own 16:9 size
+        };
+        for (const Case& c : cases) {
+            Environment e; e.update_ready = true;
+            e.cap.exe_has = [](const std::string&) { return true; };
+            e.cap.runtime_has = e.cap.exe_has; e.cap.file_next_to_exe = e.cap.exe_has;
+            e.usable_w = c.uw; e.usable_h = c.uh;
+            Store st; Settings s = st.view(Game::Gears2, e);
+            s.set("Fullscreen", 0); s.set("WindowSize", c.size);
+            int w = 0, h = 0;
+            for (const std::string& x : build_args(Game::Gears2, Version::TitleUpdate, s, e, nullptr)) {
+                if (x.rfind("--window_width=", 0) == 0) w = std::stoi(x.substr(15));
+                if (x.rfind("--window_height=", 0) == 0) h = std::stoi(x.substr(16));
+            }
+            if (w != c.ew || h != c.eh) {
+                std::cout << "FAIL window size (#569) size " << c.size << " area " << c.uw << "x" << c.uh << ": " << w << "x" << h << "\n"; ++fails;
+            }
+        }
+    }
     std::cout << (fails ? "SELF-CHECKS FAILED\n" : "self-checks ok\n");
     return fails ? 1 : 0;
 }

@@ -90,6 +90,10 @@ struct Environment {
     std::string monitor_device;
     // 0.4.9 (4:3): that screen's desktop size in pixels (0 = unknown) - Aspect ratio Auto picks 4:3 from it
     int monitor_w = 0, monitor_h = 0;
+    // GitHub #569 (0.7.4): the same screen's usable area (without the taskbar) in window units - what Windows display
+    // scaling leaves (a 3840x2160 screen at 200% is 1920x1080 here); 0 = unknown. A window size larger than this opened
+    // cropped.
+    int usable_w = 0, usable_h = 0;
     bool has_avx2 = true;           // PS1 207-210 GearsCpu.HasAvx2
     bool has_v2 = true;             // 0.7.0: x86-64-v2 (SSE4.2), the level the games are built for
     bool wine = false;              // job 523: Wine / Proton (Linux, Steam Deck)
