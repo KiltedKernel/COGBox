@@ -1615,6 +1615,7 @@ struct Mirror {
   bool vs_round_toward_zero, vs_round_toward_zero_hw;  // R
   bool vs_round_toward_zero_everywhere;                // X when on
   bool memexport_f16_nan_zero;                         // N (memexport shaders are refused for now)
+  bool memexport_ps_guest_pixel;                       // N (only memory-exporting pixel shaders; refused for now)
   bool spirv_precise, ps_refactoring_allowed;          // R
   bool tex_post_constants, tex_post_affine, tex_post_skip_identity;  // N (the post step is in the shader)
   bool dxbc_mul_min_abs, dxbc_structured_jumps, dxbc_mul_movc, dxbc_short_r21;  // N
