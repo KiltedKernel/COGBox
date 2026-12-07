@@ -2181,3 +2181,6 @@ Audio buffer = オーディオバッファ
 Large = 大
 Larger = 特大
 How much sound is prepared ahead. Normal is the game's usual amount. If the sound crackles or breaks up, especially on an older processor, try Large, then Larger: they hide short slowdowns at the cost of the sound coming a little later (about 40 or 130 ms more). = 前もって準備する音声の量です。標準はゲーム本来の量です。音がプチプチ鳴ったり途切れたりする場合、特に古いプロセッサーでは、大、次に特大を試してください。短い処理落ちを隠せますが、音が少し遅れます（約40ms または130ms）。
+# GitHub #600
+DualSense speaker and haptics (USB, experimental) = DualSense のスピーカーとハプティクス（USB、実験的）
+Windows, DualSense or DualSense Edge on a USB cable only. Plays your own gunfire, reloads, chainsaw, cover and melee hits and radio calls on the controller's speaker and its haptic motors. A community contribution, tested on Gears 1 and Gears 2; some actions are not tuned yet. Off: nothing changes. = Windows 専用、USB ケーブル接続の DualSense または DualSense Edge のみ。自分の射撃、リロード、チェーンソー、カバー、近接攻撃、無線をコントローラーのスピーカーとハプティクスモーターで再生します。コミュニティからの提供で、Gears 1 と Gears 2 で確認済み。一部の動作はまだ調整されていません。オフ：何も変わりません。

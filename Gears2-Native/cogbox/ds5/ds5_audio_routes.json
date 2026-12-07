@@ -1,0 +1,3620 @@
+{
+ "classes": {
+  "chainsaw": {
+   "grip_bias": "both",
+   "haptics_gain": 1.0499999523162842,
+   "locked": false,
+   "mode": "ControllerAndMain",
+   "require_player_gate": true,
+   "speaker_gain": 1.25
+  },
+  "cover_enter": {
+   "grip_bias": "both",
+   "haptics_gain": 0.9800000190734863,
+   "locked": false,
+   "mode": "ControllerAndMain",
+   "require_player_gate": true,
+   "speaker_gain": 0.25
+  },
+  "cover_vault": {
+   "grip_bias": "both",
+   "haptics_gain": 0.800000011920929,
+   "locked": false,
+   "mode": "ControllerAndMain",
+   "require_player_gate": true,
+   "speaker_gain": 0.15000000596046448
+  },
+  "damage_taken": {
+   "grip_bias": "both",
+   "haptics_gain": 0.8500000238418579,
+   "locked": false,
+   "mode": "ControllerAndMain",
+   "require_player_gate": true,
+   "speaker_gain": 0.0
+  },
+  "explosion": {
+   "grip_bias": "both",
+   "haptics_gain": 1.0499999523162842,
+   "locked": false,
+   "mode": "ControllerAndMain",
+   "require_player_gate": true,
+   "speaker_gain": 0.0
+  },
+  "footstep_sprint": {
+   "grip_bias": "alternating",
+   "haptics_gain": 0.7200000286102295,
+   "locked": false,
+   "mode": "ControllerAndMain",
+   "require_player_gate": true,
+   "speaker_gain": 0.0
+  },
+  "footstep_walk": {
+   "grip_bias": "alternating",
+   "haptics_gain": 0.550000011920929,
+   "locked": false,
+   "mode": "ControllerAndMain",
+   "require_player_gate": true,
+   "speaker_gain": 0.0
+  },
+  "gunfire": {
+   "grip_bias": "both",
+   "haptics_gain": 0.949999988079071,
+   "locked": false,
+   "mode": "ControllerAndMain",
+   "require_player_gate": true,
+   "speaker_gain": 1.25
+  },
+  "melee": {
+   "grip_bias": "both",
+   "haptics_gain": 1.0499999523162842,
+   "locked": false,
+   "mode": "ControllerAndMain",
+   "require_player_gate": true,
+   "speaker_gain": 0.550000011920929
+  },
+  "radio": {
+   "grip_bias": "both",
+   "haptics_gain": 0.0,
+   "locked": false,
+   "mode": "ControllerOnly",
+   "require_player_gate": false,
+   "speaker_gain": 1.5499999523162842
+  },
+  "reload": {
+   "grip_bias": "both",
+   "haptics_gain": 0.4000000059604645,
+   "locked": false,
+   "mode": "ControllerAndMain",
+   "require_player_gate": true,
+   "speaker_gain": 1.149999976158142
+  }
+ },
+ "quarantine": [
+  "0x0017f1f1bd8b7f09",
+  "0x00382f66a5fbb38f",
+  "0x0062ed5e60e07059",
+  "0x00a35fd19305e540",
+  "0x00c0cba2637a6af1",
+  "0x00c1b3f99fa15a4c",
+  "0x01c663936155a80c",
+  "0x01f36589197be1c7",
+  "0x020e66416a8e4004",
+  "0x021ab1e350264f76",
+  "0x02244eca3c98f1c1",
+  "0x024a2e02f72f6a5e",
+  "0x0277a3beea854580",
+  "0x028885b79e93df32",
+  "0x028d2771271005c2",
+  "0x0294dfca3c58ecfe",
+  "0x0299c067796f6108",
+  "0x02fb51940d1bbedf",
+  "0x0328f5a193916fe9",
+  "0x036c206f3cb842c1",
+  "0x03a3cbf6ae235286",
+  "0x03abccae4dc6c6c1",
+  "0x03b2745322bcdcc2",
+  "0x03caa7edb96ad508",
+  "0x03eb9b594a5d9724",
+  "0x03ef8707d6354a66",
+  "0x0405c9519f629c08",
+  "0x04284d42ae173353",
+  "0x042b12cbaaf4f6e4",
+  "0x0450cbfd044ba942",
+  "0x047a62cbff075755",
+  "0x04930f009d96ddad",
+  "0x04fc22b46cee9ec2",
+  "0x05151c267f20abda",
+  "0x05332e760226136e",
+  "0x056c16d1a2def7af",
+  "0x058e8431f5a85bf1",
+  "0x059dc4f82f2d6ab8",
+  "0x05d59828e563519a",
+  "0x05dd7613d4f5b409",
+  "0x060478cd5083d034",
+  "0x0631ff3ef3241f5a",
+  "0x06441e3a7a078cc8",
+  "0x068038f15ef2b4df",
+  "0x069f75c8de000797",
+  "0x06ec0f366ad8071a",
+  "0x0783f3b6bebeb69a",
+  "0x07a3752c7b35a973",
+  "0x08176c0344309a4a",
+  "0x0818397aa36d13d5",
+  "0x083ffc9a269945f8",
+  "0x08b26344d018ea4e",
+  "0x08c53cf3a0d38f1e",
+  "0x090138080aa734e9",
+  "0x091decdffbe591b0",
+  "0x0938310805c533a1",
+  "0x09577245a8bc0e64",
+  "0x09da918e23bce5d3",
+  "0x09e69dbc190f11ad",
+  "0x09f4a961bafb2d68",
+  "0x0a05c769a88d7d1b",
+  "0x0a143880589a99ab",
+  "0x0a2844bfa517e452",
+  "0x0a68782929d54cc9",
+  "0x0a6bef739306ac9c",
+  "0x0ab7ca39e97ec84f",
+  "0x0abbfb7c861d4f57",
+  "0x0ac82913599726a1",
+  "0x0ad07d890ab60428",
+  "0x0b015aa3c145807a",
+  "0x0b3199106858dc3c",
+  "0x0b732622a707435c",
+  "0x0bc7a6f4eb6936ea",
+  "0x0bf4d11df0a26d19",
+  "0x0c0318cdc7e1411b",
+  "0x0c72d9bf54dd2dbd",
+  "0x0c9bff3e8847555d",
+  "0x0ccf1c784125ccf7",
+  "0x0ce0d26798ad2d26",
+  "0x0ce20cadedc53324",
+  "0x0d0154b93d7b38b2",
+  "0x0d05144d9ef1619b",
+  "0x0d25ff5e3b3b8138",
+  "0x0d273034b94b06d2",
+  "0x0d515eac52d06506",
+  "0x0d5783cd5b2e6a9d",
+  "0x0d80253c19fcb3e3",
+  "0x0dd563b0c7b16658",
+  "0x0ecd71ca21ab0555",
+  "0x0f49f7243433d196",
+  "0x0f71fe449562185a",
+  "0x0fad209b4f1112fa",
+  "0x0fbc40bbba837c27",
+  "0x0fdcad0b529dd2c2",
+  "0x1032ab838cc46bad",
+  "0x103aa71a68318394",
+  "0x1086878d8b4844cb",
+  "0x10e52e4ac77ab67d",
+  "0x10f92ff780e3fec4",
+  "0x10faade911a5281f",
+  "0x10fc3283a4cdaef3",
+  "0x110f7bc462662b17",
+  "0x112640481e36c187",
+  "0x115afc7f7b7f46af",
+  "0x11784cbefc746111",
+  "0x124d208dd9fd1f7f",
+  "0x12623868955e4d0f",
+  "0x127800cd1fea3b94",
+  "0x12a6bace58944c67",
+  "0x12b0f5cd729da3c9",
+  "0x12daffe9b374ad9b",
+  "0x131b5cd3b70ece82",
+  "0x133fc45c68e7677b",
+  "0x134318e44878ee01",
+  "0x136261ae7c92bafe",
+  "0x1386b124c1ad7407",
+  "0x139082e26c69ecda",
+  "0x13bd3253fd05d51e",
+  "0x13c225da00d0b046",
+  "0x1438806529b2862b",
+  "0x143c203948ab6cdb",
+  "0x1495b2666c537a19",
+  "0x14d0b9a39d8a1f42",
+  "0x15336eb895dd2cbe",
+  "0x155c3487b428cc92",
+  "0x1566034d567909c2",
+  "0x15b7e9cd28eedc79",
+  "0x161d257be8742ad0",
+  "0x1641d21b9941d69d",
+  "0x16d734ef01897a5a",
+  "0x16e3ad62bfac94cc",
+  "0x1713420908067165",
+  "0x1720f910f87b6a55",
+  "0x173b939333e260dd",
+  "0x17563b360ecaba6d",
+  "0x179a40fb2f55bdbe",
+  "0x179c2e326ef19322",
+  "0x17a96da3a4c1ffe4",
+  "0x180f0e81ad5ed8ff",
+  "0x184b5ff7c8e7eeca",
+  "0x18afb24ea19515d5",
+  "0x18c81a45a42fbf01",
+  "0x18cf780759baccc5",
+  "0x190108b08724e6c6",
+  "0x1908d2f8d521eaae",
+  "0x192ca2ac5c4e1fff",
+  "0x198bdddc3daed986",
+  "0x19d62676b6a57729",
+  "0x1a0a1a09605a22d6",
+  "0x1a256eb4df630153",
+  "0x1a52aca416bd2df3",
+  "0x1a7978aa0e9353e3",
+  "0x1a81640f140c0899",
+  "0x1a975f7472b4c05d",
+  "0x1afb48933f7b90e1",
+  "0x1b25975fdf6f3b6e",
+  "0x1b473433ee02783c",
+  "0x1b6194d4490cdfbe",
+  "0x1b6c8086b6186806",
+  "0x1b8fa468be4eeda3",
+  "0x1b94ad5ec63fc729",
+  "0x1ba3eae14a97b728",
+  "0x1bac077ce3bd0351",
+  "0x1bb4019b11e7fd13",
+  "0x1bf6c9a86ff2e668",
+  "0x1c381dc3bc89a32c",
+  "0x1c5345dbc4624325",
+  "0x1c8ec283dc9b66b8",
+  "0x1c9a3308143bd29b",
+  "0x1ca6c6a5394e29d9",
+  "0x1cc0cce34d2b6b27",
+  "0x1cdbb45b868788be",
+  "0x1d199f7edf9c34a3",
+  "0x1d2959a36072b78f",
+  "0x1d2c383fe8698700",
+  "0x1d673399994e5c88",
+  "0x1d9c20ba4dc328d9",
+  "0x1e2c69b5147d7e57",
+  "0x1e619c2e189f43a8",
+  "0x1e6383470998fc6a",
+  "0x1e6724e84030afaf",
+  "0x1e8fd8b78282d1a5",
+  "0x1e98306a1e1d3d8d",
+  "0x1eb40327d67f572a",
+  "0x1ee87596e763587b",
+  "0x1f132c443e999f13",
+  "0x1f1c0c10da481cce",
+  "0x1f1cf922c148da30",
+  "0x1f252a11420ca6fa",
+  "0x1f5af997cdf7f712",
+  "0x1f7dde28de175298",
+  "0x1f9d86527b14fd17",
+  "0x1fc09b2c9541ec8b",
+  "0x20b5adb0eae5fe14",
+  "0x21161d0b31e682d7",
+  "0x212bc05ffc8c5aba",
+  "0x21404bdb346e6bcc",
+  "0x218a14f327e3c0de",
+  "0x218c9c8239e62268",
+  "0x21b6aea898f49add",
+  "0x21c6c737b2a80b69",
+  "0x21d1b800772f1a98",
+  "0x21d434c8dd8c6c96",
+  "0x21e6909ad94f76ca",
+  "0x221678ec7c36ea26",
+  "0x221abdc5e1ec575f",
+  "0x223f81d5d686c0cc",
+  "0x22413c1c85948725",
+  "0x23286b505b124379",
+  "0x23bfb3bd3f4cbe23",
+  "0x23f2f8faba5f3ecd",
+  "0x24077527f883d451",
+  "0x2409f4826b40b729",
+  "0x245611917f5eccda",
+  "0x246915a9fbd85729",
+  "0x24cdbf34a497c45f",
+  "0x24d97f06cd3051f7",
+  "0x24e4139ec0aa3db2",
+  "0x2539e1c7988d2b72",
+  "0x253f3d7ea59c9314",
+  "0x25438ded39c242af",
+  "0x2551be52d0389d5c",
+  "0x25c8a74ef1ce1c49",
+  "0x25f7076e0662d68c",
+  "0x265385971bc77e8b",
+  "0x268783eed9f3c4f0",
+  "0x2690df325d8f72e3",
+  "0x2692f48888e1a728",
+  "0x26ebcf7343820290",
+  "0x26faa7669ea56867",
+  "0x27433c8ab5c6207f",
+  "0x2767224e6b78e219",
+  "0x276c249d97ba7520",
+  "0x27a172bb7fe7c7bb",
+  "0x27b1127cc6bc4b55",
+  "0x2879c28796c1d901",
+  "0x2886741c702c2756",
+  "0x28abeb8344ec245e",
+  "0x28b48d54958f64d3",
+  "0x28e85babfc337412",
+  "0x28e9f61a3862d383",
+  "0x29143c53f1b34171",
+  "0x2948e561580efe3c",
+  "0x294a2a8b702b1d5f",
+  "0x296f2ff0895ed36f",
+  "0x29af447cd5da0c63",
+  "0x29c39cb98ad0bb8a",
+  "0x29d3a3813c94ff6d",
+  "0x2a07934f2e662e06",
+  "0x2a792bbe139a7a1d",
+  "0x2a86db59b6a3b911",
+  "0x2a8bc677a0f720d3",
+  "0x2b4d75fd8d63b8df",
+  "0x2b58ef48cb0206e9",
+  "0x2b8e0a1b545162ae",
+  "0x2be885ffa4c1a639",
+  "0x2bef6835970b8f56",
+  "0x2c253dc301fd1b82",
+  "0x2c2ef178642692a3",
+  "0x2ca9f7461f9ed72f",
+  "0x2cdbd5c976cc466e",
+  "0x2ce0a2f5d9797bfc",
+  "0x2cf9fca1e642f90c",
+  "0x2d3b4bd6ca8da856",
+  "0x2d47a12ba689d66c",
+  "0x2d759f36063ad8a9",
+  "0x2d820224fc45b0b2",
+  "0x2d944c7942b2096f",
+  "0x2de2f3f9bc65594c",
+  "0x2e233d1aeead2efe",
+  "0x2e3046e159f3f6a9",
+  "0x2e4a9299b0458550",
+  "0x2e877392c7d0486a",
+  "0x2effcc49c1850c8e",
+  "0x2f082cd26ece198a",
+  "0x2f128ef78d2fe91b",
+  "0x2f23c45608e13573",
+  "0x2f26053fdaa904a1",
+  "0x2f289ae6cef7761a",
+  "0x2f55eb3cd3199a9e",
+  "0x2f89db6d7a441abb",
+  "0x2fa7334b6c426ed6",
+  "0x2fe8fa2d5248d907",
+  "0x300cac3e84b9076c",
+  "0x301860a94b5d250d",
+  "0x3027751e399864ec",
+  "0x3053eca210c3dc5a",
+  "0x3063e8445b26b7f9",
+  "0x3075359dbee7b0a4",
+  "0x3077e3b018ae44a5",
+  "0x3078269c115591fc",
+  "0x309639d21bd80bcf",
+  "0x30a4b683b3e3cc20",
+  "0x30c799977ba5b58a",
+  "0x31383f863adc9532",
+  "0x3158a2474c0195f3",
+  "0x31626ae42fb2409a",
+  "0x318c4a2779169285",
+  "0x318fc290376f5ad7",
+  "0x31b5e77d94d71c4b",
+  "0x31b6a175fdf6a799",
+  "0x31e96c1c795538f8",
+  "0x31f8ce15daed60bb",
+  "0x323188ed497c3070",
+  "0x323c2cac7d1ad68d",
+  "0x3250e5f61e9a3c57",
+  "0x326e7ad088215b69",
+  "0x329b38c590a4f6de",
+  "0x330a559ca8fcb960",
+  "0x330f99ed93ee5b19",
+  "0x3333670dd618c9b1",
+  "0x33868386a9d9a351",
+  "0x33974aec68accfe7",
+  "0x33c097ccd35abbae",
+  "0x33d34f95692bd48e",
+  "0x33d5ad5d84868b7c",
+  "0x3457cdfa7a778384",
+  "0x346282d2b24096bf",
+  "0x34684865a80d5656",
+  "0x3479b1a464359d83",
+  "0x3479d5997057edad",
+  "0x348ff4b3b7e539c9",
+  "0x34eb5d6cccac4186",
+  "0x35066e2bc81ce551",
+  "0x36084cde8706e965",
+  "0x3608d1e2b8dc4b60",
+  "0x360a86285d5d0150",
+  "0x3610c8e8624fc336",
+  "0x3630e0e786300cb8",
+  "0x36473e8aaafeffd9",
+  "0x3687120ce4ede8ef",
+  "0x3692b5932af14e08",
+  "0x36e0002905753f79",
+  "0x36e5027f6dfc8b4a",
+  "0x370bd5ec03b85aa7",
+  "0x37344463d22cd9ab",
+  "0x37929e12ab1f4439",
+  "0x37d53cd53c0ce056",
+  "0x37ddd67c696438d1",
+  "0x37f3729fdd6e71ad",
+  "0x38089a445703744d",
+  "0x380dd6fd256857b6",
+  "0x382ce553a7bf3686",
+  "0x384fd25aceda6181",
+  "0x38596ada5d935235",
+  "0x387a02f98698df0b",
+  "0x387d18d8659a69af",
+  "0x38ca21bb72311e9e",
+  "0x38f05f1ad630ed2d",
+  "0x39247b4338e9eff1",
+  "0x3955addff5ec51a2",
+  "0x395e351a8ebf6d66",
+  "0x3970c4ce6b383aeb",
+  "0x397fa54c5432633a",
+  "0x39b1d2047313a663",
+  "0x39bd9f58300fae1b",
+  "0x39cf49acee55bb68",
+  "0x3a4214480a2c0672",
+  "0x3a709ee7ce199954",
+  "0x3ae31925cf7f8c8c",
+  "0x3b0cb59f62ac2c9c",
+  "0x3b6223be9a4ad4d7",
+  "0x3bda87526a373a16",
+  "0x3be8340b93be0256",
+  "0x3bf5d5dbce9ffe35",
+  "0x3c11da3f3a0eb35d",
+  "0x3c6ae1efd35b4d63",
+  "0x3c74e340a72dad9a",
+  "0x3c7e3ff9b2f5108f",
+  "0x3c9d6d94db40948b",
+  "0x3ca0bebba890fe40",
+  "0x3cb0e374f9fda3b9",
+  "0x3ce7632342e442cf",
+  "0x3d00521c503a2e3c",
+  "0x3d327b308550d61c",
+  "0x3d3b487caad8318d",
+  "0x3d6061511da5642d",
+  "0x3d6d7a33748550e3",
+  "0x3d81266f681d73f2",
+  "0x3def272fec5900af",
+  "0x3e66f91516eaf3e3",
+  "0x3ea3f3ea053b01da",
+  "0x3f019d6ae6c2fe5a",
+  "0x3f3981fc7dc24b79",
+  "0x3f66eff38894376a",
+  "0x4014b0718c37b106",
+  "0x403d8cb25176182f",
+  "0x4053e8eeaa1371b4",
+  "0x406e00d44f67d9e3",
+  "0x406f5154088f380a",
+  "0x407edeadef59c832",
+  "0x40842071d2222e35",
+  "0x409004aa7d1683c3",
+  "0x40ce4b25d428ccb3",
+  "0x40d50a76e55bd162",
+  "0x40fa14460cd6b817",
+  "0x410aee83d9449c4d",
+  "0x41333ee2f2a5f999",
+  "0x413362a4c14f5f24",
+  "0x413d5f9a09cdc7a9",
+  "0x413e90132ce98ccf",
+  "0x416fa52ed645f45a",
+  "0x41abf05fbda912f9",
+  "0x41d50c83f254f560",
+  "0x41ec96595d043a27",
+  "0x41f24412a54bf762",
+  "0x4222fb0847f0527a",
+  "0x42459e3ee0109207",
+  "0x424b0b485976ec5d",
+  "0x426c56e9c59647a2",
+  "0x42734e7cfa10195b",
+  "0x428d4e9f8dcb9ae5",
+  "0x4298aff82a6a879d",
+  "0x4299310aff0b0362",
+  "0x42b38cf4ab1d5632",
+  "0x42c31bddc42b459a",
+  "0x42dcb6a01b39e2f1",
+  "0x42ef5ce7e4ab1a7b",
+  "0x42f6c0c7d90d8ee7",
+  "0x42fc56831ac86862",
+  "0x431aed79d5d2e4de",
+  "0x437327107c335ede",
+  "0x4396e6ee69a25fec",
+  "0x439c609c7a6669cc",
+  "0x43c3861dc9da8a72",
+  "0x43de1b9706fa4fa6",
+  "0x4404a6fd328214da",
+  "0x4552538bbbfd319e",
+  "0x45572f4e64974427",
+  "0x457f8695d9b7e367",
+  "0x45a807f1630208ea",
+  "0x45bcf8202be61d62",
+  "0x45f6e4ddae19cc58",
+  "0x467811fec95bb0b1",
+  "0x4690749b15f8b4af",
+  "0x46d8f04b266fb430",
+  "0x46ef7f1ecdce1422",
+  "0x4705e1e4117096d5",
+  "0x4756cdeb2ca2e60d",
+  "0x477aab596f1da0bd",
+  "0x4784d898f9f9ef34",
+  "0x47b594d8ba7203a4",
+  "0x47b9b3305498eafa",
+  "0x4802f47a57c139b6",
+  "0x481d1cd47b5dbc3f",
+  "0x48357d6da1dcd42c",
+  "0x48686f3b2e031fc9",
+  "0x487632550452ed21",
+  "0x4878c546acccc208",
+  "0x488a77811ecbb975",
+  "0x4898b9cdc1187c4e",
+  "0x48a2e33c29eb6b52",
+  "0x48b02d58c26e1c50",
+  "0x48be71b1a2181476",
+  "0x48d7730f9afd1476",
+  "0x48efabf687ae3d33",
+  "0x48f9b3c75ad3f904",
+  "0x4902492202584aaf",
+  "0x49042b22e4b8fec3",
+  "0x4910a1c70a5e0c23",
+  "0x49310480d8d19c1a",
+  "0x49372db558ba25c0",
+  "0x4937c6f2f07bd9ab",
+  "0x4957219815547efc",
+  "0x4a091bf377689c18",
+  "0x4a361219b3eb0ac9",
+  "0x4a613a838bbd3c3d",
+  "0x4a66273484cfbe6d",
+  "0x4a6b348565078fbd",
+  "0x4a7804e7f4d881ba",
+  "0x4add9f5222657007",
+  "0x4ae5e5a6c4c144a9",
+  "0x4b516b2ade97db99",
+  "0x4b61d2c9be7d3c87",
+  "0x4bd02ea7edddf5ae",
+  "0x4ca40a3b68973669",
+  "0x4ca7378a843e867f",
+  "0x4d069fe1335fa93b",
+  "0x4d0854af6dc57c08",
+  "0x4d28db604242f2aa",
+  "0x4d40a6c74c95c0d1",
+  "0x4d41646d4a0144f3",
+  "0x4d625836d834b09a",
+  "0x4d68b09ae182646f",
+  "0x4d6cfe25462bb859",
+  "0x4d8a4f1aa4b420c5",
+  "0x4da58b1157501b6f",
+  "0x4dcb9157dbaac74a",
+  "0x4e21062731a6c838",
+  "0x4e3f64832d5ba6d1",
+  "0x4e41846ee65ed7fb",
+  "0x4e673b318d45f18e",
+  "0x4e87e9bd79633efe",
+  "0x4ee33212b59cbc29",
+  "0x4f6462e245708135",
+  "0x4f79f7bde5df354e",
+  "0x4f9926c9adcb4396",
+  "0x4fabe0e18d03c5f8",
+  "0x4fc57c07192793dd",
+  "0x4fde77d44dbe891b",
+  "0x5012c9784512567f",
+  "0x5048f9cb35773b83",
+  "0x504978860446a163",
+  "0x50b88b56488d48c3",
+  "0x5108789dfde8af4c",
+  "0x511497d47001fbf0",
+  "0x5132b426fed3c758",
+  "0x51514ab899d992fa",
+  "0x5161c5d321110a8a",
+  "0x51e3ad330e8323e5",
+  "0x5243505f9134c821",
+  "0x5293034d2a54d7e8",
+  "0x5366f173013133cd",
+  "0x536bd3356500b484",
+  "0x537b130965699fac",
+  "0x5398a55d0fad96b0",
+  "0x53cb805d482ec914",
+  "0x5409e8b8e6569fe6",
+  "0x54246ee29b504146",
+  "0x543e68840019cfce",
+  "0x547fb53312af3c95",
+  "0x5481f2db718c790b",
+  "0x54a6abad4ae0b91d",
+  "0x54acae158c9be1d5",
+  "0x54c4d67d1fd8a726",
+  "0x54d9b17be4d0445b",
+  "0x550d1ee79b995f41",
+  "0x55482bd21ad66997",
+  "0x555a6b7c962d828f",
+  "0x557aa4c447a13aca",
+  "0x558258faed962c3e",
+  "0x55a9c55e0ce6870f",
+  "0x55df156c4455fe6a",
+  "0x56127aeff87ba56a",
+  "0x5664513b316965b9",
+  "0x567c3b2395e6c6fc",
+  "0x56b50017038c6112",
+  "0x56bbab5f4a2ee01d",
+  "0x56de70adedd8d232",
+  "0x5701b41ed853a082",
+  "0x5766ea3a89073ea9",
+  "0x57905e5c533ba97e",
+  "0x57d092e7999581ad",
+  "0x57d9587ceebabc10",
+  "0x58206d95058b4b7d",
+  "0x5852aa1327fca96f",
+  "0x58d3d2f5a91d6eb8",
+  "0x58d56118110c1180",
+  "0x590e53f2c37c2c36",
+  "0x594309542ff3e441",
+  "0x5955e237b94e6c50",
+  "0x59b3233c20fcfec1",
+  "0x59eb8224e324ec3c",
+  "0x5a38029ac4b15050",
+  "0x5a436b75f45858b2",
+  "0x5a7ab528fe72ec11",
+  "0x5ae10a76cdf6e9e7",
+  "0x5b29703707366fa7",
+  "0x5b4efdc59c00e376",
+  "0x5b7fc0cb64c2b410",
+  "0x5b93f40d427aea84",
+  "0x5bb7231ba53acc98",
+  "0x5bbb0adf113bbd98",
+  "0x5bd1dbf1cd1243f3",
+  "0x5be6c52679a029f8",
+  "0x5c0b6318cff76bb4",
+  "0x5c0cf7fc49e19eb1",
+  "0x5c1d9715f2e72bc9",
+  "0x5c71277c6f0693c8",
+  "0x5cb4abc81c0ca33d",
+  "0x5ccf04bd4310bced",
+  "0x5cdbc8b898bbb587",
+  "0x5d3fe089b9a80295",
+  "0x5d88c061e6782ee2",
+  "0x5dc659eb01d0befe",
+  "0x5dd003f175d4b5b9",
+  "0x5dd7860dc5704cc5",
+  "0x5de235a188d7b560",
+  "0x5df3696ca30df4a8",
+  "0x5e3a4f431e0bb558",
+  "0x5e42a3fbe8ed5381",
+  "0x5efe671c797e1c10",
+  "0x5efe87c83e1baf3c",
+  "0x5f178e0ecb9ea7b1",
+  "0x5f44e67e22e9b1a6",
+  "0x5fb4cec6ee909a11",
+  "0x5fd35d7b5f8c6509",
+  "0x5feb6cd7352835e2",
+  "0x5ffc3484aa4e15bd",
+  "0x603849b8c326a1a5",
+  "0x605a11f9ec8ba937",
+  "0x607e4e260ea07f31",
+  "0x60876ff3dcbdbc88",
+  "0x609d739202222312",
+  "0x609f5b2ed496dc2b",
+  "0x60f9053c80f428da",
+  "0x6106872430d4a977",
+  "0x612ff0b1830344e0",
+  "0x6140421977e175f7",
+  "0x615053853046bef1",
+  "0x6171ee524c1bf20f",
+  "0x618c72ba6f76f491",
+  "0x61959350b740382f",
+  "0x61b00191c01284d5",
+  "0x61c2dfa6c71e4164",
+  "0x61d6904a1896d9d4",
+  "0x61f1d9f70994e77d",
+  "0x627e68871fe269eb",
+  "0x62b559448f79b8ef",
+  "0x62ba5a8804d31c18",
+  "0x62e240b474a5e4a7",
+  "0x62f38acbb190a206",
+  "0x6323d11d23823732",
+  "0x635ee30b0a4a56b0",
+  "0x639b64c0a808fc4d",
+  "0x639fb0f2cbe6a1da",
+  "0x63a1c0b197feaa28",
+  "0x63e56588e7518a6d",
+  "0x63ff06ea22f4cd35",
+  "0x644490b8b43cf250",
+  "0x647797181488990a",
+  "0x64ad8286ae3a70d8",
+  "0x64cbf2204ad03463",
+  "0x64d324512a3311f9",
+  "0x65240fcde8730417",
+  "0x653ba3d7056b5ba5",
+  "0x653f66a6b6441ec4",
+  "0x656681fca90bb440",
+  "0x65bf2b11c30d5b40",
+  "0x6636ba62bbfb15ea",
+  "0x6679206d5e0f653e",
+  "0x66b00a4524002eab",
+  "0x66bd640b62d3c11c",
+  "0x673f0b2ef0ca6024",
+  "0x674ffb815b4d908a",
+  "0x677d2e2013a5657c",
+  "0x68c1f89fe4f2adba",
+  "0x68ec6f9783aa2fd0",
+  "0x68f8df718dbd7e96",
+  "0x69422193b250a9d7",
+  "0x699e8493f81b491c",
+  "0x69c7f21693252565",
+  "0x69ce1af35eb89745",
+  "0x6a07d2fce047c5e3",
+  "0x6a30f05d157d4ab4",
+  "0x6aa4e20c1c811bda",
+  "0x6ad214d71ed6913c",
+  "0x6b2e682604747a5b",
+  "0x6b34177348491d7f",
+  "0x6b69745af3119efb",
+  "0x6b7639ed863fa966",
+  "0x6b783c88e6f516cd",
+  "0x6b7db3b26603c854",
+  "0x6b831c05e264db6e",
+  "0x6bf4fdd3e0c3787e",
+  "0x6c349d3034c60f0d",
+  "0x6c66be320e013026",
+  "0x6ce1c2ced7bc440b",
+  "0x6d63cb1ec50e424a",
+  "0x6d7102d97f0acdf9",
+  "0x6d85739dd3d92320",
+  "0x6e0c8ed7f4c1def8",
+  "0x6e18cab102dac259",
+  "0x6e3f1e1b8b0e0ee8",
+  "0x6e447fef638c1523",
+  "0x6e54c0dea14703b9",
+  "0x6e7af02e86f6663d",
+  "0x6eba54e49adcf602",
+  "0x6ec302c84ed0e887",
+  "0x6f512402358e5b21",
+  "0x6f61fdc4cd22bf4f",
+  "0x6f69ffa79276f73e",
+  "0x6f84829d9973c16e",
+  "0x6f8987a87093717d",
+  "0x6fba2fbd773ac6fc",
+  "0x6fd69ac6e7b9e16c",
+  "0x6ff630aebd188eef",
+  "0x700fca624860858b",
+  "0x702d934903551a59",
+  "0x7042a38b82c8f944",
+  "0x708a1093a0011a89",
+  "0x70a21393fa609536",
+  "0x70cf798ea6e0dab1",
+  "0x7128234e6c7398b3",
+  "0x713e29a001769efa",
+  "0x7152e5ebfbc8d2c9",
+  "0x71657904279fd948",
+  "0x716f42e5c92eca85",
+  "0x7186f817e781c5f1",
+  "0x719c7308dcfd57cb",
+  "0x71b0463fb68ad0b4",
+  "0x71bed670566cf5d4",
+  "0x71d49fa3840e23e4",
+  "0x71ecf2b4c90ae053",
+  "0x721a54b40c7645dc",
+  "0x723f9a3877f4c8fd",
+  "0x7242e380a5649e10",
+  "0x72490ee3da3a9a53",
+  "0x72f4cb4bbe85482d",
+  "0x736a85d76e2058af",
+  "0x736ea417d32e0323",
+  "0x73903bf2a18c6139",
+  "0x73949bbff174bd7b",
+  "0x73eee5b9b932cef5",
+  "0x7424723a9bf2e729",
+  "0x7428c0ee6ad46356",
+  "0x74299eadc486e152",
+  "0x7439d10f52996d40",
+  "0x745d126882602a48",
+  "0x7487c09d23710805",
+  "0x74958ec2fc4c6b5b",
+  "0x74a72f05ef6a05ef",
+  "0x74d80c0c0f4ca495",
+  "0x74e6121223ffa9eb",
+  "0x74f7775385d6db62",
+  "0x74fbdb41a7eeb77c",
+  "0x760ed9642de76f89",
+  "0x763bc725e9c26cfd",
+  "0x764538c4d5402b8b",
+  "0x76939c00969b556a",
+  "0x76a098da50d33e95",
+  "0x76cd095aea3ee2d4",
+  "0x770a9e63e5c2d146",
+  "0x773a3605c9996704",
+  "0x777435c085489668",
+  "0x77be5167850ce240",
+  "0x77c421c3c22b378a",
+  "0x77ca6539f0b5484a",
+  "0x77d5001d1f5b9fa7",
+  "0x7830b1cddd480574",
+  "0x7842d89e8c01cf5d",
+  "0x784c1ef1e501a1a1",
+  "0x785e654e3b6014e7",
+  "0x786342a9923f3076",
+  "0x786864ceb4ffc752",
+  "0x78ac99549b0698bd",
+  "0x79017c5961271ac6",
+  "0x790fbb2e7eb4a579",
+  "0x792c655f4d9a003c",
+  "0x793ff1497b60953f",
+  "0x795c0de7d6a94f98",
+  "0x79678e40c51985ea",
+  "0x79e9c17c161763bd",
+  "0x7a28da70ea217c70",
+  "0x7a3aa3b7066c98a0",
+  "0x7a4f232fa272eb72",
+  "0x7ab00bc41a29b2b4",
+  "0x7ab15cd51f24b4aa",
+  "0x7acf2a200bd46f7b",
+  "0x7afb8763edcb47a1",
+  "0x7b073f16130e7fa4",
+  "0x7b1c0c60f7cfab26",
+  "0x7b488a4e233fdc15",
+  "0x7b9df1a7e9f7eb4b",
+  "0x7bb86d9f12d11ee5",
+  "0x7c048d6af86c2ca8",
+  "0x7c0e4ee5dc95a48a",
+  "0x7c34315283956d95",
+  "0x7c699a8d89b4f219",
+  "0x7c772573d2dda193",
+  "0x7c7bda987038267b",
+  "0x7caeb8dee86d4ac7",
+  "0x7cd91500977d1423",
+  "0x7d919b4fd1af94f9",
+  "0x7db444438414b345",
+  "0x7e29c2e2bb6c5c3f",
+  "0x7e4f09f9290ee24f",
+  "0x7e4f64f068a29e36",
+  "0x7ea1190a8d4b3fcb",
+  "0x7efb4e57522f1af2",
+  "0x7efd0a3cb149ba22",
+  "0x7f103358c93e2b23",
+  "0x7f2ddd8bf43eb298",
+  "0x7f55a3badbac8097",
+  "0x7f61dfe9cb58bff3",
+  "0x7f65703303bc44b0",
+  "0x7f92f1cf14936b3d",
+  "0x7fc0a55b30ebeb7b",
+  "0x7fe949d3b4116f9d",
+  "0x7ff0466c04333b3e",
+  "0x80258cec30c6e14c",
+  "0x8045bbaf81495d98",
+  "0x80b8fc250e253bd5",
+  "0x80ccde919b792b70",
+  "0x80e3d385e871ee4f",
+  "0x80f55a6360108c5b",
+  "0x80fb0721385d6630",
+  "0x81605942cd33cdca",
+  "0x816df3ec19d4ee19",
+  "0x8171efcff63ec48a",
+  "0x8182244c09d4e1d1",
+  "0x81b5eec636654ee9",
+  "0x81d93eb80281c768",
+  "0x822e2af2cc32e750",
+  "0x8241c77d24f4a416",
+  "0x8259c5f1c250489b",
+  "0x82b3fcdeda8b51cf",
+  "0x82db11f9cd05af30",
+  "0x830ec4185b2553cf",
+  "0x831b0da250a89e0b",
+  "0x83250959fbca7b0e",
+  "0x8368f5ddc70c355e",
+  "0x83d0ab6cdbfba3c3",
+  "0x843a80b570241995",
+  "0x843ba021ac84cd54",
+  "0x84d866382d0fa09e",
+  "0x84dfd716d0c550ad",
+  "0x85284159a81a4dac",
+  "0x857237784c9031c4",
+  "0x85d6fbf89f0a6a96",
+  "0x85d81c5e2e09ff38",
+  "0x85efe744ba6ea894",
+  "0x85fbe04bc093de48",
+  "0x8612c84b7e7b4823",
+  "0x86320a5517ba35a5",
+  "0x864811c0bc326902",
+  "0x86528a26e04cf56f",
+  "0x867cd98917a552fb",
+  "0x8683a8c32c11048c",
+  "0x86a03d4d062dc86a",
+  "0x87cff2e09624df6b",
+  "0x880990c464f50eaa",
+  "0x881267c398567768",
+  "0x885426176cf8e6fc",
+  "0x88593d84e1932c52",
+  "0x886a9a56aad18082",
+  "0x886d6491af08e8a2",
+  "0x88b21f7c168b25a4",
+  "0x88c52b17f38f2a14",
+  "0x8910b0d442f60272",
+  "0x892f98007f8af4fd",
+  "0x8982fbe60d3ad218",
+  "0x89d0dd752a810b1e",
+  "0x89e755978e339dc5",
+  "0x89ed02f5275d7b89",
+  "0x8a429c7049e28671",
+  "0x8a46c9d14615a6c1",
+  "0x8a553a7553ad71d9",
+  "0x8a8b6641992adaba",
+  "0x8a8f78b3802a5014",
+  "0x8a9cd5736bda9524",
+  "0x8adc582c149f5000",
+  "0x8aed2d87cdc3da9f",
+  "0x8af04573d5cb9620",
+  "0x8afc6fb13a05340a",
+  "0x8afc7b4b44648d8f",
+  "0x8b1059b7f74ea52b",
+  "0x8b198ba3145f637c",
+  "0x8b20650a42175d3a",
+  "0x8b3fdba8ab4840db",
+  "0x8b428319ef5a4d3c",
+  "0x8b43ff43619e18d9",
+  "0x8b7d4473d7c43cff",
+  "0x8b8e103147ae363f",
+  "0x8baf025a65d47513",
+  "0x8c0cfe458963b55b",
+  "0x8c34f181a42d76f9",
+  "0x8c4b9e7634070bcd",
+  "0x8c55ca41bcbb5a44",
+  "0x8c66431c81dc658d",
+  "0x8c83ea26c6ce85df",
+  "0x8c8bccdb68513a54",
+  "0x8cf8bbda778577d1",
+  "0x8cf8ec80c77a52e4",
+  "0x8cfd03400f11e7e3",
+  "0x8cff39e2d4cfe68a",
+  "0x8d0922a3d610bb09",
+  "0x8d481c9b42fefffe",
+  "0x8d483e9f2d075521",
+  "0x8d570881bffb870f",
+  "0x8d68d45cd849fed6",
+  "0x8d7f6358923ca435",
+  "0x8dbb6fe719b32c49",
+  "0x8dc2ad04e1bd555e",
+  "0x8e2ed3505621a19d",
+  "0x8e5441fa09aa5e77",
+  "0x8e6ef52ff5e1c113",
+  "0x8e83f996c58b7fe6",
+  "0x8e8aca5b5bf0e27f",
+  "0x8e97053024399579",
+  "0x8e97ea3492ac37e0",
+  "0x8ebdd25ae6769abb",
+  "0x8ec0405d05a2c1cd",
+  "0x8eda3537cfe9bed3",
+  "0x8efbf0e4452609ef",
+  "0x8fe71c1f519fd203",
+  "0x8fe9d2f3725caea3",
+  "0x90404017232ef26e",
+  "0x90839cf5fcfe5e72",
+  "0x90948e7e85d68db7",
+  "0x90b3f6682fa31f66",
+  "0x90d242b008042e1a",
+  "0x90d929e9ffea481c",
+  "0x90eb81f525f5e8ef",
+  "0x90ee949822ea3524",
+  "0x91015eaeedccf4e3",
+  "0x914e7cfec3e860f4",
+  "0x915b6c04dc1cf7db",
+  "0x918060d6afd00036",
+  "0x91dff7cb423d0007",
+  "0x9201d54ece5f07cc",
+  "0x920ed7c03e0a7d90",
+  "0x9284e9072f9d9545",
+  "0x92914ba9d98a2b51",
+  "0x9294382249b1057a",
+  "0x92b288e4c8dc1a73",
+  "0x92c3b51d058d5197",
+  "0x92d182e298748507",
+  "0x933eb45bc65ac494",
+  "0x934afc82fdbc4ad0",
+  "0x9373c7c504f65cc4",
+  "0x939c9137b144ce3c",
+  "0x93b9a668900dc502",
+  "0x93cca088df7dab6a",
+  "0x942580d66efd6e66",
+  "0x9474db3b16a9bf6f",
+  "0x947b5f379797e6d3",
+  "0x9491f23a57e193d4",
+  "0x94fd1823e7700bfe",
+  "0x9518bc77482ba6d7",
+  "0x9584a672721d968f",
+  "0x959f5f0381185400",
+  "0x95b27f91ad3d0e60",
+  "0x95f138b41319cde1",
+  "0x967bfa37c201283a",
+  "0x96817fe7998e86e6",
+  "0x9697c47455f44950",
+  "0x970152e4da734c12",
+  "0x9774968247e58979",
+  "0x97c32733402e4104",
+  "0x97f42ee9ec796bda",
+  "0x981c691f5a24308b",
+  "0x983d685ce7799c7c",
+  "0x984bbf7d5d2beac3",
+  "0x98b924f199e70a46",
+  "0x98ba8cf38a433548",
+  "0x98bb4a3dcaf7d30c",
+  "0x98bce73573b5555d",
+  "0x990d7ccd0ca3e7ba",
+  "0x9922cc6e9073e46d",
+  "0x993baae87e82785a",
+  "0x9985ffdc692c306e",
+  "0x998ee5e7b4004af3",
+  "0x99a37dec2a1e7515",
+  "0x99bc02df9181c9e0",
+  "0x9a12c92bf5b5969d",
+  "0x9a2667d4800d85d6",
+  "0x9a690d197f48e2a5",
+  "0x9a7585acd35531d0",
+  "0x9adec96d8c32164a",
+  "0x9afa76b5e0d1632e",
+  "0x9b63c1c24179010e",
+  "0x9b6a53f0123be546",
+  "0x9baf75e3ff1ec3b1",
+  "0x9c9b00fb7d501b52",
+  "0x9caa1f2b1a02be09",
+  "0x9cb8a514d8129f44",
+  "0x9cce7dcda922fae0",
+  "0x9ce0414cc9e15c25",
+  "0x9cfa27f23b9fc933",
+  "0x9d199465fceee1f8",
+  "0x9d4e27b52173d8be",
+  "0x9d5c269e455bf42f",
+  "0x9d62ea3e9542ac10",
+  "0x9d755e1771327598",
+  "0x9da24fabc9634fe2",
+  "0x9da56ed538e9c7a5",
+  "0x9dd41cbca8a2d646",
+  "0x9ddb77925800fc05",
+  "0x9e2a9dc447af05a4",
+  "0x9e3246e79e08e436",
+  "0x9e508135ada8a3ae",
+  "0x9e66be728e2ec7f3",
+  "0x9ea6bb401ec3cfaf",
+  "0x9eb689d510a166c3",
+  "0x9f21be95b6851854",
+  "0x9f40c6640b467b9e",
+  "0x9f5a5c785c46140f",
+  "0x9f5f42fd392aa5f8",
+  "0x9f6ac908ddc2f49e",
+  "0x9f8249b1cfe12750",
+  "0x9f87ae4022c079b0",
+  "0x9f947ca057dafe58",
+  "0x9f9e6f79c12686f7",
+  "0x9fbfe8f233b75c9a",
+  "0xa010d561b4eb0430",
+  "0xa059fad425aa4290",
+  "0xa08c1a9f3c623b9b",
+  "0xa09bf13d721e86cf",
+  "0xa0a6f46d7e8c5f53",
+  "0xa0eb7f526b8953af",
+  "0xa0ec6abf5cb2c98b",
+  "0xa11fb0d1a40f901f",
+  "0xa1417b00c234f11a",
+  "0xa16551a3ffdd8a5a",
+  "0xa17ffe6b853095aa",
+  "0xa1b2d0705877f1f2",
+  "0xa1f87c4c28bab431",
+  "0xa2004cf3a988a752",
+  "0xa225b500ac503d16",
+  "0xa28295fcd4cdc283",
+  "0xa29768110972a5f7",
+  "0xa2a3b7e466ff7d1b",
+  "0xa2e1fadfb30ab975",
+  "0xa3120a820add1639",
+  "0xa31c707ef3a10599",
+  "0xa3420fc0b95ae66f",
+  "0xa364abd9c6e43f19",
+  "0xa3814c5049b7bb7a",
+  "0xa3862450b9640d66",
+  "0xa399548568422b91",
+  "0xa3e67dd0ed754911",
+  "0xa416713694ba2226",
+  "0xa41b56fcd02a0d27",
+  "0xa41e3c8bb06d2074",
+  "0xa42dbe0bdd26ae39",
+  "0xa43ea100d691ca07",
+  "0xa461c653bfdb31fb",
+  "0xa47a59dc7ba47dbf",
+  "0xa4c27be6f2630ded",
+  "0xa4e04fb7552ad349",
+  "0xa4f1a0b8704ff651",
+  "0xa53838cb30eb423f",
+  "0xa5459166e3bb56aa",
+  "0xa59ca3be3c054f8e",
+  "0xa5a9661d0db34b6e",
+  "0xa5bce00d92e36f6c",
+  "0xa5d04c2bcab7ce1a",
+  "0xa60b25a0422f02ab",
+  "0xa61c2467714f5a63",
+  "0xa6388a5e4bba6f37",
+  "0xa66ddd1f61125f96",
+  "0xa688f82d55467784",
+  "0xa68c598c28410004",
+  "0xa6aed258d32f074f",
+  "0xa6b49de6cc582408",
+  "0xa740197f73df901e",
+  "0xa79a351e8b28bfef",
+  "0xa79c04a2d592a847",
+  "0xa7ae6b7ef1843628",
+  "0xa7bc1ac505431faa",
+  "0xa7e521b77518973c",
+  "0xa7f52e71fe086e5b",
+  "0xa7f62b0037992d38",
+  "0xa885134f50355574",
+  "0xa8aff9e1f0cb3091",
+  "0xa8becac656337888",
+  "0xa8cba039198ef531",
+  "0xa9110885810f7062",
+  "0xa92b9e49e3b6f2b1",
+  "0xa968b810c867f496",
+  "0xa9ae2d7750835c22",
+  "0xa9b55c76560c0357",
+  "0xa9b66e0044fa4ec1",
+  "0xa9e64dcf18a6510d",
+  "0xaa3f5ac688b39f05",
+  "0xaa83a3f43a3040af",
+  "0xaadab9c5a8a25981",
+  "0xaade6c3b3ed8f441",
+  "0xab04fec6971ac0a1",
+  "0xab11b7fdc523980a",
+  "0xab14d2bc9ad485ef",
+  "0xab15bf30f7d57f24",
+  "0xab1c209a09b7e5c6",
+  "0xab72973b3bd47d7f",
+  "0xab78e2d1f505f522",
+  "0xab8f0f78f74a9ff1",
+  "0xaba5058536167dae",
+  "0xabbcd1d72f809958",
+  "0xabbf967854c39497",
+  "0xac0d9a8c0d30b97f",
+  "0xac2eac939bcd6eed",
+  "0xac314bb3b48e8666",
+  "0xac49af4ac4181981",
+  "0xac531451b39ec41a",
+  "0xacaa26d8f427d21d",
+  "0xacde8ed596acd140",
+  "0xadffdf5e393fc607",
+  "0xae19c799c36420ee",
+  "0xae27b6454a104273",
+  "0xae33eb1b0f4a868b",
+  "0xae41e1d9bad6edcd",
+  "0xae79ba2e5d5b1525",
+  "0xae954c65b213791a",
+  "0xaeaab22611bf434f",
+  "0xaedd7f82a2a7a1d3",
+  "0xaf00a62b76b91867",
+  "0xaf385d71db317f03",
+  "0xaf5075781bc73661",
+  "0xafa6a4cffab85f63",
+  "0xaff19928d5c4fd3c",
+  "0xaff295ad56989c02",
+  "0xb0175a34de2afbf1",
+  "0xb02332c7742f130c",
+  "0xb02435cf83cfdbd0",
+  "0xb051ace095b0103e",
+  "0xb078fd9fd21e2c42",
+  "0xb09be342209730d2",
+  "0xb0a62a4e0ea26480",
+  "0xb0f1908a00a52c4e",
+  "0xb1077b22d62d5fd2",
+  "0xb142e2e8d7d6b7ba",
+  "0xb14d3cfd2a6076e7",
+  "0xb16258aaf1f573f0",
+  "0xb17cdd58ce5e1b11",
+  "0xb25c6331b2d537f4",
+  "0xb2c2e6ddbaf886f9",
+  "0xb329a8b351dafbe7",
+  "0xb3432eb7a7c614d1",
+  "0xb3c36d7541c7dbbd",
+  "0xb3d53e3ba931006e",
+  "0xb40ba716fc5a2a64",
+  "0xb4768ef650330ef1",
+  "0xb4a5b4704da1cd31",
+  "0xb4ca29e453b30387",
+  "0xb51d3795876aa2fe",
+  "0xb523ec441ef708db",
+  "0xb54aa8bed197db57",
+  "0xb552cfc001611948",
+  "0xb577f7416ba1cf9d",
+  "0xb5a00dc87afbcfdf",
+  "0xb5a71e5c35783cdd",
+  "0xb5be216e4d5e16ac",
+  "0xb5e98e98a85e93df",
+  "0xb62bac38578bc796",
+  "0xb66d6f21c3598f3a",
+  "0xb67a042a0aa2d080",
+  "0xb68e544ba154fdaa",
+  "0xb6a971b01e8aac1c",
+  "0xb6beae8890fca664",
+  "0xb6ccd1a6047397c4",
+  "0xb6e1687d3cc66eed",
+  "0xb70191e73948f3b7",
+  "0xb709204d5e0eb250",
+  "0xb70e0a0e45aeac3c",
+  "0xb74ad54b2560de5f",
+  "0xb7552bae74920f17",
+  "0xb79a6a72db248388",
+  "0xb7aa3053658ba73c",
+  "0xb8640a45a4a3ff96",
+  "0xb895d28758140641",
+  "0xb8ef31e11f6947a7",
+  "0xb9239436d843971c",
+  "0xb92ba68ea51cc402",
+  "0xb9443df931a3212c",
+  "0xb959a2715f95f2bf",
+  "0xb971b51fea1ac42e",
+  "0xb9b4fe77b1bc5702",
+  "0xb9e368c6206caacb",
+  "0xba0858eea92353f3",
+  "0xba8650e6da357383",
+  "0xba9c6a1e88e29d69",
+  "0xbac100899ade06d0",
+  "0xbadbf108192f8cff",
+  "0xbb0a23ecb4a02899",
+  "0xbb0c78ac05db7977",
+  "0xbb232463ac4fa4f6",
+  "0xbb8eb555e6ec5304",
+  "0xbbc1dfc64bed9d38",
+  "0xbc25488dcb075a9f",
+  "0xbc5435e8bfc07e6c",
+  "0xbc6442dbcae02bfc",
+  "0xbd2617241dd252d7",
+  "0xbd2c68258e6a5a0a",
+  "0xbd7db3bfeb02b8c2",
+  "0xbd877c03be7582db",
+  "0xbd87c595efb24c53",
+  "0xbdcebdbc6f18a26a",
+  "0xbde81e66eec3b6e8",
+  "0xbdeaf0c063bc5fbe",
+  "0xbe07e4e735eeb7e5",
+  "0xbe18b6b4ddefeb60",
+  "0xbe2f3de815df03f6",
+  "0xbe4e557a50286286",
+  "0xbe5f8a2912c50bb4",
+  "0xbe926c282fc97bd6",
+  "0xbeba2f030fb55444",
+  "0xbed9c908bc6c3004",
+  "0xbf20cbc9a8571778",
+  "0xbf2f89fe4e65bc0d",
+  "0xbf360b5a469a2c94",
+  "0xbf552cedaf9698b2",
+  "0xbf852d96f4440493",
+  "0xbfa03e64f22a4a23",
+  "0xbfa17b564eb29860",
+  "0xbfa61f1f5d9a01a2",
+  "0xbfbc3fd4959657b2",
+  "0xbfcdd9b6f84c1e0c",
+  "0xc01d0b1e1a39b174",
+  "0xc0375ea5e2c6a0c4",
+  "0xc09bd8fdd3a3054a",
+  "0xc0cb5005f72cfbfa",
+  "0xc1345aaeb458f456",
+  "0xc1489b7c210e4003",
+  "0xc149a2feb11123f5",
+  "0xc158e1c9e2981727",
+  "0xc1a43024bc46858a",
+  "0xc1b1a1c294ca1b94",
+  "0xc1d05e5c03d36579",
+  "0xc1db245a2e55b957",
+  "0xc2070de319063235",
+  "0xc21fb3a61f8fa23c",
+  "0xc221f125d084fc8c",
+  "0xc2276ebe0628632d",
+  "0xc231e5f0d303ed59",
+  "0xc29ac15acfefbb27",
+  "0xc2b751c653e2b8c8",
+  "0xc2bb54d206b445ef",
+  "0xc2e7bd4ae0ba41df",
+  "0xc2ead338059219c4",
+  "0xc2fc08c0340cc021",
+  "0xc307f0fd68f87795",
+  "0xc35524e314e10679",
+  "0xc364618e822a8505",
+  "0xc36721a94af6e0df",
+  "0xc3c221122fe9eed4",
+  "0xc3cfd3788b2dbe3a",
+  "0xc3d9c317e880dae0",
+  "0xc412dbc3fc1df9f7",
+  "0xc4404d59e185bdf3",
+  "0xc44d05ab9f93ce43",
+  "0xc4541d5c0d0e30a9",
+  "0xc477ec158bc0ca66",
+  "0xc4853fdc70a33181",
+  "0xc48f67d165ea021b",
+  "0xc4a9bb5e67d698ef",
+  "0xc4b8cfb1be57f220",
+  "0xc4deb47ae4ebe6d0",
+  "0xc4f5d74750ce93d7",
+  "0xc50340d08c850d8e",
+  "0xc552d0549f33c397",
+  "0xc58161ff389c704d",
+  "0xc5903453cfffc2fe",
+  "0xc5cae6f357c8357a",
+  "0xc61dfc30f38e3e89",
+  "0xc62892df0ad98a38",
+  "0xc6516de1cb859861",
+  "0xc6a0b91f14cbdd3b",
+  "0xc6a8b5220e2d088c",
+  "0xc6b2dbccad26493e",
+  "0xc6dd75db8fc67fea",
+  "0xc73451b9d1610eab",
+  "0xc7367d0176b5286b",
+  "0xc7802f875526da2b",
+  "0xc7a80bab4d54b781",
+  "0xc889b9d40ecf6a1b",
+  "0xc88a924b2daaf76d",
+  "0xc94b133cafd2cb15",
+  "0xc96256c2a4f82c88",
+  "0xc970f1df0f83b775",
+  "0xc99a8110e4b88a07",
+  "0xc9c2f22acbc54742",
+  "0xc9c8016eaf577e02",
+  "0xc9f32974e8454fe4",
+  "0xca7c90b854a7d101",
+  "0xcaba81bce2af2860",
+  "0xcae77bbecfc39bd7",
+  "0xcb1a1f8438c185b9",
+  "0xcb1e0fb6244675f9",
+  "0xcb718ec293199ba0",
+  "0xcb788dbd5fe072c2",
+  "0xcb8b42d641799ad7",
+  "0xcbbd533670550522",
+  "0xcbf012fbb0ec5701",
+  "0xcc1ca481f425d8e0",
+  "0xcc20411e44f5666f",
+  "0xcc303d9fe450f1f6",
+  "0xcc35b04f3251d2d4",
+  "0xcc993d0452b24122",
+  "0xccac60057a3c2824",
+  "0xccd9a5b5412217cf",
+  "0xcce20e95c7c906b0",
+  "0xcced81c471419ba8",
+  "0xcd157aa534b0feb2",
+  "0xcd3fad339797a984",
+  "0xcdb705c1759e939e",
+  "0xcdc3858b284cbe4a",
+  "0xcdcd3b6cf68050f0",
+  "0xcded219ba04fed60",
+  "0xce015cd8137b89ea",
+  "0xce0831a6a82c86a3",
+  "0xce139815eb2d2810",
+  "0xce5932b17f1bfc8d",
+  "0xce5d4a0fa9804e81",
+  "0xce975354bf062553",
+  "0xcea6f54cca537b1f",
+  "0xceb8dd93fe998bf3",
+  "0xcebd18454b1358e5",
+  "0xcee4d2759f11e68c",
+  "0xcf233e7defe78083",
+  "0xcf49abce6fdeec28",
+  "0xcf4eac9cbe9ca229",
+  "0xcf7d4714f474435b",
+  "0xcf7e36916ef665c5",
+  "0xcf804670540610ef",
+  "0xcf8a78c6b496ed38",
+  "0xcfbf36ecf8e3914e",
+  "0xcfda5cd20f6ec220",
+  "0xcfdad2dd87ba22bc",
+  "0xcff22d210ce15119",
+  "0xd0018a992417381a",
+  "0xd04299b32cf41232",
+  "0xd04684c6ac41284e",
+  "0xd04bf45e52253a82",
+  "0xd0ae02b707287ddd",
+  "0xd0ba97f4ff8e20c1",
+  "0xd0db3bb9b84c02aa",
+  "0xd0dd62772821ad47",
+  "0xd1075795489a3255",
+  "0xd1239a4ed8c84277",
+  "0xd1719c62e6a08fe3",
+  "0xd1773c66345e4119",
+  "0xd1c0f07e7eba82c0",
+  "0xd1e10b8887b225c0",
+  "0xd1f375e5e8a40d3f",
+  "0xd20d2ebb9090f232",
+  "0xd236bd82b0371cf5",
+  "0xd241ab0183571db6",
+  "0xd247c9556b0b8872",
+  "0xd268f5d171c24d06",
+  "0xd2858c2858046e07",
+  "0xd2d55ea44d490373",
+  "0xd2ea61e3acd814b9",
+  "0xd2f86c192ba7f79b",
+  "0xd2fabfa2a989f6a7",
+  "0xd30b2497403cf61b",
+  "0xd331e923a870b952",
+  "0xd33aa2fa4a90c43f",
+  "0xd33cfaf3eb36802e",
+  "0xd3579da5e1ef3f6b",
+  "0xd36d41f6162fa2a6",
+  "0xd3883a566bd41a6f",
+  "0xd393a85e56f126fa",
+  "0xd39ac9eec9658f97",
+  "0xd3aeb53c80ec11a9",
+  "0xd431f6b392395cb8",
+  "0xd458c9d6312e4276",
+  "0xd592d4309d7db76c",
+  "0xd593defe745833ea",
+  "0xd5bd74c522f7eb09",
+  "0xd5da4ac723506669",
+  "0xd5df74854d95e62b",
+  "0xd61432905bd66c4f",
+  "0xd6cc3fdaba1efe91",
+  "0xd6e7f706e05ba39a",
+  "0xd6eeed1e530cbdd0",
+  "0xd7384621868fc363",
+  "0xd7425293fd038996",
+  "0xd786a94c7f29add9",
+  "0xd8141bf190dcceaa",
+  "0xd81d58767d4576ed",
+  "0xd82c4d7703a711cf",
+  "0xd859ffe4b23ba9b2",
+  "0xd88876ae0eee05e8",
+  "0xd8b2e2314fca93b4",
+  "0xd8e920f2bac54e6b",
+  "0xd9203d75f64257d3",
+  "0xd92a866c7d7c4e6b",
+  "0xd959572a26e2de6f",
+  "0xd976d5e1f9c20480",
+  "0xd9a0315de76afee1",
+  "0xd9bb767aa94cb7d1",
+  "0xd9f4e725870d19d8",
+  "0xda1158bb08f01443",
+  "0xda2545b123e056a5",
+  "0xda41dc9fb894517c",
+  "0xda66a4a7a8bc96be",
+  "0xdab5da48fe362c70",
+  "0xdaba63bc985acb55",
+  "0xdae183ec9b1b8cc0",
+  "0xdb0130d36cd79697",
+  "0xdb028c3b02e773bd",
+  "0xdb4312ae6a1a04fb",
+  "0xdb4a7492a4e1298d",
+  "0xdb5652bab829f1f6",
+  "0xdb9fb48459084bfb",
+  "0xdba358e98b98cdda",
+  "0xdbb37c532cfe96b4",
+  "0xdc2876271e823009",
+  "0xdc423412b166109f",
+  "0xdc5cec0078be50af",
+  "0xdc789e009121150b",
+  "0xdc86bd7e3a1158c5",
+  "0xdc92db1dbf2d2904",
+  "0xdd3049a3785fc379",
+  "0xdd3247d466a67127",
+  "0xdd52f8b8c8fb4b0d",
+  "0xdd607b945a5db854",
+  "0xdd866f06b8424f65",
+  "0xdd9fa80c704d6d6f",
+  "0xdda988cce8d42e8a",
+  "0xddb1ce470c75bf82",
+  "0xddbe110bf4b513af",
+  "0xdddc607d722de7c9",
+  "0xddfaef3729eed45a",
+  "0xddfb344c01c8425a",
+  "0xde078bb110580f66",
+  "0xde29d62d4982270c",
+  "0xde3db25dc56a1edd",
+  "0xde5858abcfe7d9ef",
+  "0xde72d68db6714fa6",
+  "0xde7caf0bd5c0062c",
+  "0xde7d2a5d02c43337",
+  "0xde7f8fc8bb53f90d",
+  "0xde94a88fc985c1b8",
+  "0xdeb2806d01845583",
+  "0xdf17edce14d48226",
+  "0xdf27a3f8d65f7df1",
+  "0xdf8c68dec43ec042",
+  "0xdf90c0c4c6c1c00e",
+  "0xdfa1ba3e5ed10a10",
+  "0xe006618ff27cdb0c",
+  "0xe0136a0d465f502d",
+  "0xe072c1b37ed578de",
+  "0xe082c77dd244dc0c",
+  "0xe0842e1d56395771",
+  "0xe0b2c657fd2bdfd4",
+  "0xe0c992bfe9a11edc",
+  "0xe0dd133af4b00e0c",
+  "0xe1277739d5f18b97",
+  "0xe138e49a18b41c06",
+  "0xe1396b2152ce5de5",
+  "0xe13bfd7474859e50",
+  "0xe1490d8f57c1b020",
+  "0xe175d6d6c19e92a1",
+  "0xe1937e72b15f0634",
+  "0xe1a00e0222758163",
+  "0xe2109008479d1ab3",
+  "0xe227c28589f146c4",
+  "0xe232d49a3eb0dc9d",
+  "0xe263a82652b829b3",
+  "0xe26a03c2714cd64b",
+  "0xe2d34555b0df3dbf",
+  "0xe2f2bc84495854c6",
+  "0xe2fcc4bb2dcc0fae",
+  "0xe36bcf0194bc1131",
+  "0xe39b76f023973ea4",
+  "0xe3c9c36319b7f94b",
+  "0xe3cf46eb89085554",
+  "0xe3f936922775a020",
+  "0xe4113a2816020ecd",
+  "0xe43fdb561c2d97da",
+  "0xe45e12d14e636e1e",
+  "0xe4629b69cece6472",
+  "0xe481a202465355db",
+  "0xe4e17461f19a885c",
+  "0xe4e49796d138b63a",
+  "0xe4f0f796fdaa7c2d",
+  "0xe4f8045105f04fb7",
+  "0xe57efb11e9145cb8",
+  "0xe5cb9201b5c1583f",
+  "0xe60ae45080b09342",
+  "0xe61397093d3c1a9f",
+  "0xe61cbdd2c7353f9a",
+  "0xe61cc09df2099f72",
+  "0xe6356ecd2d90ed14",
+  "0xe64d377ecd5eb034",
+  "0xe66f842d254771a4",
+  "0xe689fc5e4f43eedd",
+  "0xe68d88c7d7c9c889",
+  "0xe69abec2d4fcc43d",
+  "0xe69b917cb10f8d65",
+  "0xe6c30e1afb95dba8",
+  "0xe6c6d60dd838bbbf",
+  "0xe6d4c433f27b31e5",
+  "0xe6e19d8e81a23623",
+  "0xe6e621df57f9c51d",
+  "0xe7149883d909bfb5",
+  "0xe7b29b136afe41c8",
+  "0xe7b3c3096acc168f",
+  "0xe80a8a364580027f",
+  "0xe8568a46ef9923e7",
+  "0xe8577c8f344e69c0",
+  "0xe85df1398b1f34d1",
+  "0xe87ebb28bf112215",
+  "0xe89d9e0affa94a45",
+  "0xe8b0e88178583259",
+  "0xe8b2e5037d2284c6",
+  "0xe919496ed4a44a49",
+  "0xe95c364c311e97d2",
+  "0xe963b61a13dd0612",
+  "0xe98c3c5ac9e0a104",
+  "0xea04191ec4a42cd2",
+  "0xeac9f91d56d5ec23",
+  "0xeaddab66623995cd",
+  "0xeae4a0d47631871b",
+  "0xeb1249b4adbc6628",
+  "0xeb158d3ecbda075b",
+  "0xeb1c242bf1f7c372",
+  "0xeb32b8b2f555dbfd",
+  "0xeb47c5706cec3e29",
+  "0xeb4fcf213635f979",
+  "0xeb6f988bfea6d01f",
+  "0xeb9f5ca96282b5b1",
+  "0xeba09e0432cdd78c",
+  "0xec0bbc1c6611e94c",
+  "0xec5f065a232db110",
+  "0xecb170da54df1af2",
+  "0xed22edab42576897",
+  "0xed24cbd4535141e1",
+  "0xed3ea0906a04f1cb",
+  "0xed5e11907acbf7b5",
+  "0xedeefaf93b2a6e1e",
+  "0xedf754398e6c6fec",
+  "0xee0986b539fa7bd9",
+  "0xee3e7b704804deea",
+  "0xee6ad4c98918b83d",
+  "0xee6fdc42d3627b65",
+  "0xeea6cc2bc6fab52a",
+  "0xeee6b98cc59a4821",
+  "0xef12c90ee13bdffc",
+  "0xef19910d2a8e3164",
+  "0xef2d414a83055905",
+  "0xef55afc5c15010da",
+  "0xef58f5c2c3b2719b",
+  "0xef63e2185c03526a",
+  "0xef7da903e6f7449e",
+  "0xefb028bf80be8069",
+  "0xefb42645e2ebd609",
+  "0xf00b967e8051889e",
+  "0xf03c48454e0519d4",
+  "0xf067eed4f957d622",
+  "0xf0716578656be6dd",
+  "0xf07f69b48d7da6fd",
+  "0xf0d75a2ae74274d8",
+  "0xf10744d898be627d",
+  "0xf1138fee12c15900",
+  "0xf133c35588589f0e",
+  "0xf1877e8fa92bffc7",
+  "0xf18d9ea2f7c61d01",
+  "0xf1ddf86c24b868a7",
+  "0xf2084e600a51b0b1",
+  "0xf257c5c71e165678",
+  "0xf269edd94d4a6082",
+  "0xf26f81bd9e9dd490",
+  "0xf28bc2b4cd7bd7d8",
+  "0xf2af694219ee2866",
+  "0xf2c74c9b3556944a",
+  "0xf2f2f2d326d60bcc",
+  "0xf30c85166c258a34",
+  "0xf351545053d878f4",
+  "0xf35b7af672a60a3a",
+  "0xf35bc85972ed24ad",
+  "0xf3737b15edbc5c1f",
+  "0xf37711fedf3a3aa1",
+  "0xf3de9442dc358f5c",
+  "0xf487e4a884bb4f6a",
+  "0xf488512ab2e26003",
+  "0xf48b13998df1899e",
+  "0xf49577ccc87ea501",
+  "0xf4a886d270a15316",
+  "0xf4b4503c0b3291d7",
+  "0xf4cd3a0703d9f3f7",
+  "0xf4d29f326ab9bb51",
+  "0xf5187b57ce894a97",
+  "0xf58f166964b793cf",
+  "0xf5a06088f3f54e18",
+  "0xf5aaa90ab137001c",
+  "0xf5e588917f93a01f",
+  "0xf69b77b78b0feb79",
+  "0xf6a23d260d812bb0",
+  "0xf6b17f6cb7d4033f",
+  "0xf71fcecea630c9b9",
+  "0xf746e89659663526",
+  "0xf75ccb56adb2280b",
+  "0xf78a1cfd64cc3d3b",
+  "0xf7f98d52a41bf45d",
+  "0xf81d9ec590d60b4c",
+  "0xf834cac6b6844147",
+  "0xf854bb2ceaa3013c",
+  "0xf86a3d40d8c99041",
+  "0xf8f3e2611ee94dd5",
+  "0xf9bb77bc9caaa94d",
+  "0xfa1fd3e08d774612",
+  "0xfa553b1e7e4c37af",
+  "0xfa615e18892c36f8",
+  "0xfa950c8a85f8e358",
+  "0xfb11cab45412264c",
+  "0xfb53b02bbc6d1526",
+  "0xfb595aea2594400f",
+  "0xfbadd4ba9bb8adaf",
+  "0xfbf77b63b2805b75",
+  "0xfc2e7bdbd0483276",
+  "0xfc35b1b03753e8ac",
+  "0xfc4414001e594064",
+  "0xfc49da7fcd973cd8",
+  "0xfc9fbb0f8fbc1708",
+  "0xfce07c2cd95ffec2",
+  "0xfd2d1460a4e1275f",
+  "0xfd6714c2c7d29eeb",
+  "0xfd907a8e96230207",
+  "0xfdbb6c31f1a71385",
+  "0xfe0021233085e866",
+  "0xfe183c31e9f79114",
+  "0xfe1ed554d9b9776e",
+  "0xfe7f011b8495a3b7",
+  "0xfe84b5c553e2ce64",
+  "0xfe9f56311ee6d794",
+  "0xfeecbcbe553a818b",
+  "0xfeee1aa859f04f9b",
+  "0xff42061125e2f504",
+  "0xff5eb5fd58376fac",
+  "0xff617d8a2289f2dc",
+  "0xff7289bcb3bd0f3b",
+  "0xff8f09ef47cb2af1",
+  "0xff90e5da419494c2",
+  "0xffc3b02f8c0d2e93",
+  "0xffe432deae8639ae"
+ ],
+ "routes": {
+  "0x00acb9d20d504f25": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x012bfd8d8f0e6201": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x01ed7bbafd5263a2": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x045ce3dbef43ca35": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x053e65780cc3eead": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x0602089ec6c96206": {
+   "class": "reload",
+   "game": "gow1",
+   "note": "gow1:reload"
+  },
+  "0x060c2b94340d4ca5": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x06f5c9e3799bd666": {
+   "class": "footstep_walk",
+   "game": "gow2",
+   "note": "gow2:footstep_walk"
+  },
+  "0x07df0a51698601b5": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x0821d3a2cf763aa5": {
+   "class": "cover_vault",
+   "game": "gow1",
+   "note": "gow1:cover_vault"
+  },
+  "0x086a1ff8cb0b5547": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x08c43bb56eaa28a9": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x0af951b88cdedde4": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x0b1d432e6afe4916": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x0c6ffa5b240a491e": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0x0c86457f3605ed8a": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x0c984f11736791cf": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x0d580fafd7e60a82": {
+   "class": "explosion",
+   "game": "gow1",
+   "note": "gow1:explosion"
+  },
+  "0x0d5b283d3bbba0be": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x0dce760b0d53babc": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x0e9f844dedc10c71": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x0ea469602832e5b2": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x0eaa3f479eb06137": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x0edb587c7ce167ce": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x0ef75cf28e97098d": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x0f1771ec86c36f53": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x11de8dbd6e307e8c": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x11f443bd75e85a41": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x11f9b11bb4d85bb3": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x134ff3a9b1be3ae6": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x135cbf6d8f4eeba9": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x13ad0d54fbc97ffd": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x13e7752fb2edd040": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x1455c6b87ad61ab1": {
+   "class": "gunfire",
+   "game": "gow2",
+   "note": "gow2:gunfire"
+  },
+  "0x1634d32e1407828c": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x174107f31dd7f355": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x176639a9630c2973": {
+   "class": "explosion",
+   "game": "gow1",
+   "note": "gow1:explosion"
+  },
+  "0x17c47b3fdabca4eb": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x1823876b07a0a089": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x1930216e985f6660": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x197a001ed590c976": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x19b24b2ee4a8faba": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x19d25fbf8ced3b76": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x19f9360bdaa37a92": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x1ab8e62bb67037d2": {
+   "class": "explosion",
+   "game": "gow1",
+   "note": "gow1:explosion"
+  },
+  "0x1be0f3daffb3868f": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x1c3b4370678df19d": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x1c60ccb391f39f79": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x1ccd1fc589009134": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x1ceca747d4be6ed9": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x1d787718b46f17ac": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0x1d7e3a589e8dee82": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x1efdb6d050d0dbd6": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x217d18e426ee2f58": {
+   "class": "explosion",
+   "game": "gow1",
+   "note": "gow1:explosion"
+  },
+  "0x2273f272d124a6e3": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x2315e0367168d9b5": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x234d346ff526bc31": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x2399da4a4bf0b9d9": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x23d71a74bfbd3fb9": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x24c3d42d9ce60298": {
+   "class": "footstep_walk",
+   "game": "gow2",
+   "note": "gow2:footstep_walk"
+  },
+  "0x269a6e1e6f349683": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x271afcd563b7eb35": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x27cef9e79ca7ab4a": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x27e919a56af9eafe": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x295e6349ea32ed0f": {
+   "class": "melee",
+   "game": "gow2",
+   "note": "gow2:melee"
+  },
+  "0x297a7483735c9bdb": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x29b5e05ecba957a7": {
+   "class": "footstep_walk",
+   "game": "gow2",
+   "note": "gow2:footstep_walk"
+  },
+  "0x2a429ad2f95993cc": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x2abb8570fbd9750c": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x2b7d562c48e6df7c": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x2bb477ab72a9fc06": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x2c7fb13481f3faeb": {
+   "class": "gunfire",
+   "game": "gow2",
+   "note": "gow2:gunfire"
+  },
+  "0x2c8abba893d52998": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x2cab93baad017297": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x2cc162a5f9497dc8": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x2d9bda7b1106148e": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x2e23ee9dc01247b8": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x2e572392cd121bda": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x2fcae17ed64f0f65": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x30394e58671ad2d1": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x3165e935c65dc312": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x321272a1497613ed": {
+   "class": "footstep_walk",
+   "game": "gow2",
+   "note": "gow2:footstep_walk"
+  },
+  "0x321a3302d5e67daa": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x33c1a11763e3b2a0": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x33d5621313a0fc71": {
+   "class": "footstep_walk",
+   "game": "gow2",
+   "note": "gow2:footstep_walk"
+  },
+  "0x345f16c1fc938e47": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x34ac9607229ac9f9": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x3677fda5b29c33da": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x36efa54aa99f735c": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x37f4372de323cb03": {
+   "class": "cover_vault",
+   "game": "gow1",
+   "note": "gow1:cover_vault"
+  },
+  "0x380c66c3de419828": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x3825f654c82ee722": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x383a38123299f0b5": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x388ce4d0e3c878fd": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x397c558465ac3bc6": {
+   "class": "chainsaw",
+   "game": "gow1",
+   "note": "gow1:chainsaw"
+  },
+  "0x397f2045ed88ce88": {
+   "class": "reload",
+   "game": "gow1",
+   "note": "gow1:reload"
+  },
+  "0x39819ed6fcb45c24": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x3a00b60115b59731": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x3a03eb9e998bef50": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x3a7f8a4283f90a63": {
+   "class": "footstep_walk",
+   "game": "gow2",
+   "note": "gow2:footstep_walk"
+  },
+  "0x3aff56aad35def4a": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x3b6a3f55df8fe087": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x3c852c7b458fdeb6": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x3ebf8082a241ee01": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x3f69be5ebcf0e22f": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x3fb41507e3869139": {
+   "class": "cover_vault",
+   "game": "gow1",
+   "note": "gow1:cover_vault"
+  },
+  "0x401fe43b3faca000": {
+   "class": "melee",
+   "game": "gow2",
+   "note": "gow2:melee"
+  },
+  "0x40f05a30077f8b71": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x417f150f8f270389": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x41bc83a6d2140083": {
+   "class": "reload",
+   "game": "gow1",
+   "note": "gow1:reload"
+  },
+  "0x41c4be3652f9e94d": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x41e9fd7c97aae05c": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x42dc5b95e0c2e6c1": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x433c1d774bc2644f": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x438490329894f68c": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x43e2284891a25c58": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x45673350e8417ca8": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x4715cb2b84b665f3": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x47d5e2a5ff3cdcb4": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x483fff6a91e0c081": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x48fba882c15a239e": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x492a5b448c3d8f52": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x49e04b3beedb7cb2": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0x4a853433308d22ea": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x4b035c38dc7a9720": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x4b450c4611fbed10": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x4b72626b498d3c53": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x4baf42f7fafefb1d": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x4c6772b925f476bf": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x4dc8f204daf15ccd": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x4f0bf5bd34aa3ad6": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x4f80be60a9db5fbb": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x4f881cd54f20953a": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x50266032fcc47ff1": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x52bd717108513de6": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x546acb8a4591849e": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x550f8ad3ca7b4bdf": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x5531caf6c8d1e78c": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x55aba21e628a957c": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x55f2013ce037a90d": {
+   "class": "melee",
+   "game": "gow2",
+   "note": "gow2:melee"
+  },
+  "0x55f70176f30ac09c": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x5627eba4d4958acb": {
+   "class": "footstep_walk",
+   "game": "gow2",
+   "note": "gow2:footstep_walk"
+  },
+  "0x56f796815df58f3c": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x57414cbd170a406c": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x5764ef05a851b2dc": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x581994e72ad234ed": {
+   "class": "chainsaw",
+   "game": "gow1",
+   "note": "gow1:chainsaw"
+  },
+  "0x58f18fafd8fa0854": {
+   "class": "chainsaw",
+   "game": "gow1",
+   "note": "gow1:chainsaw"
+  },
+  "0x58fd28a301145bef": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x590e75e7593a6009": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x596ba4b92d7047da": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x5a698a2acb01a3d9": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x5b2322ca651bf79b": {
+   "class": "footstep_walk",
+   "game": "gow2",
+   "note": "gow2:footstep_walk"
+  },
+  "0x5d7cabb566586134": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x5e4de24ff50d21ac": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x5e603ef8cf227a15": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x5f21be8c2e225164": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x5faca441079799ac": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x61834266a2a12040": {
+   "class": "cover_enter",
+   "game": "gow2",
+   "note": "gow2:cover_enter"
+  },
+  "0x618e58d3bbe0ea75": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x61cf986edd8cc263": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x629a7f0181436be2": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x64804a65afe2e365": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x653273d9d78c898d": {
+   "class": "melee",
+   "game": "gow2",
+   "note": "gow2:melee"
+  },
+  "0x6563c40081e3d350": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x67adabed4a1cd134": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x686286e899ce035d": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x6979ec27f66097d7": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x6a0e98fd7a55eaa9": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x6b1eba505d7b0d51": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x6b7b3ddb8aca5f80": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x6beeeee2be409f9f": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0x6c28ded86c9f5227": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x6c75724dc9901325": {
+   "class": "gunfire",
+   "game": "gow2",
+   "note": "gow2:gunfire"
+  },
+  "0x710ce1dc5ca3132e": {
+   "class": "chainsaw",
+   "game": "gow1",
+   "note": "gow1:chainsaw"
+  },
+  "0x716ba4b1ef00fcf0": {
+   "class": "footstep_sprint",
+   "game": "gow2",
+   "note": "gow2:footstep_sprint"
+  },
+  "0x71eda8a646c35b79": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x726c3e40d6f7c629": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0x727873655a351cf7": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x72c65b2626498cf2": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x74516f8a2bc027b5": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x7592f85de87986b6": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x77a040e59edc46fd": {
+   "class": "explosion",
+   "game": "gow1",
+   "note": "gow1:explosion"
+  },
+  "0x77cb71b857adadfa": {
+   "class": "chainsaw",
+   "game": "gow1",
+   "note": "gow1:chainsaw"
+  },
+  "0x77de08ddc614fc24": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x78cf36fd79a5520b": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x791820824b9a4396": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x7a21ce7eebaa8c40": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x7a767cf46e8bd904": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x7aa37eb0b31a8adc": {
+   "class": "gunfire",
+   "game": "gow2",
+   "note": "gow2:gunfire"
+  },
+  "0x7adc6240424b548e": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x7afb1a0cf84db356": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x7b7d114fef7c08ae": {
+   "class": "chainsaw",
+   "game": "gow1",
+   "note": "gow1:chainsaw"
+  },
+  "0x7bb783feb3968c05": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x7be1291425b7d158": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x7bf83b524dd1dfa6": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x7c8e0b37ce3ff2b6": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x7cb529866eb62794": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x7d07d6bd9968c164": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x7e08f2e2b560c15a": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x7e11b5ebfdd58a16": {
+   "class": "reload",
+   "game": "gow1",
+   "note": "gow1:reload"
+  },
+  "0x7e8f7a1fd13ccf4c": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x81adfe8958e6836e": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x82428a4d89f040e7": {
+   "class": "cover_vault",
+   "game": "gow1",
+   "note": "gow1:cover_vault"
+  },
+  "0x82bd8a8c68e2ab13": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x82eb0651ae5793c0": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x8322f5b8a94796fb": {
+   "class": "reload",
+   "game": "gow1",
+   "note": "gow1:reload"
+  },
+  "0x8371ff049a39b916": {
+   "class": "footstep_walk",
+   "game": "gow2",
+   "note": "gow2:footstep_walk"
+  },
+  "0x8387a6ef12f36bad": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x83e41b9e3a3a8039": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x84a6e873b18b98e6": {
+   "class": "gunfire",
+   "game": "gow2",
+   "note": "gow2:gunfire"
+  },
+  "0x85cce31a3930c9ce": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x891e4c20052e0c8c": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x89269f396d96d795": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x89b1511ce411d970": {
+   "class": "explosion",
+   "game": "gow1",
+   "note": "gow1:explosion"
+  },
+  "0x8a4d7aa94cf229b4": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x8acaae100586e9fa": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x8b4ac924ca7a5eab": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0x8c3b263084ded4aa": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0x8c8d54ef4aaca762": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x8cdf78b2a36d3929": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x8dbe0ef2082a510d": {
+   "class": "cover_vault",
+   "game": "gow1",
+   "note": "gow1:cover_vault"
+  },
+  "0x8e35a3bb52234314": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x8e394ff6302e534a": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x8f1b32a5b999f957": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x8f54e42921d496d8": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x8fc333646001ac20": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x914c5d7c749c5096": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x93096682eceb5757": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x936aa494e6901181": {
+   "class": "gunfire",
+   "game": "gow2",
+   "note": "gow2:gunfire"
+  },
+  "0x94f9189970b05e61": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x95470691da62e959": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x96ccd95204e03de2": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x9707d2e31ce5432b": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x97220148ed590363": {
+   "class": "reload",
+   "game": "gow1",
+   "note": "gow1:reload"
+  },
+  "0x9732d5fb8d1f6aad": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x9751b47ae4df5c67": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0x9823b77976d066c3": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x9824520979090da7": {
+   "class": "footstep_walk",
+   "game": "gow2",
+   "note": "gow2:footstep_walk"
+  },
+  "0x985e0661a7f1ec9c": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x991a25ee2cae78be": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x9926d654b268e8b6": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0x9a81655c54e72234": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0x9a948f2b5f217d28": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0x9d48a3fe30ed1643": {
+   "class": "cover_enter",
+   "game": "gow2",
+   "note": "gow2:cover_enter"
+  },
+  "0x9e61169005bf018c": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0x9e6d7241502d984d": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0x9e72e9cd429f6224": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0xa05ead64f2f3e57f": {
+   "class": "gunfire",
+   "game": "gow2",
+   "note": "gow2:gunfire"
+  },
+  "0xa436d70c5b4982c7": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0xa4633a0b7066b206": {
+   "class": "gunfire",
+   "game": "gow2",
+   "note": "gow2:gunfire"
+  },
+  "0xa568cd5e06a9145e": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0xa6c7ca2379b615d8": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xa76196dad1948605": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xa877ac318a314f74": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0xa87bae1e030fb453": {
+   "class": "reload",
+   "game": "gow1",
+   "note": "gow1:reload"
+  },
+  "0xa9043502ace27e2d": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xa9547eaba9b610e4": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0xaa203cb5b3871769": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xabd4e88eab3ede7f": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xac2cd5201c410e6f": {
+   "class": "gunfire",
+   "game": "gow2",
+   "note": "gow2:gunfire"
+  },
+  "0xad780c13c9996fb5": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xadb08ba7d3c782b1": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0xaf1b59a5d0241988": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xb0741b9ece9b66cf": {
+   "class": "cover_vault",
+   "game": "gow1",
+   "note": "gow1:cover_vault"
+  },
+  "0xb0ce211c47bc4dc0": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xb15260e7f3a81749": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xb1586248f3341cbf": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xb1bb62bc8899b9d6": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xb1f5494c33883992": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xb3b957bc613dc0c5": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xb43f8e8105bda2b9": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xb57562ea3ba46bf8": {
+   "class": "cover_enter",
+   "game": "gow2",
+   "note": "gow2:cover_enter"
+  },
+  "0xb5daebfa982e233d": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xb7781987fba7de21": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xb8e7127b7d7258b6": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xb9066f8f2713c3b4": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xb916cd50c9665ed4": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xb989d37f97cff9d0": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xbac9d68053670eb2": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xbad9028bf593b7e5": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xbb11449c45f2f70f": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xbb54b09a036826ae": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xbb87fe257f8f2c47": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xbc17a98f76224103": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xbce9a220fad7062e": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xbcebd889913bd12b": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xbd6d0e727ccbbc19": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xbdc27ae1fe1597fd": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xbe63f88272da38ee": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xbf318507ae5ca2a3": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xbf879867d97904dd": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0xc09e53adc05e4729": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xc0a2ebc8bed8e491": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xc270907013666c3e": {
+   "class": "gunfire",
+   "game": "gow2",
+   "note": "gow2:gunfire"
+  },
+  "0xc3a1fcb78881f2e8": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xc456ca0c67b15baf": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xc5257f8e0f853ea3": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xc5709c0c389c4e87": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xc5a34c9e222a94cf": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0xc67b7c2c243c0510": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xc711a6a62630d0b6": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xc89122f5c16f4195": {
+   "class": "footstep_walk",
+   "game": "gow2",
+   "note": "gow2:footstep_walk"
+  },
+  "0xca83ef1d8fdfca30": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xcd63b036758bcc18": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0xcdc30d205786579d": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xce79ef334fbff441": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xceac7fc4686224c8": {
+   "class": "melee",
+   "game": "gow2",
+   "note": "gow2:melee"
+  },
+  "0xcf16e945eb404135": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xd06431dc5fd6c576": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xd0a2765728faec5a": {
+   "class": "explosion",
+   "game": "gow1",
+   "note": "gow1:explosion"
+  },
+  "0xd2d73c3d9fc40372": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xd4f5ba1111e55442": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xd6aee37789f43f16": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xd6bbc27d220f4aa6": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xd6f16d14d3c4d9f2": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xd6f3f3e7db12e35f": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xd72d6ed4d7a138a7": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0xd736bdf955337f6c": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xd8225e25b25a88cb": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xd828e0264425f381": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xd874c4b6a5386af0": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xd886a0685b92ca02": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xda24a12efe96a9eb": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xda94125f86d07548": {
+   "class": "gunfire",
+   "game": "gow2",
+   "note": "gow2:gunfire"
+  },
+  "0xdb1db095e330bdf4": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xdc1735769fb2017b": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xdc46825c451ee879": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0xdc824b81d5d14861": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xdcbe4aba9a338bbb": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xdda0d05707eb7f1f": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xde0942b4ffbf430d": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0xdf41fcf1e535c67d": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xdfaa168708a8a5ce": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xdfd4a06f5e317141": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xe027a4e3483b61f5": {
+   "class": "reload",
+   "game": "gow1",
+   "note": "gow1:reload"
+  },
+  "0xe0807c95289e34d3": {
+   "class": "cover_vault",
+   "game": "gow1",
+   "note": "gow1:cover_vault"
+  },
+  "0xe0d5bb2a58b0093f": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xe110149ad3ce6690": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0xe13c32a1a92dc40c": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xe39019b0a136f983": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0xe3e4101f186d4d13": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xe45cd8908de72019": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xe48a9a577c39171e": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0xe597f77950b53ba6": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0xe70461cb724b4db1": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xe75b93d8725b2d07": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xe76e80773a8a81f4": {
+   "class": "reload",
+   "game": "gow1",
+   "note": "gow1:reload"
+  },
+  "0xe986d0250320782d": {
+   "class": "cover_vault",
+   "game": "gow1",
+   "note": "gow1:cover_vault"
+  },
+  "0xeab6d1e398ac1b73": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0xeb21f48ba38f0ab5": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xeb8cb1fc8b5f18c1": {
+   "class": "cover_enter",
+   "game": "gow1",
+   "note": "gow1:cover_enter"
+  },
+  "0xeb91246fe96e8542": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xec2433d631016f94": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0xecb1abfd82e38e16": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0xeccf929fdd914067": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xee4e3c62fa8054c6": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xef2207ec70d120f2": {
+   "class": "melee",
+   "game": "gow1",
+   "note": "gow1:melee"
+  },
+  "0xef4487f7c536c090": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xf11fbaf15d8eeed1": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xf16183a02bc06b6c": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xf168b379da3a54f8": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xf1938ed4f353ae8d": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xf1ef979683a31e02": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0xf25da5dcebaca07b": {
+   "class": "explosion",
+   "game": "gow1",
+   "note": "gow1:explosion"
+  },
+  "0xf3b2dac7f3e9544b": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0xf3dcbec923a4770f": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0xf5448c57f1a08989": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xf56d0b395e1bf63c": {
+   "class": "radio",
+   "game": "gow2",
+   "note": "gow2:radio"
+  },
+  "0xf5c8077594438327": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xf6632df83a877448": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xf81931b789ca1c0e": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xf8e147deaba0961b": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xf9133f875297d999": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xfadeb0a964a9b1cf": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xfb6454724afc61a2": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  },
+  "0xfb8e25ba1927267f": {
+   "class": "radio",
+   "game": "gow1",
+   "note": "gow1:radio"
+  },
+  "0xfd84ba2684f44fb6": {
+   "class": "footstep_walk",
+   "game": "gow1",
+   "note": "gow1:footstep_walk"
+  },
+  "0xfdd8d29707ce51a6": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0xfe424d41ef2605b9": {
+   "class": "footstep_sprint",
+   "game": "gow1",
+   "note": "gow1:footstep_sprint"
+  },
+  "0xfef8e6a0a4191c48": {
+   "class": "gunfire",
+   "game": "gow1",
+   "note": "gow1:gunfire"
+  }
+ },
+ "schema_version": 4,
+ "settings": {
+  "adaptive_triggers_enabled": true,
+  "auto_learn": false,
+  "controller_sync_ms": 0,
+  "damage_while_firing_scale": 0.20000000298023224,
+  "enabled": true,
+  "haptics_rumble_tone": 0.699999988079071,
+  "master_haptics_gain": 1.0,
+  "master_speaker_gain": 1.0,
+  "speaker_preamp_gain": 2,
+  "trace_mode": false,
+  "trigger_left_scale": 0.699999988079071,
+  "trigger_right_scale": 0.699999988079071,
+  "vehicle_engine_haptics_gain": 0.20000000298023224
+ }
+}

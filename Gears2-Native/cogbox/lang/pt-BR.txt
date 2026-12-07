@@ -2179,3 +2179,6 @@ Audio buffer = Buffer de áudio
 Large = Grande
 Larger = Maior
 How much sound is prepared ahead. Normal is the game's usual amount. If the sound crackles or breaks up, especially on an older processor, try Large, then Larger: they hide short slowdowns at the cost of the sound coming a little later (about 40 or 130 ms more). = Quanto som é preparado com antecedência. Normal é a quantidade habitual do jogo. Se o som estalar ou falhar, principalmente em um processador mais antigo, tente Grande e depois Maior: eles disfarçam pequenas lentidões, mas o som chega um pouco depois (cerca de 40 ou 130 ms a mais).
+# GitHub #600
+DualSense speaker and haptics (USB, experimental) = Alto-falante e háptico do DualSense (USB, experimental)
+Windows, DualSense or DualSense Edge on a USB cable only. Plays your own gunfire, reloads, chainsaw, cover and melee hits and radio calls on the controller's speaker and its haptic motors. A community contribution, tested on Gears 1 and Gears 2; some actions are not tuned yet. Off: nothing changes. = Somente Windows, DualSense ou DualSense Edge com cabo USB. Toca seus disparos, recargas, motosserra, coberturas, golpes corpo a corpo e chamadas de rádio no alto-falante e nos motores hápticos do controle. Uma contribuição da comunidade, testada em Gears 1 e Gears 2; algumas ações ainda não foram ajustadas. Desligado: nada muda.

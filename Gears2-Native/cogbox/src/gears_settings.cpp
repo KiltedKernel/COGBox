@@ -1,6 +1,7 @@
 // COGBox - the Gears of War settings. See gears_settings.h; "PS1 nnn" = a line of Gears2-Native's tools\launcher.ps1.
 #include "gears_settings.h"
 #include "input_devices.h"
+#include "util.h"
 
 #include <algorithm>
 #include <cctype>
@@ -879,6 +880,12 @@ std::vector<Option> make_options(Game g) {
                "especially on an older processor, try Large, then Larger: they hide short slowdowns at the cost of the "
                "sound coming a little later (about 40 or 130 ms more).", 0),
         "audiobuffer");
+    // GitHub #600 (EssenceLv's contribution, SDK patch 170): DualSense speaker + voice-coil haptics. Off by default.
+    add(make("Ds5Audio", "DualSense speaker and haptics (USB, experimental)", Tab::Audio, Kind::Bool, SH, 0,
+             "Windows, DualSense or DualSense Edge on a USB cable only. Plays your own gunfire, reloads, chainsaw, cover "
+             "and melee hits and radio calls on the controller's speaker and its haptic motors. A community "
+             "contribution, tested on Gears 1 and Gears 2; some actions are not tuned yet. Off: nothing changes.", 600),
+        "ds5audio");
     add(make("NightMode", "Night mode", Tab::Audio, Kind::Bool, SH, 0,
              "Evens out the volume: quiet dialogue comes up and explosions and gunfire are softer, so you can play at a "
              "low volume without missing speech or waking anyone.", 0),
@@ -3246,6 +3253,12 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
         const int c = std::max(0, std::min(2, s.i("AudioBuffer")));
         if (c > 0) a.push_back("--audio_maxqframes=" + std::to_string(k_frames[c]));
     }
+#ifdef _WIN32
+    if (avail("Ds5Audio") && on("Ds5Audio")) {   // #600: the routes and radio lists ship in COGBox\ds5
+        a.push_back("--ds5_audio_enabled=true");
+        a.push_back("--ds5_routes_file=" + q(join(join(exe_dir(), "ds5"), "ds5_audio_routes.json")));
+    }
+#endif
     if (on("NightMode")) a.push_back("--audio_night_mode=true");
     // Shagg 23 Nov: the game's own sliders (0 = the game's own value: nothing sent)
     for (int k = 0; k < 3; ++k)

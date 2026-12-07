@@ -2342,7 +2342,7 @@ static const char *const k_playGame[] = { "Lang", "VoiceLang", "SkipLogos", "Xen
 static const char *const k_playPlayers[] = { "Players", "SplitLayout", "PlayerDevice1", "PlayerDevice2", "PlayerDevice3", "PlayerDevice4", "SystemLink", "PeerIps", nullptr };
 static const char *const k_playExtras[] = { "OriginalUnlocks", "BetaRewards", "Mutators", nullptr };
 static const char *const k_playCheats[] = { "CheatGod", "CheatWeapons", "CheatSpeed", "CheatHud", "Cheats", nullptr };   // GitHub #342
-static const char *const k_audOutput[] = { "AudioDevice", "AudioChannels", "AudioBuffer", nullptr };   // GitHub #425, #601
+static const char *const k_audOutput[] = { "AudioDevice", "AudioChannels", "AudioBuffer", "Ds5Audio", nullptr };   // GitHub #425, #601, #600
 static const char *const k_audVolume[] = { "AudioMusic", "AudioEffects", "AudioDialogue", "NightMode", "Mute", nullptr };   // Shagg 23 Nov: the game's own sliders here too
 static const char *const k_achPopups[] = { "AchievementStyle", "AchievementColour", "AchievementPosition", "AchievementSound",
                                            "HideAchievementPopups", nullptr };   // PR #187

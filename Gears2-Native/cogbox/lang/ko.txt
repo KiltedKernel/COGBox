@@ -2179,3 +2179,6 @@ Audio buffer = 오디오 버퍼
 Large = 크게
 Larger = 더 크게
 How much sound is prepared ahead. Normal is the game's usual amount. If the sound crackles or breaks up, especially on an older processor, try Large, then Larger: they hide short slowdowns at the cost of the sound coming a little later (about 40 or 130 ms more). = 미리 준비하는 소리의 양입니다. 보통은 게임 본래의 양입니다. 소리가 지직거리거나 끊기면, 특히 오래된 프로세서에서는 크게, 그다음 더 크게를 사용해 보세요. 짧은 느려짐을 가려 주지만 소리가 조금 늦게 나옵니다(약 40ms 또는 130ms).
+# GitHub #600
+DualSense speaker and haptics (USB, experimental) = DualSense 스피커 및 햅틱 (USB, 실험적)
+Windows, DualSense or DualSense Edge on a USB cable only. Plays your own gunfire, reloads, chainsaw, cover and melee hits and radio calls on the controller's speaker and its haptic motors. A community contribution, tested on Gears 1 and Gears 2; some actions are not tuned yet. Off: nothing changes. = Windows 전용, USB 케이블로 연결한 DualSense 또는 DualSense Edge만 해당. 내 사격, 재장전, 전기톱, 엄폐, 근접 공격, 무전을 컨트롤러의 스피커와 햅틱 모터로 재생합니다. 커뮤니티 기여로, Gears 1과 Gears 2에서 테스트되었습니다. 일부 동작은 아직 조정되지 않았습니다. 끄면 아무것도 바뀌지 않습니다.

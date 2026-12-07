@@ -1,0 +1,2020 @@
+{
+ "candidates": [
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x2519d667460576fa",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x172926b4a957fde8",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xcba907e2a2a19d94",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xf69a05140e3e9eed",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x8f87c25e9197ace8",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x71eda8a646c35b79",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x693a73689b9d652e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x8e35a3bb52234314",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x2c1a9306f5751905",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xb716a7920a6c5cb1",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xfda94719899db997",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xe39019b0a136f983",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xe18e2f0f6b7257c6",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x28343dfc5f1bc4fe",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x6f682dd962671b35",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x1d26dc25be66ebdb",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x9823b77976d066c3",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xf7cfa6b8833cdfb7",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xec2433d631016f94",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x1c7ffffe86acf698",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xf1ef979683a31e02",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xf85caf0259e7a36c",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xeab6d1e398ac1b73",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x7592f85de87986b6",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x4bfc6ef6fef058b1",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x991a25ee2cae78be",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x704558cadcdc79d9",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x23d71a74bfbd3fb9",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x4a853433308d22ea",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xe110149ad3ce6690",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x30394e58671ad2d1",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x6b7b3ddb8aca5f80",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xf3b2dac7f3e9544b",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x6c28ded86c9f5227",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x135cbf6d8f4eeba9",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xde0942b4ffbf430d",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xf56d0b395e1bf63c",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x4e67286f4be276b9",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x1cf526e364bec8f0",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x19f9360bdaa37a92",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x8fc333646001ac20",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x0edb587c7ce167ce",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xe585c7d9001d245d",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xc40e222c2522412c",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x525fb4184234036a",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xd904951fc6528b4d",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x1c5d56f05b350526",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xa25eaccf031592df",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x0c2e6970a08ebcae",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x060c2b94340d4ca5",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x82bd8a8c68e2ab13",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xf3dcbec923a4770f",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xf04d0a3f9e6b2599",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x9e6d7241502d984d",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xccce3ce078e76095",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x743881b989a9498e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x79c6c797b82d9cb5",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xcb44b26c8091510a",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x53ccf21406b295da",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xdf94fbb82ac6c451",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x337df37cd1b83af0",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xd5323b5a7172cfc4",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x45642035c1a21ff5",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x823acdd4e0ab79c9",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xea0f671ad38f53e5",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x19351e5225bcfea2",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xc399ccdf5f2188ef",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x2c9e277203c2d3ce",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xeb38210a927b88b8",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x607ae451aef0f900",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x0484e65721acbe26",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x1742e52db0406cbd",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xd2ff741d9ca764dc",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x3d62a7f3d9c91048",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xf205bf0102388920",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xfda6fed2c1ad18b5",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xebbe95aeec44ece0",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x8059daa93c945b69",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x02c15f445d0d2935",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xea1d5facc036270f",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xe477f25a508526b3",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x4279ffb3efe30acf",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xe772b0803ca097f4",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x8b1d57efc42d7ae3",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x75fe84e5cf618fd9",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x1ecf4b5dabc8e386",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x74c5217f1163d53e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x7624cb6eab1acd6c",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xd288ffc275454089",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xd356cfda349b05c3",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x8c637d31df1a4427",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xdceda3ce8170084d",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xe668e19bc442d20f",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xdf9b90f2250b07ee",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x00bdd7384037cd91",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x6d9abe1167146aba",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x397c0b3b6da10092",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x211dc21cba375b04",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xdcfca1558edbaab8",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x0e55cb53d36aa41b",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xa32ade6b8284d24c",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x05dda31e7d3450bb",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x51934347b674462f",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xb9a5f90be0581174",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x994cd3c8d08fc747",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x5bdcb2161a56af43",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x6d968eac436a7464",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x666bbc3f9298546b",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x084d12daaca6ac08",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x9dde724075056ad5",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x54709842e880b4c1",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x52a86e2cd5d6842e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x0061b3faa838fc71",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x860d34e80a0207ab",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x0e1d055a9df10cac",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xe99d0032bd4fc534",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x26bca9041d3f898e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xc6b4a68dcb29b317",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xde4edea45a74e1fa",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x6d6f091d1e1953c9",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x543f787dc87c543c",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x45b1127d7103b461",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x22656ad3d9c2833e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x1a64210fbb2c011d",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x3c6b684bb7d8ace0",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xf499da1a780b4157",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xa01b535c3c1903fb",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xd2b3ce9e130a2e8b",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x48676619dfbea40f",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xba267a65ea237dba",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x60b6ded1801719ea",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x73cf9beba230f250",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x2399da4a4bf0b9d9",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x17cdd1017a0691eb",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x4b035c38dc7a9720",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x47d5e2a5ff3cdcb4",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x045e343516bf55ff",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x68f1148521894d40",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x21d80106dc098b1a",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x7776b5abbf78783f",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xf1b458c1afa5451e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x546acb8a4591849e",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xdf877ea5085203e3",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x478742355bf63651",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0xbb11449c45f2f70f",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x5e603ef8cf227a15",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x4dc8f204daf15ccd",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x95470691da62e959",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xa76196dad1948605",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x56f796815df58f3c",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xfe49e45697b3e90d",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0xd6bbc27d220f4aa6",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xaf40c7d6f51d6c2c",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x82eb0651ae5793c0",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xdda0d05707eb7f1f",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0xbdc27ae1fe1597fd",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0xf9133f875297d999",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0xd736bdf955337f6c",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xa010c336923d5cdc",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0xa03b0f43126b39b1",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0xa9547eaba9b610e4",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x6058c0e77f355523",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow2",
+   "hash": "0x4f881cd54f20953a",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xdfaa168708a8a5ce",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xf328978b72ee74a6",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x6a0e98fd7a55eaa9",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xbb87fe257f8f2c47",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xf4b0780d32415686",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x35db38c6a9cd7098",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x954ca04f826fd54c",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x42dc5b95e0c2e6c1",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x0c984f11736791cf",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x0af951b88cdedde4",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x0b1d432e6afe4916",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xf16183a02bc06b6c",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xfb8e25ba1927267f",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x9751b47ae4df5c67",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x4d16a57e33932fc7",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x5a5629c7e7c1da54",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x5efa289107590440",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x453905712adb1a8e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x38e6a3fa18352ce6",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xf6790a33ca8ebf79",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x8f54e42921d496d8",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x903bdf2501a7e070",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x87b4d63f6d27611b",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x4baf42f7fafefb1d",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xa9e8258f19e0cd43",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xe82419544b58e825",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x550f8ad3ca7b4bdf",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x8c79fca585def829",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xa333dba844f70fef",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xeb5aee0ac75b2887",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x9d5978508a3b6f79",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xfc162289d9e31825",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x174107f31dd7f355",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x34a026ff14bace46",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x01ed7bbafd5263a2",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xbe70d1599a16e2ae",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x27e919a56af9eafe",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x9eeab7e22840cb18",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xa74565af7e559daa",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x9c61dc44b3c6c1a4",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x088287ae0379b5f5",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0xf8e147deaba0961b",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xe0d5bb2a58b0093f",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x0a41b0766be29d87",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xbac9d68053670eb2",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x4071d6d43a94a5e5",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow2",
+   "hash": "0x5c0ad3809ce857d9",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x0b2d01a7865a5a76",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0xee4e3c62fa8054c6",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x7eed7206e02ab755",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x60bd3d0b9510fd70",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0xaa203cb5b3871769",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xe0a679686d365847",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0xb15260e7f3a81749",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xdac9676e40b37ab2",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xa7ee50e2512a76b1",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x28a1a44b314fce1f",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "",
+   "hash": "0xdbc57b4fcc7d56de",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x01d55174e2e05823",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xc09e18d95e7b8092",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xb0003613c2de6986",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x0ea469602832e5b2",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xb581bf87f041301e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xaa37713574aa4a69",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x7afb1a0cf84db356",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x2e18acbc697979de",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xaf3c87cbed70dd42",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xd7401f06620b7f79",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xe3ddf2f34ee240b8",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x769cb8d6916d4ff6",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x633c4fb816fc7ae7",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x6c68152b4488f070",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x750d8b734a2f69c3",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xaf45c5a019abacab",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x1efdb6d050d0dbd6",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x5c0bd377879c243b",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x32a127b0f845a628",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x662603f2c2171561",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xe929e5130bd47a47",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x93c069e474aee803",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x0932d2550b8024f3",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0xe75b93d8725b2d07",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x17bea62041e0a82e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "",
+   "hash": "0x7d07d6bd9968c164",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xa153ab66497e5164",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x69aae89dd91bdee6",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "",
+   "hash": "0xacd0a888c99cdd3a",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0xeb21f48ba38f0ab5",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x95f09cb344f7b725",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x619b764c4645b113",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xb4b61f77e9f92bc5",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x74aff89eba3f2f7e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "",
+   "hash": "0x20e479d5f6ee4838",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xf72884c54851ce8e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xdaff9af0dc9469cb",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x2ac02d9d207b50c9",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xb113048fdec7ebab",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x2f7d460b1c204d26",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xbd6aa78f856861ce",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xb3e29c622a62f528",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xdf29412cb1b9f12f",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xc0e049425a1b1879",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x9828d0002a8a90b7",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xe5bfafb88054137c",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x63f5cd316047b75a",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x8774e6d30ec9441e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x7b0c35ac356f84a5",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x62cac81a1de13474",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xf104aae10308d893",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xa9f980a4d58f87fb",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xec69bfbae5c70a9f",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x624a438efb9a32fc",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x4df038ad0989d908",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xaf44a955533277cd",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x0d6e85756fd7e83e",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xe5c1e46c390a481d",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xe78b61a5fa3e3ef3",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x2e23ee9dc01247b8",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "radio",
+   "game": "gow1",
+   "hash": "0x433c1d774bc2644f",
+   "label": "radio",
+   "mark_as_radio": true
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xea84c33be78fe5a8",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x80754c87b70dc663",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0xd1f3c22d493f4b5f",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x160e0e93e989dc74",
+   "label": "not_radio",
+   "mark_as_radio": false
+  },
+  {
+   "auto_class": "player_comlink_reply",
+   "game": "gow1",
+   "hash": "0x218fb54cf18259dc",
+   "label": "not_radio",
+   "mark_as_radio": false
+  }
+ ],
+ "game": "gow1",
+ "predictor": {
+  "enabled": true,
+  "min_positive_samples": 3,
+  "threshold": 0.7799999713897705
+ },
+ "schema_version": 2
+}

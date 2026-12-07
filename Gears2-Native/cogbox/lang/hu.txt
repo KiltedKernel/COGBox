@@ -2107,3 +2107,6 @@ Audio buffer = Hangpuffer
 Large = Nagy
 Larger = Nagyobb
 How much sound is prepared ahead. Normal is the game's usual amount. If the sound crackles or breaks up, especially on an older processor, try Large, then Larger: they hide short slowdowns at the cost of the sound coming a little later (about 40 or 130 ms more). = Mennyi hangot készít elő a játék előre. A Normál a játék szokásos mennyisége. Ha a hang recseg vagy szaggat, főleg régebbi processzoron, próbáld a Nagyot, majd a Nagyobbat: elfedik a rövid lassulásokat, cserébe a hang kicsit később szól (kb. 40 vagy 130 ms-mal).
+# GitHub #600
+DualSense speaker and haptics (USB, experimental) = DualSense hangszóró és haptika (USB, kísérleti)
+Windows, DualSense or DualSense Edge on a USB cable only. Plays your own gunfire, reloads, chainsaw, cover and melee hits and radio calls on the controller's speaker and its haptic motors. A community contribution, tested on Gears 1 and Gears 2; some actions are not tuned yet. Off: nothing changes. = Csak Windows, DualSense vagy DualSense Edge USB-kábellel. A saját lövéseidet, újratöltéseidet, láncfűrészedet, fedezékbe vonulásodat, közelharci találataidat és rádióhívásaidat a kontroller hangszóróján és haptikus motorjain játssza le. Közösségi hozzájárulás, Gears 1-en és Gears 2-n tesztelve; néhány művelet még nincs finomhangolva. Kikapcsolva: semmi sem változik.

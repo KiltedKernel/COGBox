@@ -277,6 +277,10 @@ Write-Host "  stale_known.txt: $($staleAll.Count) past program-file hashes"
 # Launcher translations (0.2.0): cogbox\lang\<code>.txt -> lang\ beside CogBox.exe.
 $langSrc = Join-Path $cogbox 'lang'
 if (Test-Path $langSrc) { $langDst = Join-Path $stage 'lang'; New-Item -ItemType Directory -Force $langDst | Out-Null; Copy-Item (Join-Path $langSrc '*.txt') $langDst } else { throw 'cogbox\lang is missing' }
+# GitHub #600 (0.7.4): the DualSense audio routes and radio list (hashes and classes only, no game text) -> ds5\
+$ds5Src = Join-Path $cogbox 'ds5'
+foreach ($f in 'ds5_audio_routes.json', 'ds5_dialogue_candidates.json') { if (-not (Test-Path (Join-Path $ds5Src $f))) { throw "cogbox\ds5\$f is missing (#600)" } }
+$ds5Dst = Join-Path $stage 'ds5'; New-Item -ItemType Directory -Force $ds5Dst | Out-Null; Copy-Item (Join-Path $ds5Src '*.json') $ds5Dst
 # Keyboard prompts beside CogBox.exe (0.7.1: no recipes folder).
 $pd = Join-Path $stage 'prompts\keyboard'; New-Item -ItemType Directory -Force $pd | Out-Null
 Copy-Item (Join-Path $promptSrc '*.overlay') $pd

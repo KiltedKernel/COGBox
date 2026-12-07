@@ -2181,3 +2181,6 @@ Audio buffer = 音频缓冲
 Large = 大
 Larger = 更大
 How much sound is prepared ahead. Normal is the game's usual amount. If the sound crackles or breaks up, especially on an older processor, try Large, then Larger: they hide short slowdowns at the cost of the sound coming a little later (about 40 or 130 ms more). = 预先准备的声音量。正常是游戏原本的量。如果声音出现噼啪声或断续，尤其是在较旧的处理器上，请先试“大”，再试“更大”：它们能掩盖短暂的卡顿，代价是声音稍晚出现（约多 40 或 130 毫秒）。
+# GitHub #600
+DualSense speaker and haptics (USB, experimental) = DualSense 扬声器与触觉反馈（USB，实验性）
+Windows, DualSense or DualSense Edge on a USB cable only. Plays your own gunfire, reloads, chainsaw, cover and melee hits and radio calls on the controller's speaker and its haptic motors. A community contribution, tested on Gears 1 and Gears 2; some actions are not tuned yet. Off: nothing changes. = 仅限 Windows，且需用 USB 线连接 DualSense 或 DualSense Edge。在手柄的扬声器和触觉马达上播放你自己的射击、换弹、电锯、掩体、近战命中和无线电通话。社区贡献的功能，已在 Gears 1 和 Gears 2 上测试；部分动作尚未调校。关闭：没有任何变化。
