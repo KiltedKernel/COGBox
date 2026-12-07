@@ -9234,7 +9234,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                   frame_, ms, top, now.loaded - p.loaded, now.loaded_async - p.loaded_async, now.stored - p.stored,
                   now.saves - p.saves, now.async - p.async, now.pending - p.pending, now.create_ms - p.create_ms,
                   now.compiled - p.compiled, now.disk_hits - p.disk_hits, now.disk_ms - p.disk_ms, now.pack_hits - p.pack_hits, now.translated - p.translated,
-                  now.translate_ms - p.translate_ms, now.copies - p.copies,
+                  // The resolve count can restart between two hitches (a level load); it wrapped to 2^64 - n.
+                  now.translate_ms - p.translate_ms, now.copies >= p.copies ? now.copies - p.copies : now.copies,
                   double(now.upload - p.upload) / 1048576.0, double(now.tex_upload - p.tex_upload) / 1048576.0,
                   now.wait_ms - p.wait_ms);
       // 0.6.1 (job 1755b): the "state" freezes end where a draw's early submit ends - which phase of Submit took it.
