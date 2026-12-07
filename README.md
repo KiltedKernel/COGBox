@@ -86,7 +86,8 @@ and our own renderer draws every frame on Direct3D 12 (or Vulkan).
 - **Versus bots:** uneven teams and a difficulty per team (Gears 1 too since 0.7.3). **Public Horde stays open** for players to join (Gears 3, experimental).
 - **Your choice of the original's rough edges:** depth of field without the blur, no camera shake from explosions
   (Gears 2), look acceleration off (Gears 3, Judgment), fast menu animations (Gears 2).
-- **Insane from the start**, **achievements** in all four games, chapter select, and an **in-game menu**
+- **Insane from the start**, **achievements** in all four games, the games' own **Chapter Select** (Campaign menu;
+  it lists the chapters your save has reached - COGBox does not unlock the others), and an **in-game menu**
   (Back + Start, or F1) to change settings or quit.
 - **DLC and mods**, every language your copy has, and screenshots with **\\**.
 
