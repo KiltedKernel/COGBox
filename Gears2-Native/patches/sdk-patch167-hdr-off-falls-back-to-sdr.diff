@@ -1,0 +1,39 @@
+diff --git a/src/ui/d3d12/d3d12_presenter.cpp b/src/ui/d3d12/d3d12_presenter.cpp
+--- a/src/ui/d3d12/d3d12_presenter.cpp
++++ b/src/ui/d3d12/d3d12_presenter.cpp
+@@ -494,6 +494,10 @@
+       const bool set = can && SUCCEEDED(paint_context_.swap_chain->SetColorSpace1(hdr10));
+       REXLOG_INFO("D3D12Presenter: HDR10 colour space {} (support flags {:X})",
+                   set ? "set" : can ? "NOT set (SetColorSpace1 failed)" : "not supported by the output", support);
++      if (!set) {   // COGBox patch 167 (GitHub #594): SDR for this run rather than PQ codes shown as SDR
++        REXLOG_WARN("D3D12Presenter: HDR is off in Windows / the compositor - this run uses SDR (patch 167)");
++        REXCVAR_SET(present_hdr, false);
++      }
+     }
+     // From now on, in case of any failure, DestroySwapChain must be called
+     // before returning.
+diff --git a/src/ui/vulkan/vulkan_presenter.cpp b/src/ui/vulkan/vulkan_presenter.cpp
+--- a/src/ui/vulkan/vulkan_presenter.cpp
++++ b/src/ui/vulkan/vulkan_presenter.cpp
+@@ -1332,11 +1332,17 @@
+               format.format == VK_FORMAT_A2R10G10B10_UNORM_PACK32);
+     });
+     if (hdr == surface_formats.end()) {
+-      REXLOG_ERROR("VulkanPresenter: HDR10 requested but no 10-bit ST2084 surface format is available; enable Windows/compositor HDR or disable HDR in COGBox");
+-      return VK_NULL_HANDLE;
++      // COGBox patch 167 (GitHub #594): no HDR10 surface (Windows / the compositor - Steam Game Mode, gamescope - has
++      // HDR off). Patch 86 refused the swap chain here, so the window stayed black for the whole run. Now the run
++      // goes on in SDR: the format chosen above is kept and present_hdr is turned off for this run, so the renderer
++      // (which reads it after the first swap chain) makes an SDR picture instead of PQ codes.
++      REXLOG_WARN("VulkanPresenter: HDR10 requested but no 10-bit ST2084 surface format is available (HDR is off in "
++                  "Windows / the compositor) - this run uses SDR (patch 167, GitHub #594)");
++      REXCVAR_SET(present_hdr, false);
++    } else {
++      image_format = *hdr;
++      REXLOG_INFO("VulkanPresenter: HDR10 ST2084 colour space selected (format {})", int(image_format.format));
+     }
+-    image_format = *hdr;
+-    REXLOG_INFO("VulkanPresenter: HDR10 ST2084 colour space selected (format {})", int(image_format.format));
+   }
+ 
+   // Get presentation modes.

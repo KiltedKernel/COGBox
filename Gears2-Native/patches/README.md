@@ -547,3 +547,10 @@ Gears 3 and Judgment use the same runtime.
   interpreter recursing. A write finished inside the call; on the console XAM finishes it later. With
   `--cogbox_achievement_write_async` (on by default; Gears 3 only, XGI message 0x000B0008 only) the overlapped finishes
   on the dispatch thread (FIFO, no delay) with the same result. Syntax-checked (clang, Linux).
+- `sdk-patch167-hdr-off-falls-back-to-sdr.diff` (0.7.4, GitHub #594; after 159; numbered after 0.7.4-prep's 160-166;
+  NEEDS A NEW RUNTIME): HDR on in COGBox but off in Windows / the compositor (Steam Game Mode, gamescope) gave a black
+  window for the whole run on Vulkan: patch 86 refused the swap chain when no 10-bit ST2084 surface format exists. Now
+  the presenter keeps the SDR format it chose, logs `HDR10 requested but no ... - this run uses SDR (patch 167)` and
+  turns `present_hdr` off for that run, so the renderer (it reads the switch after the first swap chain) makes an SDR
+  picture. The D3D12 presenter does the same when the output can't take the HDR10 colour space (before, it kept an SDR
+  swap chain and was sent PQ codes). Apply in the SDK root (`git apply`); `linux/setup-sdk.sh` applies it too.
