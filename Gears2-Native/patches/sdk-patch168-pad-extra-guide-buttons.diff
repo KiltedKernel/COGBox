@@ -1,0 +1,27 @@
+diff --git a/src/input/sdl/sdl_input_driver.cpp b/src/input/sdl/sdl_input_driver.cpp
+--- a/src/input/sdl/sdl_input_driver.cpp
++++ b/src/input/sdl/sdl_input_driver.cpp
+@@ -45,6 +45,12 @@
+ 
+ REXCVAR_DEFINE_STRING(hid_mappings_file, "gamecontrollerdb.txt", "Input",
+                       "Path to SDL gamecontroller mappings file");
++// COGBox SDK patch 168 (GitHub #596): the SDK maps SDL's MISC1 (DualSense Mute, Xbox Series Share, Switch Capture) and
++// the PlayStation touchpad click to Guide as well as the Guide / PS button itself, so all three open COGBox's Social
++// page. Off: only the Guide / PS button is Guide; the other two do nothing.
++REXCVAR_DEFINE_BOOL(pad_extra_guide_buttons, true, "Input",
++                    "Mute / Share / Capture (SDL MISC1) and the PlayStation touchpad click also act as the Guide button "
++                    "(false: only the Guide / PS button)");
+ 
+ namespace rex::input::sdl {
+ 
+@@ -965,6 +971,10 @@
+     return;
+   }
+   auto xbutton = xbutton_lookup.at(event.gbutton.button);
++  if (!REXCVAR_GET(pad_extra_guide_buttons) && (event.gbutton.button == SDL_GAMEPAD_BUTTON_MISC1 ||
++                                                  event.gbutton.button == SDL_GAMEPAD_BUTTON_TOUCHPAD)) {
++    return;   // COGBox patch 168 (GitHub #596)
++  }
+   // Pressed or released?
+   if (event.gbutton.down) {
+     // COGBox social step 5: Guide is always kept here; InputSystem::GetState hides it from the game unless

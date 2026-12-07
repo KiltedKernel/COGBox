@@ -554,3 +554,8 @@ Gears 3 and Judgment use the same runtime.
   turns `present_hdr` off for that run, so the renderer (it reads the switch after the first swap chain) makes an SDR
   picture. The D3D12 presenter does the same when the output can't take the HDR10 colour space (before, it kept an SDR
   swap chain and was sent PQ codes). Apply in the SDK root (`git apply`); `linux/setup-sdk.sh` applies it too.
+- `sdk-patch168-pad-extra-guide-buttons.diff` (0.7.4, GitHub #596; after 167; NEEDS A NEW RUNTIME): the SDK's SDL
+  driver (upstream table, bd833a2a) maps MISC1 (DualSense Mute, Xbox Series Share, Switch Capture) and the PlayStation
+  touchpad click to Guide too, so each opened COGBox's Social page. New `--pad_extra_guide_buttons` (default true = as
+  before, so a pad whose Guide / PS button Steam keeps for itself still has a Guide); false = only the Guide / PS button.
+  Apply in the SDK root (`git apply`); `linux/setup-sdk.sh` applies it too.
