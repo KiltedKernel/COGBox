@@ -13323,7 +13323,12 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     if (has_target && width_samples <= 160) return "small render target";
     if (psg && psg->memexport) return "pixel memexport";
     if (vsg.memexport && !vs_drawn) return "new memexport VS";  // a recurring target says nothing about exports
-    if (!recurring && !vs_drawn && REXCVAR_GET(gow2_renderer_standin_new_vs)) return "new VS, not drawn recently";  // 0132
+    if (!recurring) {
+      if (!vs_drawn && REXCVAR_GET(gow2_renderer_standin_new_vs)) return "new VS, not drawn recently";  // 0132
+      // Edge bb7fe5d1: a one-off render to a texture keeps what a skipped draw left out even when its vertex shader was
+      // drawn before, so any draw to a target not drawn recently waits (a drawn memexport VS still skips, above).
+      if (REXCVAR_GET(gow2_renderer_standin_not_recent)) return "not drawn recently";
+    }
     return nullptr;
   }
 
