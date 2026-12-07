@@ -10905,6 +10905,10 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     // thread, or the stand-in wait below) has it put first in the workers' queue and binds it late: the recording thread
     // waits for it where it is bound, so the frame's waited-for pipelines build in parallel while the frame records.
     // A stand-in pipeline (the VS interpreter / PS placeholder) never does. Backends without it: false, as before.
+    // Differences from Edge and from the switch-off path (why it stays off): Edge waits without limit; ours drops a
+    // draw that misses the frame's shared budget (2 s for a "must" one, so memory-export draws can be dropped, where
+    // standin_once below always builds them). A late request returns not pending, so the stand-in budget block below
+    // (per-category budgets, the full-screen budget, GitHub #287's long wait, the standin_bounded_* stats) is skipped.
     const bool late_ok = !stand_in_pipeline && backend_->LateBindAvailable();
     gpu::PipelineHandle pipeline = 0;
     if (late_ok && (!async_pso || standin_bounded)) {

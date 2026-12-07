@@ -472,7 +472,12 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_vulkan_late_bind, false, "Gears2",
                     "workers' queue and bound late, so the frame's waited-for pipelines are built in parallel while the "
                     "frame is recorded, and the recording thread waits for each where it binds it (within "
                     "--gow2_renderer_vulkan_late_bind_wait_ms a frame; memory-export draws up to 2 s). Other draws of "
-                    "such a pipeline in the frame bind it late too instead of being skipped. false (default) = as before");
+                    "such a pipeline in the frame bind it late too instead of being skipped. NOT Edge's behaviour: Edge "
+                    "waits without limit for every late pipeline; this drops a draw whose pipeline misses the frame's "
+                    "shared budget (or 2 s for a must-draw). It also bypasses the stand-in budget block (per-category "
+                    "budgets, the full-screen budget and GitHub #287's full-screen long wait, standin_bounded_* stats), "
+                    "so a full-screen black flash can come back, and memory-export draws, which are otherwise always "
+                    "built, are dropped after 2 s. Experimental; false (default) = as before");
 REXCVAR_DEFINE_DOUBLE(gow2_renderer_vulkan_late_bind_wait_ms, 10.0, "Gears2",
                       "With --gow2_renderer_vulkan_late_bind: the most the recording thread waits in a frame, in total, "
                       "for late-bound pipelines; a draw whose pipeline is not ready by then is left out, as a stand-in "
