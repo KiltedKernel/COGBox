@@ -9,7 +9,7 @@
 #include "crash_dump.h"
 #include "social_model.h"   // kPreferLobbyPrefix (0.6.4)
 #include "mod_conflicts.h"   // the mods' folders listed again when a game closes
-#include "crash_hints.h"   // GitHub #456: out of memory read from the log
+#include "crash_hints.h"   // GitHub #456: out of memory read from the log; #598: a missing game file
 
 #include <windows.h>
 #ifdef COGBOX_WIN32_SHIM
@@ -1007,6 +1007,11 @@ void play_poll(App &a)
         const std::string advice = tu_mismatch_advice(a, g);   // 0.7.2: which file to replace
         if (!advice.empty()) what += ". " + advice;   // (ends with its own '.': the line below adds none then)
     }
+    // GitHub #598: the game's "Disc Read Error" - a file it asked for isn't in the game folder. Said instead of the exit
+    // code / crash guesses above (the exit code is 1; before SDK patch 165 it was an abort() crash a few seconds later).
+    std::string missingPath;
+    if (const int missing = crash_hints::log_missing_game_file(log, missingPath))
+        what = crash_hints::missing_game_file_text(missing, missingPath);
     if (!crash.empty()) what += "; it wrote a crash report";
     ask(a, "crash", g, std::string(d.name) + " closed",
         std::string(d.name) + " closed unexpectedly: " + what + (what.empty() || what.back() != '.' ? "." : "") + "\n\n" + (untested_version(a, g) ?

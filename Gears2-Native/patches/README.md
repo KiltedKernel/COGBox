@@ -559,3 +559,12 @@ Gears 3 and Judgment use the same runtime.
   touchpad click to Guide too, so each opened COGBox's Social page. New `--pad_extra_guide_buttons` (default true = as
   before, so a pad whose Guide / PS button Steam keeps for itself still has a Guide); false = only the Guide / PS button.
   Apply in the SDK root (`git apply`); `linux/setup-sdk.sh` applies it too.
+- `sdk-patch165-dirty-disc-clean-exit.diff` (0.7.4, GitHub #598; numbered after the helper's 159 / 160 and the ReXGlue
+  PR ports 161-164; applies on its own after 158): `XamShowDirtyDiscErrorUI` ended the process with `exit(1)` on the
+  guest thread while the others still ran, so a static destructor / atexit handler hit abort() - a 0xC0000409
+  fail-fast crash report ~6 s after the "Disc Read Error" box. It now ends like Exit Game (patch 73 / main_menu_exit):
+  log flushed, `TerminateProcess(..., 1)` (other systems `_exit(1)`), exit code 1 as before. `NtCreateFile` keeps the
+  last path that failed with 0xC0000034 / 0xC000003A (the thread's own first, else any thread's) and the handler logs
+  `missing game file: <path>` first; the launcher (crash_hints.h) turns that line, or on an older runtime the failed
+  open before the error, into "the game file X is missing - extract the game again". Needs a runtime rebuild, in its
+  own job (never in a release build).
