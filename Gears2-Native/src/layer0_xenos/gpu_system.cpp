@@ -573,14 +573,15 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
     REXLOG_INFO("gow2_gpu: SetInterruptCallback({:08X}, {:08X})", callback, user_data);
   }
   void InitializeRingBuffer(uint32_t ptr, uint32_t size_log2) override {
-    // A new ring starts empty: both pointers go back to 0. The worker idles on the 0xBAADF00D write pointer while the
-    // ring changes, so it never runs the old write pointer against the new ring.
+    // A new ring starts empty: both pointers go back to 0 and its memory is cleared (Xenia Edge bc33e74f / its
+    // InitializeRingBuffer). The worker idles on the 0xBAADF00D write pointer while the ring changes, so it never runs
+    // the old write pointer against the new ring, and a range it was already running cannot move the new ring's read
+    // pointer (RingPointers' generation; gpu_ring.h says what stays racy).
     write_index_.store(0xBAADF00D);
-    read_index_ = 0;
-    ring_ptr_ = ptr;
-    ring_bytes_ = uint32_t(1) << (size_log2 + 3);
+    const uint32_t bytes = uint32_t(1) << (size_log2 + 3);
+    ring_.Reinit(memory_ ? memory_->TranslatePhysical<uint8_t*>(ptr & 0x1FFFFFFFu) : nullptr, ptr, bytes);
     write_index_.store(0);
-    REXLOG_INFO("gow2_gpu: ring buffer at {:08X}, {} bytes", ptr, ring_bytes_);
+    REXLOG_INFO("gow2_gpu: ring buffer at {:08X}, {} bytes", ptr, bytes);
   }
   void EnableReadPointerWriteBack(uint32_t ptr, uint32_t block_size_log2) override {
     read_ptr_writeback_ = ptr;
@@ -744,28 +745,33 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
   // ---- threads ----
   void WorkerMain() {
     while (worker_running_) {
-      uint32_t write = write_index_.load();
-      if (write == 0xBAADF00D || read_index_ == write || !ring_ptr_) {
-        uint32_t loops = 0;
-        do {  // spin, then sleep on the event (CommandProcessor::WorkerThreadMain)
-          if (loops > 500) rex::thread::Wait(write_event_.get(), true, std::chrono::milliseconds(5));
-          rex::thread::MaybeYield();
-          ++loops;
-          write = write_index_.load();
-        } while (worker_running_ && (write == 0xBAADF00D || read_index_ == write || !ring_ptr_));
-        if (!worker_running_) break;
+      // The ring (pointer, size, read pointer) and the write pointer, taken as a pair: the ring is read again after the
+      // write pointer and, if InitializeRingBuffer ran in between, taken afresh, so an old write pointer never runs
+      // against a new ring.
+      xenos::gpu_ring::RingPointers::Snapshot ring;
+      uint32_t write = 0;
+      for (uint32_t loops = 0;; ++loops) {  // spin, then sleep on the event (CommandProcessor::WorkerThreadMain)
+        ring = ring_.Get();
+        write = write_index_.load();
+        const bool idle = write == 0xBAADF00D || ring.read == write || !ring.ptr ||
+                          ring_.Get().generation != ring.generation;
+        if (!idle || !worker_running_) break;
+        if (loops > 500) rex::thread::Wait(write_event_.get(), true, std::chrono::milliseconds(5));
+        rex::thread::MaybeYield();
       }
+      if (!worker_running_) break;
       rex::graphics::DrawObserver* observer = rex::graphics::GetDrawObserver();
       if (!observer) {
         if (no_observer_++ == 0)
           REXLOG_ERROR("gow2_gpu: no draw observer - nothing runs the ring (needs --gow2_pm4_execute)");
-        read_index_ = write;  // drop it rather than spin
+        // drop it rather than spin
       } else {
-        observer->OnPrimaryRange(ring_ptr_ & 0x1FFFFFFF, ring_bytes_ / 4, read_index_, write);
-        read_index_ = write;
+        observer->OnPrimaryRange(ring.ptr & 0x1FFFFFFF, ring.bytes / 4, ring.read, write);
       }
+      // The ring was set up again while this range ran: the new ring's read pointer stays at 0, nothing is written back.
+      if (!ring_.Advance(ring, write)) continue;
       if (read_ptr_writeback_) {
-        const uint32_t be = std::byteswap(read_index_);
+        const uint32_t be = std::byteswap(write);
         // Job 173 (split): the title sees the read pointer move once our renderer thread got there - it reuses the
         // ring's space after that, including vertex data the renderer still reads (DrawPrimitiveUP copies).
         if (!XenosPm4DeferWrite(read_ptr_writeback_ & 0x1FFFFFFFu, &be, 4))
@@ -836,7 +842,8 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
   rex::system::object_ref<rex::system::XHostThread> worker_, vsync_thread_;
   std::atomic<bool> worker_running_{false}, vsync_running_{false};
   std::atomic<uint32_t> write_index_{0xBAADF00D}, counter_{0};
-  uint32_t read_index_ = 0, ring_ptr_ = 0, ring_bytes_ = 0, read_ptr_writeback_ = 0;
+  xenos::gpu_ring::RingPointers ring_;  // the primary ring and its read pointer (InitializeRingBuffer / WorkerMain)
+  uint32_t read_ptr_writeback_ = 0;
   std::atomic<uint64_t> interrupt_target_{0};  // user data << 32 | callback (SetInterruptCallback)
   uint64_t interrupts_ = 0, unexpected_ = 0, no_observer_ = 0;
   bool vsync_ = true;

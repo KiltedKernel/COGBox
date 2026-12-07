@@ -1,8 +1,12 @@
-// Unit tests for xenos/gpu_ring.h (our graphics system's scratch register write-back). Game-free. Our code (MIT).
+// Unit tests for xenos/gpu_ring.h (our graphics system's ring pointers and scratch register write-back). Game-free.
+// Our code (MIT).
 #include <catch2/catch_test_macros.hpp>
 
+#include <atomic>
 #include <cstdint>
 #include <cstring>
+#include <thread>
+#include <vector>
 
 #include "xenos/gpu_ring.h"
 
@@ -48,4 +52,57 @@ TEST_CASE("scratch write-back: on takes SCRATCH_UMSK bits 16-17 and aligns SCRAT
   const gr::ScratchStore off = gr::ScratchWriteBack(0x2000'0040u, 2u << 16, 5, v, false);
   CHECK(on.address == off.address);
   CHECK(on.host_value == off.host_value);
+}
+
+TEST_CASE("ring reinit: pointers back to 0 and the new ring cleared", "[gpu_ring][ring]") {
+  gr::RingPointers ring;
+  std::vector<uint8_t> mem(256, 0xAB);
+  ring.Reinit(mem.data(), 0x1000, 128);
+  const gr::RingPointers::Snapshot s = ring.Get();
+  CHECK(s.ptr == 0x1000);
+  CHECK(s.bytes == 128);
+  CHECK(s.read == 0);
+  for (size_t i = 0; i < mem.size(); ++i) CHECK(mem[i] == (i < 128 ? 0x00 : 0xAB));  // the ring only
+  CHECK(ring.Advance(s, 40));
+  CHECK(ring.Get().read == 40);
+  ring.Reinit(nullptr, 0x2000, 64);  // no memory (not mapped): pointers only
+  CHECK(ring.Get().read == 0);
+  CHECK(ring.Get().ptr == 0x2000);
+}
+
+TEST_CASE("ring reinit: a range that was running cannot move the new ring's read pointer", "[gpu_ring][ring]") {
+  gr::RingPointers ring;
+  ring.Reinit(nullptr, 0x1000, 1024);
+  const gr::RingPointers::Snapshot running = ring.Get();  // the worker took the old ring
+  ring.Reinit(nullptr, 0x3000, 1024);                       // the title sets it up again meanwhile
+  CHECK_FALSE(ring.Advance(running, 200));                  // the worker's late write of the old write pointer
+  CHECK(ring.Get().read == 0);
+  CHECK(ring.Get().ptr == 0x3000);
+  CHECK(ring.Get().generation == running.generation + 1);
+  CHECK(ring.Advance(ring.Get(), 8));
+  CHECK(ring.Get().read == 8);
+}
+
+TEST_CASE("ring reinit: worker and title threads together", "[gpu_ring][ring]") {
+  // A worker advances as fast as it can while the title reinitialises; after the title's last Reinit nothing stale
+  // lands, and every Advance that succeeded was against the generation current at the time.
+  gr::RingPointers ring;
+  ring.Reinit(nullptr, 0x1000, 4096);
+  std::atomic<bool> stop{false};
+  std::thread worker([&] {
+    while (!stop.load()) {
+      const gr::RingPointers::Snapshot s = ring.Get();
+      ring.Advance(s, (s.read + 4) % 1024 + 4);  // never 0
+    }
+  });
+  for (int i = 0; i < 2000; ++i) ring.Reinit(nullptr, 0x1000 + uint32_t(i) * 0x1000, 4096);
+  stop = true;
+  worker.join();
+  const gr::RingPointers::Snapshot last = ring.Get();
+  CHECK(last.ptr == 0x1000 + 1999u * 0x1000);
+  CHECK(last.generation == 2001);
+  // Read is 0 or the worker's own progress on the last ring, never a value carried over: check by a fresh stale try.
+  ring.Reinit(nullptr, 0x9000, 4096);
+  CHECK_FALSE(ring.Advance(last, 123));
+  CHECK(ring.Get().read == 0);
 }
