@@ -312,6 +312,22 @@ extern "C" void sub_823C4458(PPCContext& ctx, uint8_t* base) {
   }
   __imp__sub_823C4458(ctx, base);
 }
+// GitHub #507 (Carmine checkpoint crash, six Dec 3 crash reports, DX12 + Vulkan, every texture memory size): the fault
+// at guest 0x828070C4 is `li r5,3; stw r5,0(0)` - the game's own deliberate crash at the end of sub_82806F30, its
+// allocator's out-of-memory handler (format at 0x82177528 "OOM: Ran out of memory trying to allocate %i bytes";
+// callers: sub_828073C0, the allocator, when a page or a large block can't be had from the system). The game writes
+// that line only to its own Launch.log, so the player's gow2.log never said what failed. Read-only: the size and the
+// caller, logged before the original runs (and crashes as before).
+extern "C" void __imp__sub_82806F30(PPCContext& ctx, uint8_t* base);
+extern "C" void sub_82806F30(PPCContext& ctx, uint8_t* base) {
+  static std::atomic<uint32_t> n{0};
+  if (n.fetch_add(1, std::memory_order_relaxed) < 4)
+    REXLOG_ERROR("gow2_oom: the game ran out of memory allocating {} bytes (0x{:X}; its allocator sub_82806F30, "
+                 "called from {:08X}) - the game ends itself next (GitHub #507)",
+                 ctx.r4.u32, ctx.r4.u32, uint32_t(ctx.lr));
+  rex::FlushLogging();
+  __imp__sub_82806F30(ctx, base);
+}
 extern "C" void __imp__sub_828170F0(PPCContext& ctx, uint8_t* base);
 extern "C" void sub_82992348(PPCContext& ctx, uint8_t* base);
 extern "C" void sub_828170F0(PPCContext& ctx, uint8_t* base) {
