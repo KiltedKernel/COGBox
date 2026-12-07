@@ -21,8 +21,8 @@ rsync -rlc --delete --itemize-changes \
   --exclude='/Gears2-Native/third_party/rexglue-sdk' --exclude='/Gears2-Native/third_party/stb' \
   --exclude='/linux/appimage/work/' --exclude='/out/' --exclude='/*/generated/' \
   "${NEW%/}/" "${KEPT%/}/" > "$LOG"
-echo "  $(grep -c '^>f' "$LOG") file(s) changed or new, $(grep -c '^\*deleting' "$LOG") removed:"
-grep -E '^(>f|\*deleting)' "$LOG" | head -40 | sed 's/^/    /'
+echo "  $(grep -c '^>f' "$LOG" || true) file(s) changed or new, $(grep -c '^\*deleting' "$LOG" || true) removed:"
+grep -E '^(>f|\*deleting)' "$LOG" | head -40 | sed 's/^/    /' || true   # no changes = grep finds nothing (pipefail)
 # the codegen output must survive the sync (0.7.4): no deletion under any generated/ folder
 if grep -E '^\*deleting +[^/]+/generated/' "$LOG"; then
   echo "linux/ci/sync-source.sh: the sync removed generated code - the exclude above is missing" >&2
