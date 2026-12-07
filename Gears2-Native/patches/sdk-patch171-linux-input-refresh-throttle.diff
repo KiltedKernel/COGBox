@@ -1,0 +1,21 @@
+diff --git a/src/input/input_system.cpp b/src/input/input_system.cpp
+index f0672192..eb51bec3 100644
+--- a/src/input/input_system.cpp
++++ b/src/input/input_system.cpp
+@@ -310,6 +310,16 @@ void InputSystem::SetDeviceAssignment(std::unique_ptr<DeviceAssignment> assignme
+ 
+ void InputSystem::RefreshDevices() {
+   std::lock_guard<std::recursive_mutex> lock(mutex_);
++  // COGBox SDK patch 40: re-enumerate at most every 250 ms. Every XInput call refreshed the list, building and freeing
++  // three vectors each time; a game that polls the pad in its main loop (Gears 1: about a third of that thread's
++  // time, job 699 profile) paid it on every call. A pad plugged in or out still shows within a quarter second.
++  // (Patch 171: this block was only in the Windows SDK tree; the Linux setup applies it here.)
++  static std::chrono::steady_clock::time_point last_refresh{};
++  const auto refresh_now = std::chrono::steady_clock::now();
++  if (!devices_.empty() && refresh_now - last_refresh < std::chrono::milliseconds(250)) {
++    return;
++  }
++  last_refresh = refresh_now;
+   std::vector<DeviceInfo> seen;
+   std::vector<InputDriver*> owners;
+   std::vector<DeviceInfo> enumerated;
