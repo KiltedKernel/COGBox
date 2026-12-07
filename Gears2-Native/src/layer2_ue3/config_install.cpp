@@ -74,6 +74,11 @@ static std::string HostRel(std::string s) {
   return s;
 }
 REXCVAR_DEFINE_BOOL(gow_main_menu_exit, true, "ui", "Add Exit Game to the main menu; restart");
+REXCVAR_DEFINE_BOOL(gow2_game_logs, true, "Gears2",
+                    "GitHub #507: the game's own log folder (D:\\GearGame\\Logs, read-only on the disc) is a writable "
+                    "folder game-logs in the session folder, so the game's own fatal-error line (an out-of-memory "
+                    "size, for one) is kept; false = the game's folder as it is (its writes fail there)");
+REXCVAR_DECLARE(std::string, gow2_crash_dir);
 REXCVAR_DEFINE_BOOL(gow2_horde_bots, false, "Gears2",
                     "GitHub #237 (francoissubke-blip's tip, as Gears 3's --gow3_horde_bots): Back shows the scoreboard and, in "
                     "a Horde game this PC hosts, fills the team to five with bots (the game's Friends exec); nothing in "
@@ -1237,6 +1242,34 @@ void AddPackagePatch(rex::Runtime* runtime, std::map<std::string, std::filesyste
   REXLOG_INFO("{}: {}: {} patch(es), {} bytes -> {} (served through the mods' folder view)", what, real, applied,
               bytes.size(), out.string());
 }
+// GitHub #507: Gears 2's own fatal errors (its out-of-memory handler at Riftworm) are written only to its Launch.log in
+// D:\GearGame\Logs. The game drive is read-only, so the folder can't be made, Launch_2..31.log are tried and the reason
+// is lost before the deliberate crash. A writable host folder in the session folder takes that path (the game creating
+// the folder then finds it there). With mods on, D:\GearGame may resolve through a mod folder view first (the links
+// are an unordered map), so each view's \Logs points there too. Reading the game's own files is unchanged.
+void InstallGameLogsRedirect(rex::Runtime* runtime) {
+  namespace fs = std::filesystem;
+  if (!REXCVAR_GET(gow2_game_logs)) return;
+  const std::string session = REXCVAR_GET(gow2_crash_dir);
+  const fs::path host = (session.empty() ? runtime->user_data_root() : fs::path(session)) / "game-logs";
+  std::error_code ec;
+  fs::create_directories(host, ec);
+  if (ec) {
+    REXLOG_WARN("gow2_game_logs: could not make {} ({}) - the game's log folder stays read-only", rex::path_to_utf8(host),
+                ec.message());
+    return;
+  }
+  constexpr const char* kLogsDevice = "\\Device\\CogboxGameLogs";
+  auto dev = std::make_unique<rex::filesystem::HostPathDevice>(kLogsDevice, host, /*read_only=*/false);
+  if (!dev->Initialize() || !runtime->file_system()->RegisterDevice(std::move(dev))) {
+    REXLOG_WARN("gow2_game_logs: could not set up {} - the game's log folder stays read-only", rex::path_to_utf8(host));
+    return;
+  }
+  runtime->file_system()->RegisterSymbolicLink(std::string(kGameDevice) + "\\GearGame\\Logs", kLogsDevice);
+  for (int i = 0; i < 16; ++i)   // the mods' folder views (InstallModOverlay names them Ue3ModOverlay0..)
+    runtime->file_system()->RegisterSymbolicLink("\\Device\\Ue3ModOverlay" + std::to_string(i) + "\\Logs", kLogsDevice);
+  REXLOG_INFO("gow2_game_logs: the game's D:\\GearGame\\Logs is {} (GitHub #507)", rex::path_to_utf8(host));
+}
 }  // namespace
 
 void Ue3InstallConfigEditsIfRequested(rex::Runtime* runtime) {
@@ -1261,6 +1294,7 @@ void Ue3InstallConfigEditsIfRequested(rex::Runtime* runtime) {
       }
     }
   } modsAtEnd{runtime, &mods, &modDirs};
+  InstallGameLogsRedirect(runtime);   // GitHub #507 (before the game opens any file; independent of the mods)
   if (REXCVAR_GET(gow2_split_vertical))   // GitHub #420 (task 6b)
     AddPackagePatch(runtime, &mods, gow2::kSplitVerticalPackagePatch, "gow2_split_vertical");
   if (gow2::PauseFullscreenWanted(REXCVAR_GET(gow2_pause_fullscreen), rex::cvar::Query<uint32_t>("local_players")))
