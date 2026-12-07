@@ -872,6 +872,13 @@ std::vector<Option> make_options(Game g) {
                "speaker or one ear. 7.1 surround is for 7.1 speakers: the surround channels play on both the side and "
                "back speakers.", 0),
         "audiochannels");
+    // GitHub #601: crackling on a slow CPU - the runtime's queue of 5.3 ms frames (audio_maxqframes, default 8 = ~43 ms).
+    add(choice("AudioBuffer", "Audio buffer", Tab::Audio, SH,
+               { "Normal", "Large", "Larger" }, 0,
+               "How much sound is prepared ahead. Normal is the game's usual amount. If the sound crackles or breaks up, "
+               "especially on an older processor, try Large, then Larger: they hide short slowdowns at the cost of the "
+               "sound coming a little later (about 40 or 130 ms more).", 0),
+        "audiobuffer");
     add(make("NightMode", "Night mode", Tab::Audio, Kind::Bool, SH, 0,
              "Evens out the volume: quiet dialogue comes up and explosions and gunfire are softer, so you can play at a "
              "low volume without missing speech or waking anyone.", 0),
@@ -3233,6 +3240,11 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
         static const int k_channels[5] = { 0, 1, 2, 6, 8 };   // Automatic, Mono, Stereo, 5.1, 7.1
         const int c = std::max(0, std::min(4, s.i("AudioChannels")));
         if (c > 0) a.push_back("--audio_channels=" + std::to_string(k_channels[c]));
+    }
+    if (avail("AudioBuffer")) {
+        static const int k_frames[3] = { 8, 16, 32 };   // Normal (the runtime's default: nothing sent), Large, Larger
+        const int c = std::max(0, std::min(2, s.i("AudioBuffer")));
+        if (c > 0) a.push_back("--audio_maxqframes=" + std::to_string(k_frames[c]));
     }
     if (on("NightMode")) a.push_back("--audio_night_mode=true");
     // Shagg 23 Nov: the game's own sliders (0 = the game's own value: nothing sent)

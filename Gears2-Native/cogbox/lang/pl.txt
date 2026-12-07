@@ -2174,3 +2174,8 @@ Shows the crosshair. Off hides only the crosshair: the ammo counter, the active 
 # 0.7.4 (GitHub #549)
 Beta rewards = Nagrody z bety
 Unlocks the rewards of Gears 3's 2011 beta, which can't be earned any more: the Beta Tester medal, the Gold Retro Lancer, the Flaming weapon skins and Thrashball Cole. The game grants them at sign-in. = Odblokowuje nagrody z bety Gears 3 z 2011 roku, których nie da się już zdobyć: medal Beta Tester, Gold Retro Lancer, skórki broni Flaming i Thrashball Cole'a. Gra przyznaje je przy logowaniu.
+# GitHub #601
+Audio buffer = Bufor dźwięku
+Large = Duży
+Larger = Większy
+How much sound is prepared ahead. Normal is the game's usual amount. If the sound crackles or breaks up, especially on an older processor, try Large, then Larger: they hide short slowdowns at the cost of the sound coming a little later (about 40 or 130 ms more). = Ile dźwięku jest przygotowywane z wyprzedzeniem. Normalny to zwykła ilość gry. Jeśli dźwięk trzeszczy lub się rwie, zwłaszcza na starszym procesorze, wypróbuj Duży, a potem Większy: maskują krótkie spowolnienia kosztem nieco późniejszego dźwięku (o około 40 lub 130 ms).
