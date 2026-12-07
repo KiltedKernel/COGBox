@@ -553,6 +553,12 @@ target_include_directories(gn_disasm_check PRIVATE src/layer0_xenos/include)
 # third_party\dxc-<version>; run: gn_hlsl_check <corpus> <out> --dxc <dxc.exe> [--shard i/n]).
 add_executable(gn_hlsl_check tools/gn_hlsl_check.cpp src/layer0_xenos/ucode.cpp src/layer0_xenos/hlsl.cpp)
 target_include_directories(gn_hlsl_check PRIVATE src/layer0_xenos/include)
+# The SPIR-V translator (spirv_xlat) over a shader corpus: what it makes and what it refuses, by reason
+# (run: gn_xlat_check <corpus of vs_*.bin / ps_*.bin> [out_spv_dir]; check the modules with spirv-val).
+add_executable(gn_xlat_check tools/gn_xlat_check.cpp src/layer0_xenos/ucode.cpp src/layer0_xenos/ucode_analysis.cpp
+    src/layer0_xenos/spirv_xlat.cpp src/layer0_xenos/spirv_xlat_alu.cpp src/layer0_xenos/spirv_xlat_fetch.cpp
+    src/layer0_xenos/spirv_xlat_builder.cpp)
+target_include_directories(gn_xlat_check PRIVATE src/layer0_xenos/include src/layer0_xenos)
 
 # Stage 3 S3.4: GPU (D3D12/DXIL) vs the SDK's CPU ShaderInterpreter (patched source, SDK patches 7-8), per shader.
 set(REXGLUE_SDK_SRC ${CMAKE_SOURCE_DIR}/third_party/rexglue-sdk)
