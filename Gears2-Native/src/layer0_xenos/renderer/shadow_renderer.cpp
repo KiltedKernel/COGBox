@@ -767,6 +767,7 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
       }
     }
     const uint32_t scale_threshold = uint32_t(std::max(REXCVAR_GET(gow2_renderer_resolution_scale_threshold), 0));
+    transfer_centre_ = REXCVAR_GET(gow2_renderer_scaled_transfer_centre);  // Edge 9e0c1df6
     rts_ = std::make_unique<rr::RenderTargetCache>(*backend_, REXCVAR_GET(gow2_renderer_d24s8_exact), res_scale_,
                                                    scale_threshold);
     rts_->SetTargetedInvalidation(REXCVAR_GET(gow2_renderer_ownership_targeted));
@@ -1439,10 +1440,12 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   uint2 hp = uint2(pos.xy);
   uint2 p = hp / rs, sub = hp % rs;
   uint rss = t3.y != 0u ? t3.y : rs;  // the source target's scale (per-target scale threshold)
+  // t3.z = 1: from a larger scale, the centre sample of the block (Edge 9e0c1df6), as kTransferPs.
+  uint2 ssub = (t3.z != 0u && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;
   uint2 smp = p * 2u + uint2(s & 1u, s >> 1u);
   uint tile = (t0.x + (smp.y / 16u) * t0.y + smp.x / 80u) % XE_EDRAM_TILES;
   uint rel = (tile + XE_EDRAM_TILES - t0.z) % XE_EDRAM_TILES;
-  uint2 q = uint2((rel % t0.w) * 80u + smp.x % 80u, (rel / t0.w) * 16u + smp.y % 16u) * rss + (sub * rss) / rs;
+  uint2 q = uint2((rel % t0.w) * 80u + smp.x % 80u, (rel / t0.w) * 16u + smp.y % 16u) * rss + ssub;
   return xe_src.Load(int3(q, 0));
 }
 )", gpu::ShaderStage::kPixel);
@@ -11891,7 +11894,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                       tile_w, from_depth ? 1u : 0u, from_depth ? DepthFlags(src.key.storage_class) : src.key.storage_class,
                       dst.key.storage_class, src_bits ? 1u : 0u,
                       src64 ? 1u : 0u,  // patch 0005: t2.y
-                      same_layout ? 1u : 0u, 0u, dst.scale, src.scale};
+                      same_layout ? 1u : 0u, 0u, dst.scale, src.scale, transfer_centre_ ? 1u : 0u};
     if (same_layout) ++stats_.word_transfer_fast_same;
     backend_->SetPipeline(it->second);
     backend_->SetConstants(gpu::ShaderStage::kPixel, gpu::kCbSystem, c, sizeof(c));
@@ -11931,7 +11934,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     backend_->SetViewport({0.0f, 0.0f, float(dst.width), float(dst.height), 0.0f, 1.0f});
     backend_->SetScissor(rect);
     uint32_t c[16] = {dst.key.base_tiles, dst.pitch_tiles, src.key.base_tiles, src.pitch_tiles, 0u, 0u, 0u, 0u,
-                      0u, 0u, 0u, 0u, dst.scale, src.scale};
+                      0u, 0u, 0u, 0u, dst.scale, src.scale, transfer_centre_ ? 1u : 0u};
     backend_->SetPipeline(it->second);
     backend_->SetConstants(gpu::ShaderStage::kPixel, gpu::kCbSystem, c, sizeof(c));
     backend_->Draw(3);
@@ -11975,7 +11978,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     backend_->SetScissor(rect);
     const uint32_t tile_w = rr::RenderTargetCache::Is64bpp(dst) ? 40u : 80u;
     uint32_t c[16] = {dst.key.base_tiles, dst.pitch_tiles, src.key.base_tiles, src.pitch_tiles, tile_w,
-                      0u, 0u, 0u, 0u, 0u, 0u, 0u, dst.scale, src.scale};
+                      0u, 0u, 0u, 0u, 0u, 0u, 0u, dst.scale, src.scale, transfer_centre_ ? 1u : 0u};
     backend_->SetPipeline(it->second);
     backend_->SetConstants(gpu::ShaderStage::kPixel, gpu::kCbSystem, c, sizeof(c));
     backend_->Draw(3);
@@ -12196,7 +12199,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                       dest_float ? DepthFlags(dst.key.storage_class) : 0u, 0u, 0u,
                       from_colour ? 1u : 0u, from_colour ? src.key.storage_class : 0u, src_bits ? 1u : 0u,
                       (from_colour && rr::RenderTargetCache::Is64bpp(src)) ? 1u : 0u,  // patch 0005: t2.w
-                      dst.scale, src.scale};
+                      dst.scale, src.scale, transfer_centre_ ? 1u : 0u};
     // Job 179: --gow2_renderer_stencil_transfer_bits=1 runs bit passes only for the stencil bits the title ever sets
     // or tests (draws, clears, read masks so far); the others stay 0 from the clear above. Without SV_StencilRef
     // (NVIDIA) each bit is a full pass over the rectangle.
@@ -15405,6 +15408,9 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   std::map<gpu::Format, gpu::PipelineHandle> colour_transfer_bits_pipelines_;
   gpu::ShaderHandle word_transfer_bits_ps_ = 0, colour_transfer_bits_ps_ = 0;
   bool transfer_bits_ = true;
+  // Edge 9e0c1df6 (--gow2_renderer_scaled_transfer_centre): an EDRAM transfer from a target at a larger scale than its
+  // destination reads the centre sample of each block (t3.z of the transfer shaders), not the top-left one.
+  bool transfer_centre_ = true;
   std::map<gpu::Format, gpu::PipelineHandle> colour_transfer_pipelines_;
   std::vector<rr::TileSource> colour_sources_;
   // Transfer pipelines per destination format: [0] depth / one-pass, [1..8] stencil bit passes.

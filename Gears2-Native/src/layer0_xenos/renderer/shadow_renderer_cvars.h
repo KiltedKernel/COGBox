@@ -201,6 +201,7 @@ REXCVAR_DECLARE(bool, gow2_present_native_size);
 REXCVAR_DECLARE(std::string, gow2_present_upscale_filter);
 REXCVAR_DECLARE(double, gow2_present_sharpen);
 REXCVAR_DECLARE(int32_t, gow2_renderer_resolution_scale_threshold);
+REXCVAR_DECLARE(bool, gow2_renderer_scaled_transfer_centre);
 REXCVAR_DECLARE(std::string, gow2_renderer_resolution_scale_pitches);
 REXCVAR_DECLARE(std::string, gow2_renderer_resolution_unscaled_pitches);
 REXCVAR_DECLARE(int32_t, gow2_renderer_camera_log);

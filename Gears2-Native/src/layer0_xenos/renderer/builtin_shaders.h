@@ -356,9 +356,11 @@ void main(float4 pos : SV_Position, out float o_depth : SV_Depth) {
   uint2 hp = uint2(pos.xy);
   uint2 p = hp / rs, sub = hp % rs;
   // t3.y: the SOURCE target's scale (per-target scale threshold; 0 = same as the destination): source host pixel =
-  // guest pixel x source scale + this sub-pixel mapped onto it (2x -> 1x takes the top-left sample, 1x -> 2x repeats).
+  // guest pixel x source scale + this sub-pixel mapped onto it (1x -> 2x repeats). From a larger scale (2x -> 1x) it
+  // takes the centre sample of the block, the one nearest the 1x pixel, with t3.z = 1 (Edge 9e0c1df6); the top-left
+  // one with t3.z = 0.
   uint rss = t3.y != 0u ? t3.y : rs;
-  uint2 ssub = (sub * rss) / rs;
+  uint2 ssub = (t3.z != 0u && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;
   // Destination pixel -> EDRAM dword (1x, 32bpp, depth: halves swapped).
   uint sx = p.x % 80u, sy = p.y % 16u;
   sx = sx >= 40u ? sx - 40u : sx + 40u;
@@ -420,9 +422,11 @@ float4 main(float4 pos : SV_Position) : SV_Target0 {
   uint2 hp = uint2(pos.xy);
   uint2 p = hp / rs, sub = hp % rs;
   // t3.y: the SOURCE target's scale (per-target scale threshold; 0 = same as the destination): source host pixel =
-  // guest pixel x source scale + this sub-pixel mapped onto it (2x -> 1x takes the top-left sample, 1x -> 2x repeats).
+  // guest pixel x source scale + this sub-pixel mapped onto it (1x -> 2x repeats). From a larger scale (2x -> 1x) it
+  // takes the centre sample of the block, the one nearest the 1x pixel, with t3.z = 1 (Edge 9e0c1df6); the top-left
+  // one with t3.z = 0.
   uint rss = t3.y != 0u ? t3.y : rs;
-  uint2 ssub = (sub * rss) / rs;
+  uint2 ssub = (t3.z != 0u && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;
   uint tw = max(t1.x, 1u);
   uint sx = p.x % tw, sy = p.y % 16u;
   uint tile = (t0.x + (p.y / 16u) * t0.y + p.x / tw) % XE_EDRAM_TILES;
@@ -702,9 +706,10 @@ float4 main(float4 pos : SV_Position) : SV_Target0 {
     uint2 hp = uint2(pos.xy);
     uint2 p = hp / rs, sub = hp % rs;
     // t3.y: the SOURCE target's scale (per-target scale threshold; 0 = same as the destination): source host pixel =
-    // guest pixel x source scale + this sub-pixel mapped onto it (2x -> 1x takes the top-left sample, 1x -> 2x repeats).
+    // guest pixel x source scale + this sub-pixel mapped onto it (1x -> 2x repeats). From a larger scale (2x -> 1x) it
+    // takes the centre sample of the block with t3.z = 1 (Edge 9e0c1df6), the top-left one with t3.z = 0.
     uint rss = t3.y != 0u ? t3.y : rs;
-    uint2 ssub = (sub * rss) / rs;
+    uint2 ssub = (t3.z != 0u && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;
     uint tw = max(t1.x, 1u);
     uint sx = p.x % tw, sy = p.y % 16u;
     uint tile = (t0.x + (p.y / 16u) * t0.y + p.x / tw) % XE_EDRAM_TILES;

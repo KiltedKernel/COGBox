@@ -13,7 +13,9 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <string>
 
+#include "../src/layer0_xenos/renderer/builtin_shaders.h"  // the transfer shaders' text
 #include "xenos/formats.h"
 
 namespace {
@@ -139,4 +141,43 @@ TEST_CASE("Guest words <-> UINT-view channels of the transfer bits path", "[tran
       CHECK(back[1] == (two ? w[1] : 0u));
     }
   }
+}
+
+// Edge 9e0c1df6 (--gow2_renderer_scaled_transfer_centre): the transfer shaders' source sub-sample (kTransferPs,
+// kColourTransferPs, kWordTransferPs), ported. From a larger source scale it is the sample whose block holds the centre
+// of this destination sub-pixel (rs = 1: rss / 2, as Edge's scale / 2); otherwise, and with the switch off, unchanged.
+namespace {
+uint32_t TransferSourceSub(uint32_t sub, uint32_t rs, uint32_t rss, bool centre) {
+  return (centre && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;
+}
+}  // namespace
+
+TEST_CASE("transfer: a scaled source read at a smaller scale takes the centre sample", "[transfer]") {
+  for (uint32_t rs = 1; rs <= 4; ++rs) {
+    for (uint32_t rss = 1; rss <= 4; ++rss) {
+      for (uint32_t sub = 0; sub < rs; ++sub) {
+        const uint32_t old = (sub * rss) / rs;
+        CHECK(TransferSourceSub(sub, rs, rss, false) == old);
+        const uint32_t s = TransferSourceSub(sub, rs, rss, true);
+        if (rss <= rs) {
+          CHECK(s == old);  // the same scale or an upscale: unchanged
+        } else {
+          // the source sample [s, s + 1) holds the sub-pixel's centre (sub + 0.5) * rss / rs
+          CHECK(double(s) <= (sub + 0.5) * rss / rs);
+          CHECK((sub + 0.5) * rss / rs < double(s + 1));
+          CHECK(s < rss);
+        }
+      }
+    }
+  }
+  CHECK(TransferSourceSub(0, 1, 2, true) == 1);
+  CHECK(TransferSourceSub(0, 1, 4, true) == 2);
+}
+
+
+TEST_CASE("transfer: the transfer shaders carry the centre-sample line", "[transfer]") {
+  const std::string line = "(t3.z != 0u && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;";
+  namespace b = xenos::renderer::builtin;
+  for (const char* s : {b::kTransferPs, b::kColourTransferPs, b::kWordTransferPs})
+    CHECK(std::string(s).find(line) != std::string::npos);
 }
