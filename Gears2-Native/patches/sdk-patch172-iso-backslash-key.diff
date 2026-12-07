@@ -1,0 +1,42 @@
+diff --git a/src/ui/keybinds.cpp b/src/ui/keybinds.cpp
+index e57ceec6..7565209b 100644
+--- a/src/ui/keybinds.cpp
++++ b/src/ui/keybinds.cpp
+@@ -92,6 +92,7 @@ static const std::unordered_map<std::string, VirtualKey> kKeyNames = {
+     {"Semicolon", VirtualKey::kOem1},
+     {"Slash", VirtualKey::kOem2},
+     {"Backslash", VirtualKey::kOem5},
++    {"IntlBackslash", VirtualKey::kOem102},  // COGBox patch 172: the ISO key beside left Shift
+     {"LBracket", VirtualKey::kOem4},
+     {"RBracket", VirtualKey::kOem6},
+     {"Quote", VirtualKey::kOem7},
+@@ -219,7 +220,13 @@ bool ProcessKeyEvent(KeyEvent& e) {
+     if (!entry.callback)
+       continue;
+     VirtualKey vk = ParseVirtualKey(entry.current_key);
+-    if (vk != VirtualKey::kNone && e.virtual_key() == vk) {
++    // COGBox patch 172: a bind on Backslash also answers the ISO key beside left Shift, which is where \ is on
++    // UK and many other layouts (the key above Enter is \ only on US-style boards).
++    bool match = vk != VirtualKey::kNone && e.virtual_key() == vk;
++    if (!match && vk == VirtualKey::kOem5 && e.virtual_key() == VirtualKey::kOem102) {
++      match = true;
++    }
++    if (match) {
+       entry.callback();
+       e.set_handled(true);
+       return true;
+diff --git a/src/ui/sdl_virtual_key.cpp b/src/ui/sdl_virtual_key.cpp
+index 3a152b81..319813c5 100644
+--- a/src/ui/sdl_virtual_key.cpp
++++ b/src/ui/sdl_virtual_key.cpp
+@@ -122,6 +122,10 @@ VirtualKey TranslateSDLScancode(SDL_Scancode scancode) {
+       return VirtualKey::kOem4;
+     case SDL_SCANCODE_BACKSLASH:
+       return VirtualKey::kOem5;
++    // COGBox patch 172: the extra key of ISO keyboards (beside left Shift; \ on UK and other layouts) had no
++    // virtual key, so nothing could be bound to it.
++    case SDL_SCANCODE_NONUSBACKSLASH:
++      return VirtualKey::kOem102;
+     case SDL_SCANCODE_RIGHTBRACKET:
+       return VirtualKey::kOem6;
+     case SDL_SCANCODE_APOSTROPHE:

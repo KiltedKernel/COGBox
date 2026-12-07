@@ -592,3 +592,7 @@ Gears 3 and Judgment use the same runtime.
   block ("SDK patch 40" in its comment) was only ever in the Windows SDK tree (release-prep\sdk-fix060), never in a patch
   file, so native Linux rebuilt the pad list on every XInput call (the cost the Windows fix removed; review-b2618b).
   Copied word for word from the Windows tree.
+- `sdk-patch172-iso-backslash-key.diff` (0.7.4; applied after 171 in setup-sdk.sh; runtime 095, job b2623): the extra
+  key of ISO keyboards (SDL_SCANCODE_NONUSBACKSLASH, beside left Shift, where \\ is on UK and many other layouts) had
+  no virtual key, so no bind could see it and the \\ snapshot key did nothing there. It now gives kOem102 (key name
+  IntlBackslash), and a bind on Backslash also answers it (#433, #438, #470).

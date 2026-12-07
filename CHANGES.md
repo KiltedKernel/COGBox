@@ -7,7 +7,8 @@
   EssenceLv's contribution, SDK patch 170); Audio buffer Normal / Large / Larger (#601); movement keys on the Controls
   tab (#578); Texture memory Game's own / 196 / 256 MB in all four games and Texture cache 512 MB - 4 GB, default 1 GB;
   Gears 3 2011 beta rewards, off (#549); settings shared by all four games are marked (#572).
-- **The \\ snapshot key** is shown on the Controls tab with how to move it (#433, #438, #470).
+- **The \\ snapshot key** now also works on keyboards where \\ is beside left Shift (UK and many other layouts; SDK
+  patch 172, runtime 095), and the Controls tab shows it with how to move it (#433, #438, #470).
 - **Gears 3:** private Horde crash after wave 1 (#565, SDK patch 166); Exit Game (#574, SDK patch 159).
 - **Disc Read Error then a crash** (a missing game file): a clean exit and the launcher names the file (#598, SDK
   patch 169).
