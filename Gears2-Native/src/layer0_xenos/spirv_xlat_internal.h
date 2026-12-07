@@ -43,7 +43,10 @@ class Translator {
   Id v_o = 0, v_opos = 0, v_opts = 0, v_oc = 0, v_odepth = 0, v_oexport = 0;
   Id v_lod = 0, v_grad_h = 0, v_grad_v = 0;
   Id v_vfa = 0;                 // the last full vertex fetch's dword address (minis reuse it)
-  Id sb_shared = 0, sb_ring = 0;  // guest memory (set 1 b96) and the upload ring (b97), made on first use
+  Id sb_shared = 0, sb_ring = 0;
+  // Textures (set 1: 2D at k, cube at 32 + k, 3D at 64 + k) and samplers (set 2 at k), made on first use.
+  Id tex_2d[32] = {}, tex_cube[32] = {}, tex_3d[32] = {}, samplers[32] = {};
+  uint32_t slots_2d = 0, slots_3d = 0, slots_cube = 0;  // guest memory (set 1 b96) and the upload ring (b97), made on first use
   // Uniform blocks (set 0).
   Id u_system = 0, u_float = 0, u_boolloop = 0, u_fetch = 0;
   // Inputs / outputs.

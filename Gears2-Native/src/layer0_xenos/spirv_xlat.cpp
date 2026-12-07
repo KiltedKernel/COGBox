@@ -622,6 +622,8 @@ Result Translator::Run() {
     if (issue.kind == Issue::Kind::kInstructionPastEnd) throw Refuse{"decoder: instruction past the end"};
   }
   if (an.memexport_address_written || an.memexport_data_written) throw Refuse{"memexport (not yet)"};
+  if (!opt.image_view_format_swizzle && an.texture_fetch_constants_used)
+    throw Refuse{"texture swizzle in the shader (views without swizzle, MoltenVK) (not yet)"};
   reg_count = an.uses_register_dynamic_addressing ? 64u
                                                   : std::max(an.register_static_bound, vertex ? 1u : 16u);
   reg_count = std::min(reg_count, 64u);
@@ -676,6 +678,9 @@ Result Translator::Run() {
   out.ok = true;
   out.writes_depth = out_depth != 0;
   out.interpolators_written = an.interpolators_written;
+  out.texture_slots_2d = slots_2d;
+  out.texture_slots_3d = slots_3d;
+  out.texture_slots_cube = slots_cube;
   return out;
 }
 

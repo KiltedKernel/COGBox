@@ -36,6 +36,8 @@ struct Options {
   bool canary_r21 = true;                // scalar estimates rounded to 21 mantissa bits (patch 0037 / 0046, default on)
   bool vertex_index_clamp = false;       // r0.x = clamp((index + offset) & 0xFFFFFF, min, max) (patch 0028)
   bool vs_round_toward_zero = false;     // vertex shaders: sums and products toward zero (Edge 043a7cb40)
+  bool tex_sign_by_swizzle = false;      // texture sign / bias / gamma from the swizzled component (patch 0024)
+  bool tex_num_format = false;           // texture num_format scaling, offset-binary decode, Q16 (patch 0040)
   bool no_alpha_test = false;            // pixel shader variant without the alpha test
   bool no_color_outputs = false;         // pixel shader variant without colour outputs
 };

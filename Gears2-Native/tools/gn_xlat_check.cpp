@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -44,6 +45,16 @@ int main(int argc, char** argv) {
     xenos::spirv_xlat::Options o;
     o.vertex_index_clamp = true;
     o.vs_round_toward_zero = true;
+    // GN_XLAT_VARIANT: 1 = texture sign-by-swizzle + num_format + no demote + hardware RTZ; with GN_XLAT_SPIRV=0x10300 /
+    // 0x10600 the module version.
+    if (const char* v = std::getenv("GN_XLAT_VARIANT"); v && *v == '1') {
+      o.tex_sign_by_swizzle = true;
+      o.tex_num_format = true;
+      o.demote_to_helper = false;
+      o.rounding_mode_rtz = true;
+      o.canary_r21 = false;
+    }
+    if (const char* v = std::getenv("GN_XLAT_SPIRV")) o.spirv_version = uint32_t(std::strtoul(v, nullptr, 0));
     const auto r = xenos::spirv_xlat::Translate(prog, o);
     ++total;
     (vertex ? vs : ps)++;
