@@ -646,8 +646,8 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_standin_new_vs, false, "Gears2",
                     "target, pixel memexport, new memexport VS");
 REXCVAR_DEFINE_BOOL(gow2_renderer_standin_not_recent, false, "Gears2",
                     "Edge bb7fe5d1: treat every draw to a target not drawn in the last 4 frames as a stand-in wait, "
-                    "whether or not its vertex shader was drawn before (a one-off render to a texture keeps what a "
-                    "skipped draw left out). Wider than --gow2_renderer_standin_new_vs, which is off by default for the "
+                    "whether or not its vertex shader was drawn before, a memory-exporting one included (a one-off "
+                    "render to a texture keeps what a skipped draw left out). Wider than --gow2_renderer_standin_new_vs, which is off by default for the "
                     "waits it cost (patch 0132), so off by default too; the waits share --gow2_renderer_standin_wait_ms");
 REXCVAR_DEFINE_BOOL(gow2_renderer_vertex_any_type, true, "Gears2",
                     "Patch 0049 (Canary b083312, gpu_allow_invalid_fetch_constants default true): upload the vertex data of "

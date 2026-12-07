@@ -13357,7 +13357,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     if (!recurring) {
       if (!vs_drawn && REXCVAR_GET(gow2_renderer_standin_new_vs)) return "new VS, not drawn recently";  // 0132
       // Edge bb7fe5d1: a one-off render to a texture keeps what a skipped draw left out even when its vertex shader was
-      // drawn before, so any draw to a target not drawn recently waits (a drawn memexport VS still skips, above).
+      // drawn before, so any draw to a target not drawn recently waits - a memexport VS drawn before included (the
+      // "new memexport VS" line above covers only undrawn ones, on any target; it lets nothing skip here).
       if (REXCVAR_GET(gow2_renderer_standin_not_recent)) return "not drawn recently";
     }
     return nullptr;
