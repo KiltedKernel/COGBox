@@ -25,7 +25,9 @@
 - **Native Linux:** the AppImage's SDL3 is our own build, so it starts on older distributions (#570); the Linux build
   keeps the generated game code between incremental builds.
 - **README:** chapter select is the games' own Campaign menu (#597).
-- Runtime 093 (SDK patches 159, 160, 165-170).
+- **ReXGlue fixes** (unmerged upstream PRs #503, #538, #541, #519): profile settings freed through their real type; POSIX
+  and Linux timer / NT-time conversions that could overflow; string settings escaped when the config is saved.
+- Runtime 094 (SDK patches 159-170).
 
 ## 0.7.3.1
 

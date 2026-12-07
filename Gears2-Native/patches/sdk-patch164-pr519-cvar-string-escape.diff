@@ -1,0 +1,83 @@
+diff --git a/src/core/cvar.cpp b/src/core/cvar.cpp
+index 7c7a0b5e..dafef7d3 100644
+--- a/src/core/cvar.cpp
++++ b/src/core/cvar.cpp
+@@ -14,6 +14,7 @@
+ #include <fstream>
+ #include <mutex>
+ #include <optional>
++#include <sstream>
+ #include <string_view>
+ #include <unordered_map>
+ 
+@@ -535,13 +536,28 @@ std::vector<std::string> ListModifiedFlags() {
+   return result;
+ }
+ 
++namespace {
++
++// Quote a string value as a single-line TOML basic string, escaping backslashes,
++// quotes and control characters. The default formatter flags would also allow
++// literal and multi-line strings, and toml++ 3.4 does not write every multi-line
++// string back correctly.
++std::string TomlString(const std::string& value) {
++  const toml::value<std::string> node{value};
++  std::ostringstream out;
++  out << toml::toml_formatter{node, toml::format_flags::allow_unicode_strings};
++  return out.str();
++}
++
++}  // namespace
++
+ std::string SerializeToTOML() {
+   std::lock_guard lock(GetRegistryMutex());
+   std::string result;
+   for (const auto& entry : GetRegistryStorage()) {
+     if (entry.getter() != entry.default_value) {
+       if (entry.type == FlagType::String) {
+-        result += entry.name + " = \"" + entry.getter() + "\"\n";
++        result += entry.name + " = " + TomlString(entry.getter()) + "\n";
+       } else {
+         result += entry.name + " = " + entry.getter() + "\n";
+       }
+@@ -556,7 +572,7 @@ std::string SerializeToTOML(std::string_view category) {
+   for (const auto& entry : GetRegistryStorage()) {
+     if (entry.category == category && entry.getter() != entry.default_value) {
+       if (entry.type == FlagType::String) {
+-        result += entry.name + " = \"" + entry.getter() + "\"\n";
++        result += entry.name + " = " + TomlString(entry.getter()) + "\n";
+       } else {
+         result += entry.name + " = " + entry.getter() + "\n";
+       }
+diff --git a/tests/unit/core/cvar_test.cpp b/tests/unit/core/cvar_test.cpp
+index 03a12cb3..5fae14a4 100644
+--- a/tests/unit/core/cvar_test.cpp
++++ b/tests/unit/core/cvar_test.cpp
+@@ -519,6 +519,27 @@ TEST_CASE("cvar TOML serialization", "[cvar]") {
+   CHECK(toml.find("test_bool_flag") == std::string::npos);
+ }
+ 
++// A string the writer does not escape makes LoadConfig reject the whole file,
++// and every saved setting silently reverts to its default.
++TEST_CASE("cvar SaveConfig round-trips strings that need escaping", "[cvar]") {
++  rex::cvar::testing::ResetAllForTesting();
++
++  auto config_path = std::filesystem::temp_directory_path() / "test_escaped_strings.toml";
++  const std::string value = "Z:\\home\\user \"quoted\" it's\nline\ttab\x01\x7f";
++
++  REXCVAR_SET(test_string_flag, value);
++  REXCVAR_SET(test_int32_flag, 7);
++  rex::cvar::SaveConfig(config_path);
++
++  rex::cvar::testing::ResetAllForTesting();
++  rex::cvar::LoadConfig(config_path);
++
++  CHECK(REXCVAR_GET(test_string_flag) == value);
++  CHECK(REXCVAR_GET(test_int32_flag) == 7);
++
++  std::filesystem::remove(config_path);
++}
++
+ TEST_CASE("cvar metadata integration test", "[cvar][integration]") {
+   rex::cvar::testing::ResetAllForTesting();
+ 

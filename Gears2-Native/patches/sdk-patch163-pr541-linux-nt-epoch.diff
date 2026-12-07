@@ -1,0 +1,55 @@
+diff --git a/include/rex/chrono/chrono.h b/include/rex/chrono/chrono.h
+index d876846a..4050dee7 100644
+--- a/include/rex/chrono/chrono.h
++++ b/include/rex/chrono/chrono.h
+@@ -72,19 +72,17 @@ struct NtSystemClock {
+ 
+   // To convert XSystemClock to sys, do clock_cast<WinSystemTime>(tp) first
+   // Only available for Host domain (Guest time must be converted via clock_cast)
+-  static constexpr std::chrono::system_clock::time_point to_sys(const time_point& tp)
++  static constexpr std::chrono::sys_time<duration> to_sys(const time_point& tp)
+     requires(domain_ == Domain::Host)
+   {
+-    using sys_duration = std::chrono::system_clock::duration;
+-    using sys_time = std::chrono::system_clock::time_point;
+-
+     auto dp = tp;
+     dp += unix_epoch_delta();
+-    auto cdp = std::chrono::time_point_cast<sys_duration>(dp);
+-    return sys_time{cdp.time_since_epoch()};
++    return std::chrono::sys_time<duration>{dp.time_since_epoch()};
+   }
+ 
+-  static constexpr time_point from_sys(const std::chrono::system_clock::time_point& tp)
++  template <class Duration>
++  static constexpr time_point from_sys(
++      const std::chrono::time_point<std::chrono::system_clock, Duration>& tp)
+     requires(domain_ == Domain::Host)
+   {
+     auto ctp = std::chrono::time_point_cast<duration>(tp);
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_rtl.cpp b/src/kernel/xboxkrnl/xboxkrnl_rtl.cpp
+index 1dbe4d1c..77cd9b96 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_rtl.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_rtl.cpp
+@@ -538,7 +538,7 @@ u32 RtlTimeFieldsToTime_entry(ppc_ptr_t<X_TIME_FIELDS> time_fields_ptr, mapped_u
+     return 0;
+   }
+   auto dp = static_cast<std::chrono::sys_days>(year_month_day);
+-  std::chrono::system_clock::time_point time = dp;
++  std::chrono::sys_time<rex::chrono::hundrednanoseconds> time = dp;
+   time += std::chrono::hours{time_fields_ptr->hour};
+   time += std::chrono::minutes{time_fields_ptr->minute};
+   time += std::chrono::seconds{time_fields_ptr->second};
+diff --git a/tests/unit/core/chrono_test.cpp b/tests/unit/core/chrono_test.cpp
+index dbd4caa4..57277587 100644
+--- a/tests/unit/core/chrono_test.cpp
++++ b/tests/unit/core/chrono_test.cpp
+@@ -228,7 +228,7 @@ static uint64_t recompose(int y, unsigned m, unsigned d, int hour, int min, int
+   if (!ymd.ok())
+     return 0;
+   auto dp = static_cast<std::chrono::sys_days>(ymd);
+-  std::chrono::system_clock::time_point time = dp;
++  std::chrono::sys_time<rex::chrono::hundrednanoseconds> time = dp;
+   time += std::chrono::hours{hour};
+   time += std::chrono::minutes{min};
+   time += std::chrono::seconds{sec};
