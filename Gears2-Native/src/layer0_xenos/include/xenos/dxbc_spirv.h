@@ -51,5 +51,9 @@ void SetVertexRoundTowardZero(bool on);
 // perf 23 Nov (--gow2_renderer_vulkan_spirv_lean): r# registers kept as values within a block (no load before each
 // read, no load + merge + store for each partial write; memory written once at the block's end) - smaller modules.
 void SetLean(bool on);
+// The current switches (the Edge-style translator, spirv_xlat, follows them so both paths behave the same).
+bool DiscardTerminates();
+bool FloatControls();
+bool VertexRoundTowardZero();
 
 }  // namespace xenos::dxbc_spirv

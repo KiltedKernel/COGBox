@@ -182,6 +182,13 @@ class ShaderCache {
   // converted (and optimised, stored) on background threads - never on the render thread, never before the first
   // frame. Store hits are ready at once, as before. Off = the conversion where it always ran (0.6.0 / 0.6.1).
   static void SetSpirvAsync(bool on);
+  // The Edge-style SPIR-V translator (spirv_xlat, --gow2_renderer_edge_translator): on Vulkan its modules replace the
+  // DXBC -> SPIR-V conversion for every shader it handles; the DXBC translation still runs for its metadata (the
+  // bindings the renderer uses), and a shader the new translator refuses, or whose resources differ from that
+  // metadata, keeps the converted module. Counts: made by the new translator / refused / resource mismatch.
+  static void SetEdgeTranslator(bool on);
+  static bool EdgeTranslator();
+  static void EdgeTranslatorCounts(uint64_t* made, uint64_t* refused, uint64_t* mismatched);
   static bool SpirvAsync();
   // Async SPIR-V: Poll finishes at most ~3 ms of jobs between two calls of this (once a frame, and in idle slices).
   void NewPollBudget() { poll_spent_ms_ = 0.0; }

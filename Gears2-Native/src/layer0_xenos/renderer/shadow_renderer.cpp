@@ -641,6 +641,9 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
       // (not in the old "prepare only" mode: it counts the start-up backlog once, right after the warm-up)
       const bool async = vk && REXCVAR_GET(gow2_renderer_vulkan_async_shaders) && !REXCVAR_GET(gow2_renderer_prepare_only);
       xenos::renderer::ShaderCache::SetSpirvAsync(async);
+      const bool edge = vk && REXCVAR_GET(gow2_renderer_edge_translator);
+      xenos::renderer::ShaderCache::SetEdgeTranslator(edge);
+      if (vk) REXLOG_INFO("gow2_renderer: Edge-style shader translator: {}", edge ? "on" : "off");
       if (vk) REXLOG_INFO("gow2_renderer: Vulkan shaders made on background threads: {}", async ? "on" : "off");
     }
     xenos::dxbc_spirv::SetDiscardTerminates(REXCVAR_GET(gow2_renderer_vulkan_discard_terminates));  // patch 0102

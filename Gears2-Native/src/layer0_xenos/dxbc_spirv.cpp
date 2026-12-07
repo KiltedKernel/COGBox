@@ -32,6 +32,9 @@ static std::atomic<bool> g_vs_rtz{false};
 void SetVertexRoundTowardZero(bool on) { g_vs_rtz.store(on); }
 static std::atomic<bool> g_lean{false};  // perf 23 Nov: r# kept as values within a block
 void SetLean(bool on) { g_lean.store(on); }
+bool DiscardTerminates() { return g_terminate.load(); }
+bool FloatControls() { return g_float_controls.load(); }
+bool VertexRoundTowardZero() { return g_vs_rtz.load(); }
 void DiscardCounts(uint64_t& pixel_shaders, uint64_t& discards, uint64_t& terminated) {
   pixel_shaders = g_ps.load();
   discards = g_discards.load();

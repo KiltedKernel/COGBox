@@ -22,6 +22,9 @@
 #include <xenos/edram.h>
 #include <xenos/dxbc_gen.h>
 #include <xenos/dxbc_spirv.h>
+#include <xenos/spirv_xlat.h>
+
+#include <set>
 #include <xenos/hlsl.h>
 #include <xenos/renderer/native_hdr.h>
 #include <xenos/renderer/judgment_hdr_bridge.h>
@@ -1581,6 +1584,50 @@ static thread_local bool t_warm_split = false;   // set by the warm-up's workers
 static uint64_t NsSince(std::chrono::steady_clock::time_point t0) {
   return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count());
 }
+// ---- The Edge-style SPIR-V translator (spirv_xlat) ---------------------------------------------------------------
+static std::atomic<bool> g_edge_xlat{false};
+static std::atomic<uint64_t> g_edge_made{0}, g_edge_refused{0}, g_edge_mismatch{0};
+void ShaderCache::SetEdgeTranslator(bool on) { g_edge_xlat.store(on); }
+bool ShaderCache::EdgeTranslator() { return g_edge_xlat.load(); }
+void ShaderCache::EdgeTranslatorCounts(uint64_t* made, uint64_t* refused, uint64_t* mismatched) {
+  if (made) *made = g_edge_made.load();
+  if (refused) *refused = g_edge_refused.load();
+  if (mismatched) *mismatched = g_edge_mismatch.load();
+}
+// HlslOptions -> spirv_xlat::Options (the options table of the translator plan): a rule the new path does not have yet
+// refuses the shader (empty optional), so it keeps the converted module - fail closed.
+static bool EdgeOptionsFor(const ucode::Program& program, const hlsl::HlslOptions& o, spirv_xlat::Options& x,
+                           std::string& why) {
+  const bool vs = program.is_vertex_shader;
+  if (vs && o.tess_quad_segments) return why = "tessellated vertex shader", false;
+  if (o.compact_float_constants) return why = "compacted float constants", false;
+  if (o.clamp_ui_output || o.native_hdr_linear || o.native_hdr_ui || o.native_hdr_modulation ||
+      o.native_hdr_modulation_x2 || o.native_hdr_premultiplied || o.native_hdr_filter)
+    return why = "HDR / UI shader edit", false;
+  if (o.vs_round_toward_zero_everywhere) return why = "round toward zero everywhere (measurement)", false;
+  if (o.mulsc_round_toward_zero) return why = "mulsc round toward zero (measurement)", false;
+  if (o.canary_tfetch1d_xy) return why = "tfetch1D xy (Canary option)", false;
+  if (o.entry != "main") return why = "entry point name", false;
+  x.spirv_version = 0x00010600;  // as dxbc_spirv's modules
+  x.demote_to_helper = o.kill_as_demote && !dxbc_spirv::DiscardTerminates();
+  x.float_controls_preserve = dxbc_spirv::FloatControls();
+  x.rounding_mode_rtz = vs && o.vs_round_toward_zero && o.vs_round_toward_zero_hw && dxbc_spirv::VertexRoundTowardZero();
+  x.precise = o.spirv_precise;
+  x.canary_r21 = o.canary_r21;
+  x.vertex_index_clamp = o.vertex_index_clamp;
+  x.vs_round_toward_zero = vs && o.vs_round_toward_zero && !x.rounding_mode_rtz;
+  x.tex_sign_by_swizzle = o.tex_sign_by_swizzle;
+  x.tex_num_format = o.tex_num_format;
+  // Pixel shader variants travel in tess_quad_segments (bit 0 no alpha test, bit 1 no colour outputs) or their fields.
+  x.no_alpha_test = !vs && (o.no_alpha_test || (o.tess_quad_segments & 1u));
+  x.no_color_outputs = !vs && (o.no_color_outputs || (o.tess_quad_segments & 2u));
+  return true;
+}
+// The new translator's module for a shader the DXBC translator made (dt.ok): true and dt.bytecode = the module, or false
+// (dt untouched) when it refuses or its resources differ from dt.meta.
+static bool EdgeSpirvFor(const ucode::Program& program, const hlsl::HlslOptions& options, dxbc_gen::DxbcTranslation& dt,
+                         uint64_t store_key);
+
 // dxbc_key != 0 (ShaderCache::DxbcStoreKey): the translation comes from the DXBC store when it holds it, and a new one
 // goes into it (0.6.5).
 static dxbc_gen::DxbcTranslation TranslateDxbcFor(const ucode::Program& program, const hlsl::HlslOptions& options,
@@ -1599,6 +1646,13 @@ static dxbc_gen::DxbcTranslation TranslateDxbcFor(const ucode::Program& program,
       DxbcStorePut(dxbc_key, dt);
       if (split) g_warm_split.dxbc_put_ns += NsSince(tq);
     }
+  }
+  if (dt.ok && spirv && g_edge_xlat.load()) {
+    // The Edge-style translator: microseconds per shader, so never deferred to the async converter. Its store key is
+    // the DXBC key with the path and the translator's version mixed in (the two paths' modules never mix).
+    const uint64_t edge_key = SpvKey(dt.bytecode.data(), dt.bytecode.size(), options.spirv_precise,
+                                     g_spv_store.switches ^ (0x80000000u | (spirv_xlat::kVersion << 20)));
+    if (EdgeSpirvFor(program, options, dt, edge_key)) return dt;
   }
   if (dt.ok && spirv) {
     tq = std::chrono::steady_clock::now();
@@ -1644,6 +1698,41 @@ static dxbc_gen::DxbcTranslation TranslateDxbcFor(const ucode::Program& program,
     }
   }
   return dt;
+}
+
+static bool EdgeSpirvFor(const ucode::Program& program, const hlsl::HlslOptions& options, dxbc_gen::DxbcTranslation& dt,
+                         uint64_t store_key) {
+  std::vector<uint32_t> words;
+  if (!SpvStoreGet(store_key, words)) {
+    spirv_xlat::Options x;
+    std::string why;
+    if (!EdgeOptionsFor(program, options, x, why)) {
+      ++g_edge_refused;
+      return false;
+    }
+    spirv_xlat::Result r = spirv_xlat::Translate(program, x);
+    if (!r.ok) {
+      ++g_edge_refused;
+      static std::mutex m;
+      static std::set<std::string> told;
+      std::lock_guard<std::mutex> lock(m);
+      if (told.insert(r.refused).second) REXLOG_INFO("gow2_renderer: Edge-style translator refuses (first of its kind): {}", r.refused);
+      return false;
+    }
+    // The renderer binds what dt.meta lists: the new module must declare exactly those textures and depth output.
+    if (r.texture_slots_2d != dt.meta.texture_slots_2d || r.texture_slots_3d != dt.meta.texture_slots_3d ||
+        r.texture_slots_cube != dt.meta.texture_slots_cube || r.writes_depth != dt.writes_depth) {
+      ++g_edge_mismatch;
+      return false;
+    }
+    words = std::move(r.words);
+    OptimiseSpirv(words);
+    SpvStorePut(store_key, words);
+  }
+  ++g_edge_made;
+  dt.bytecode.resize(words.size() * 4);
+  std::memcpy(dt.bytecode.data(), words.data(), dt.bytecode.size());
+  return true;
 }
 
 // 0.6.2 (first playthrough, Vulkan): the conversion off the render thread. Live jobs (a draw is waiting) first.
