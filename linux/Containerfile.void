@@ -11,7 +11,12 @@ RUN xbps-install -Syu xbps && xbps-install -Syu && \
       libXtst-devel libxkbcommon-devel wayland-devel wayland-protocols libdecor-devel \
       pipewire-devel pulseaudio-devel alsa-lib-devel eudev-libudev-devel dbus-devel libdrm-devel \
       libusb-devel liburing-devel zlib-devel DirectXShaderCompiler-devel cross-x86_64-w64-mingw32 \
-      libcurl-devel openssl-devel squashfs-tools curl && \
+      SDL3-devel libcurl-devel openssl-devel squashfs-tools curl && \
     xbps-remove -Oo -y || true
+# 0.7.4 fix (job b2627): SDL3-devel stays installed for the libraries it brought in (the Vulkan loader + headers the
+# SDK, the games and the FSR 3.1 sidecar need); the launcher's libSDL3 is the one build-sdl3.sh installs over it.
+# Checked: the image must have /usr/include/vulkan/vulkan.h and libvulkan (linux074.sh image check).
 COPY sdl3/build-sdl3.sh /tmp/build-sdl3.sh
 RUN sh /tmp/build-sdl3.sh && rm -rf /tmp/sdl3-build /tmp/build-sdl3.sh
+# Linux build speed-up: the compile cache, in its own last layer
+RUN xbps-install -Sy ccache && command -v ccache
