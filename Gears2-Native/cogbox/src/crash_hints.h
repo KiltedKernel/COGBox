@@ -43,9 +43,11 @@ inline std::string out_of_memory_text()
 
 // GitHub #598: the game showed its "Disc Read Error" (XamShowDirtyDiscErrorUI) because a file it asked for isn't in the
 // game folder. Returns 0 when the log has no disc read error, 1 when it has one but names no file, 2 when it names the
-// file (put in `path`, the game's own path as logged). SDK patch 165 logs "missing game file: <path>" (or "(unknown"
+// file (put in `path`, the game's own path as logged). SDK patch 169 logs "missing game file: <path>" (or "(unknown"
 // when nothing failed with "not found"); an older runtime only logs the failed open before the error:
-// "[NtCreateFile] FAILED: path='<path>' -> 0xc0000034" (0xc0000034 / 0xc000003a = name / path not found).
+// "[NtCreateFile] FAILED: path='<path>' -> 0xc0000034" (0xc0000034 / 0xc000003a = name / path not found). That fallback
+// skips title-update probes ("UPDATE:\...", missing on normal runs) and only counts an open within 64 KB before the
+// error, so an early routine probe isn't named as the cause.
 inline int log_missing_game_file(const std::string &log, std::string &path)
 {
     path.clear();
@@ -61,7 +63,13 @@ inline int log_missing_game_file(const std::string &log, std::string &path)
     const std::string mark = "[NtCreateFile] FAILED: path='";
     for (size_t p = log.rfind(mark, end); p != std::string::npos; p = p ? log.rfind(mark, p - 1) : std::string::npos) {
         const size_t b = p + mark.size(), q = log.find('\'', b), e = log.find_first_of("\r\n", b);
-        if (q == std::string::npos || (e != std::string::npos && q > e)) continue;
+        if (end - p > 65536) break;   // too long before the error to be its cause
+        if (q == std::string::npos || (e != std::string::npos && q > e)) { if (!p) break; continue; }
+        if (q - b >= 7) {
+            std::string head = log.substr(b, 7);
+            for (char &c : head) c = static_cast<char>(c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c);
+            if (head == "UPDATE:") { if (!p) break; continue; }
+        }
         std::string tail = log.substr(q, e == std::string::npos ? std::string::npos : e - q);
         for (char &c : tail) c = static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
         if (tail.find("0xc0000034") != std::string::npos || tail.find("0xc000003a") != std::string::npos) {
@@ -83,10 +91,10 @@ inline std::string file_name_of(const std::string &path)
 inline std::string missing_game_file_text(int found, const std::string &path)
 {
     if (found == 2)
-        return "the game file " + file_name_of(path) + " is missing from your game folder (the game asked for " + path +
+        return "The game file " + file_name_of(path) + " is missing from your game folder (the game asked for " + path +
                " and showed \"Disc Read Error\"). Extract the game again from your disc or ISO, or check that the "
                "extracted game files are complete";
-    return "the game couldn't read one of its files and showed \"Disc Read Error\" - extract the game again from your "
+    return "The game couldn't read one of its files and showed \"Disc Read Error\" - extract the game again from your "
            "disc or ISO, or check that the extracted game files are complete";
 }
 

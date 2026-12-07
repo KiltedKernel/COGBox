@@ -36,7 +36,7 @@ int main(int argc, char **argv)
           "#598 older runtime: the not-found open before the error");
     check(crash_hints::file_name_of(mp) == "SP_Airfield_05_S.xxx", "file name of a game path");
     check(log_missing_game_file(g598 + "[error] [krnl] missing game file: game:\\A\\B.xxx\r\n", mp) == 2 && mp == "game:\\A\\B.xxx",
-          "patch 165's line wins");
+          "patch 169's line wins");
     check(log_missing_game_file("[error] XamShowDirtyDiscErrorUI called! user_index=0\n"
                                 "[error] missing game file: (unknown - no open failed with 'not found')\n", mp) == 1 && mp.empty(),
           "disc read error without a file");
@@ -47,6 +47,17 @@ int main(int argc, char **argv)
     check(log_missing_game_file("XamShowDirtyDiscErrorUI called!\n[warning] [NtCreateFile] FAILED: path='late' -> 0xc0000034\n", mp) == 1,
           "a failed open after the error isn't its cause");
     check(log_missing_game_file("", mp) == 0, "empty log (missing file)");
+    check(log_missing_game_file("[warning] [NtCreateFile] FAILED: path='UPDATE:\\TU__x.ini_us' -> 0xc0000034\n"
+                                "[error] XamShowDirtyDiscErrorUI called! user_index=0\n", mp) == 1 && mp.empty(),
+          "a title-update probe isn't the missing file");
+    check(log_missing_game_file("[warning] [NtCreateFile] FAILED: path='update:\\default.xexp_us' -> 0xc0000034\n"
+                                "XamShowDirtyDiscErrorUI called!\n", mp) == 1, "UPDATE: skipped in any case");
+    check(log_missing_game_file("[warning] [NtCreateFile] FAILED: path='D:\\GearGame\\CookedXbox360\\Textures.xxx' -> 0xc0000034\n" +
+                                std::string(70000, 'x') + "\nXamShowDirtyDiscErrorUI called!\n", mp) == 1 && mp.empty(),
+          "a not-found open more than 64 KB before the error isn't its cause");
+    check(log_missing_game_file("[warning] [NtCreateFile] FAILED: path='D:\\A\\Near.xxx' -> 0xc0000034\n" +
+                                std::string(1000, 'x') + "\nXamShowDirtyDiscErrorUI called!\n", mp) == 2 && mp == "D:\\A\\Near.xxx",
+          "a not-found open shortly before the error still counts");
     if (argc > 1) {   // a real log file: print its reading
         std::ifstream f(argv[1], std::ios::binary); std::stringstream ss; ss << f.rdbuf();
         std::printf("%s: %d\n", argv[1], log_out_of_memory(ss.str()));

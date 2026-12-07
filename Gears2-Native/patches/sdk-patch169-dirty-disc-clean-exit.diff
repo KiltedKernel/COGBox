@@ -1,13 +1,13 @@
 diff --git a/src/kernel/xam/xam_ui.cpp b/src/kernel/xam/xam_ui.cpp
 --- a/src/kernel/xam/xam_ui.cpp
 +++ b/src/kernel/xam/xam_ui.cpp
-@@ -30,9 +30,25 @@ REXCVAR_DEFINE_BOOL(headless, false, "Kernel",
+@@ -30,9 +30,25 @@
  #include <rex/ui/imgui_drawer.h>
  #include <rex/ui/window.h>
  #include <rex/ui/windowed_app_context.h>
-+#include <cstdlib>  // patch 165: _exit
-+#include <string>  // patch 165
-+#if defined(_WIN32)   // COGBox patch 165: TerminateProcess
++#include <cstdlib>  // patch 169: _exit
++#include <string>  // patch 169
++#if defined(_WIN32)   // COGBox patch 169: TerminateProcess
 +#ifndef WIN32_LEAN_AND_MEAN
 +#define WIN32_LEAN_AND_MEAN
 +#endif
@@ -16,24 +16,24 @@ diff --git a/src/kernel/xam/xam_ui.cpp b/src/kernel/xam/xam_ui.cpp
 +#endif
 +#include <windows.h>
 +#else
-+#include <unistd.h>   // patch 165: _exit
++#include <unistd.h>   // patch 169: _exit
 +#endif
  
  namespace rex {
  namespace kernel {
 +namespace xboxkrnl {
-+std::string LastMissingFilePath();  // patch 165, xboxkrnl_io.cpp
++std::string LastMissingFilePath();  // patch 169, xboxkrnl_io.cpp
 +}  // namespace xboxkrnl
  namespace xam {
  using namespace rex::system;
  
-@@ -571,8 +587,22 @@ void XamShowDirtyDiscErrorUI_entry(u32 user_index) {
+@@ -571,8 +587,22 @@
      REXKRNL_ERROR("===========================================");
    }
    // This is death, and should never return.
 -  // TODO(benvanik): cleaner exit.
 -  exit(1);
-+  // COGBox patch 165 (GitHub #598): exit(1) ran the static destructors / atexit handlers on this guest thread while
++  // COGBox patch 169 (GitHub #598): exit(1) ran the static destructors / atexit handlers on this guest thread while
 +  // the other guest threads kept running, and one of them called abort() - a 0xC0000409 fail-fast crash report a few
 +  // seconds after the message. The process now ends the way Exit Game does (log flushed, TerminateProcess / _exit),
 +  // with exit code 1 as before. The outcome line names the file whose open last failed with "not found", if any.
@@ -59,25 +59,35 @@ diff --git a/src/kernel/xboxkrnl/xboxkrnl_io.cpp b/src/kernel/xboxkrnl/xboxkrnl_
  #include <rex/system/xthread.h>
  #include <rex/system/xtypes.h>
  #include <rex/thread/mutex.h>
-+#include <mutex>   // patch 165
-+#include <string>  // patch 165
++#include <mutex>   // patch 169
++#include <string>  // patch 169
  
  namespace rex::kernel::xboxkrnl {
  using namespace rex::system;
-@@ -47,6 +49,20 @@ struct CreateOptions {
+@@ -47,6 +49,30 @@
    static const uint32_t FILE_RANDOM_ACCESS = 0x00000800;
  };
  
-+// COGBox patch 165 (GitHub #598): the last guest path an open failed on with "not found" (0xC0000034 name /
++// COGBox patch 169 (GitHub #598): the last guest path an open failed on with "not found" (0xC0000034 name /
 +// 0xC000003A path), so the dirty-disc handler (xam_ui.cpp) can name the missing file before it ends the process.
-+// The calling thread's own last one first (the handler runs on the thread whose read failed), else any thread's.
++// The latest from any thread (UE3's loader thread opens the packages while another raises the error); a mutex guards
++// it and the handler gets a copy. Title-update probes ("UPDATE:\...", any case) are expected to be missing on normal
++// runs and are not kept.
 +namespace {
 +std::mutex g_last_missing_mutex;
 +std::string g_last_missing_path;
-+thread_local std::string t_last_missing_path;
++bool IsUpdateProbe(const std::string& p) {
++  static const char kUpdate[] = "UPDATE:";
++  if (p.size() < sizeof(kUpdate) - 1) return false;
++  for (size_t i = 0; i < sizeof(kUpdate) - 1; ++i) {
++    char c = p[i];
++    if (c >= 'a' && c <= 'z') c = char(c - 'a' + 'A');
++    if (c != kUpdate[i]) return false;
++  }
++  return true;
++}
 +}  // namespace
 +std::string LastMissingFilePath() {
-+  if (!t_last_missing_path.empty()) return t_last_missing_path;
 +  std::lock_guard<std::mutex> lock(g_last_missing_mutex);
 +  return g_last_missing_path;
 +}
@@ -85,12 +95,12 @@ diff --git a/src/kernel/xboxkrnl/xboxkrnl_io.cpp b/src/kernel/xboxkrnl/xboxkrnl_
  static bool IsValidPath(const std::string_view s, bool is_pattern) {
    // TODO(gibbed): validate path components individually
    bool got_asterisk = false;
-@@ -211,6 +227,11 @@ u32 NtCreateFile_entry(mapped_u32 handle_out, u32 desired_access,
+@@ -211,6 +237,11 @@
                   target_path, uint32_t(creation_disposition), uint32_t(desired_access), uint32_t(create_options),
                   uint32_t(result), uint32_t(file_action), handle);
    if (XFAILED(result)) {
-+    if (uint32_t(result) == 0xC0000034u || uint32_t(result) == 0xC000003Au) {  // patch 165
-+      t_last_missing_path = target_path;
++    if ((uint32_t(result) == 0xC0000034u || uint32_t(result) == 0xC000003Au) &&
++        !IsUpdateProbe(target_path)) {  // patch 169
 +      std::lock_guard<std::mutex> lock(g_last_missing_mutex);
 +      g_last_missing_path = target_path;
 +    }
