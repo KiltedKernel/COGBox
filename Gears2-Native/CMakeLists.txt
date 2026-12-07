@@ -63,6 +63,9 @@ add_library(gn_layer0_xenos STATIC
     src/layer0_xenos/ucode.cpp
     src/layer0_xenos/ucode_analysis.cpp
     src/layer0_xenos/spirv_xlat_builder.cpp
+    src/layer0_xenos/spirv_xlat.cpp
+    src/layer0_xenos/spirv_xlat_alu.cpp
+    src/layer0_xenos/spirv_xlat_fetch.cpp
     src/layer0_xenos/hlsl.cpp
     src/layer0_xenos/dxbc_gen.cpp
     src/layer0_xenos/dxbc_spirv.cpp
@@ -471,6 +474,7 @@ if(GN_BUILD_TESTS)
         tests/layer0_hlsl_compact_test.cpp
         tests/layer0_ucode_analysis_test.cpp
         tests/layer0_spirv_xlat_builder_test.cpp
+        tests/layer0_spirv_xlat_test.cpp
         tests/layer0_upscaler_test.cpp
         tests/layer0_texture_cache_test.cpp
         tests/layer0_texture_pack_test.cpp
@@ -516,7 +520,10 @@ if(GN_BUILD_TESTS)
         src/layer0_xenos/hlsl.cpp
         src/layer0_xenos/ucode.cpp
         src/layer0_xenos/ucode_analysis.cpp
-        src/layer0_xenos/spirv_xlat_builder.cpp)
+        src/layer0_xenos/spirv_xlat_builder.cpp
+        src/layer0_xenos/spirv_xlat.cpp
+        src/layer0_xenos/spirv_xlat_alu.cpp
+        src/layer0_xenos/spirv_xlat_fetch.cpp)
     target_include_directories(gn_tests PRIVATE src/layer0_xenos/include src/layer2_ue3/include tests third_party/flip/src/cpp/tool)
     # Keep float results bit-identical to the references: no fused multiply-add contraction across statements.
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")

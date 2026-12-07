@@ -289,6 +289,11 @@ void ModuleBuilder::return_void() {
   block_open_ = false;
 }
 
+void ModuleBuilder::kill() {
+  put(block_words(), spv::OpKill, {});
+  block_open_ = false;
+}
+
 Id ModuleBuilder::op(spv::Op opcode, Id result_type, std::initializer_list<uint32_t> operands) {
   return op(opcode, result_type, std::vector<uint32_t>(operands));
 }

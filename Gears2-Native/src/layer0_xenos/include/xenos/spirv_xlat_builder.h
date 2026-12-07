@@ -113,6 +113,7 @@ class ModuleBuilder {
   // block - as Edge's EnsureBuildPointAvailable).
   void ensure_block();
   void return_void();
+  void kill();  // OpKill: ends the block (fragment shaders without demote)
 
   // An instruction with a result id in the open block. Operands are raw words: ids or literals.
   Id op(spv::Op opcode, Id result_type, std::initializer_list<uint32_t> operands);
