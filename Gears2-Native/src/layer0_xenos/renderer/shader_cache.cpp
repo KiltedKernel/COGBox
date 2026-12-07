@@ -1511,6 +1511,7 @@ uint64_t ShaderCache::DxbcStoreKey(const uint32_t* dwords, size_t dword_count, b
   k.b(o.dxbc_slim_prologue); k.b(o.kill_as_demote); k.str(o.entry); k.u32(o.tess_quad_segments); k.b(o.no_alpha_test); k.b(o.no_color_outputs);
   k.b(o.compact_float_constants); k.b(o.tex_sign_by_swizzle); k.b(o.canary_r21); k.b(o.tex_num_format);
   k.b(o.vertex_index_clamp); k.b(o.canary_tfetch1d_xy); k.b(o.mulsc_round_toward_zero); k.b(o.memexport_f16_nan_zero); k.b(o.vs_round_toward_zero);
+  k.b(o.memexport_ps_guest_pixel);  // Edge 391d2252
   k.b(o.vs_round_toward_zero_hw); k.b(o.vs_round_toward_zero_everywhere);  // 0.7.0
   k.b(o.spirv_precise); k.b(o.ps_refactoring_allowed); k.b(o.tex_post_constants); k.b(o.tex_post_affine); k.b(o.tex_post_skip_identity);
   k.b(o.dxbc_mul_min_abs); k.b(o.dxbc_structured_jumps); k.b(o.dxbc_mul_movc); k.b(o.dxbc_short_r21);
@@ -2346,6 +2347,7 @@ hlsl::HlslOptions ShaderCache::TranslateOptions(bool is_vertex, uint32_t tess_qu
   options.vs_round_toward_zero_hw = is_vertex && vs_toward_zero_hw_;          // 0.7.0
   options.vs_round_toward_zero_everywhere = is_vertex && vs_toward_zero_all_;  // 0.7.0 (measurement)
   options.memexport_f16_nan_zero = f16_nan_zero_;        // patch 0087
+  options.memexport_ps_guest_pixel = !is_vertex && memexport_ps_guest_pixel_;  // Edge 391d2252
   options.spirv_precise = spirv_precise_;                // patch 0088
   options.ps_refactoring_allowed = ps_refactoring_;       // patch 0095
   options.tex_num_format = tex_num_format_;  // patch 0040

@@ -465,6 +465,23 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_vulkan_record_thread, true, "Gears2",
                     "threaded_recording does - our vkCmd* calls, vkBegin/EndCommandBuffer and vkQueueSubmit2 are "
                     "encoded on the renderer thread and replayed in order on another core (job 2204: Vulkan record "
                     "3.3 ms against D3D12's 0.8 ms). false = every call goes to the driver at once, as before");
+REXCVAR_DEFINE_BOOL(gow2_renderer_vulkan_late_bind, false, "Gears2",
+                    "Edge d82268eb (Vulkan, with --gow2_renderer_vulkan_record_thread): a draw that has to wait for its "
+                    "pipeline (a stand-in wait, a memory export, or every new pipeline with async pipelines off) no "
+                    "longer builds or waits for it on the renderer thread one at a time: it is put first in the "
+                    "workers' queue and bound late, so the frame's waited-for pipelines are built in parallel while the "
+                    "frame is recorded, and the recording thread waits for each where it binds it (within "
+                    "--gow2_renderer_vulkan_late_bind_wait_ms a frame; memory-export draws up to 2 s). Other draws of "
+                    "such a pipeline in the frame bind it late too instead of being skipped. NOT Edge's behaviour: Edge "
+                    "waits without limit for every late pipeline; this drops a draw whose pipeline misses the frame's "
+                    "shared budget (or 2 s for a must-draw). It also bypasses the stand-in budget block (per-category "
+                    "budgets, the full-screen budget and GitHub #287's full-screen long wait, standin_bounded_* stats), "
+                    "so a full-screen black flash can come back, and memory-export draws, which are otherwise always "
+                    "built, are dropped after 2 s. Experimental; false (default) = as before");
+REXCVAR_DEFINE_DOUBLE(gow2_renderer_vulkan_late_bind_wait_ms, 10.0, "Gears2",
+                      "With --gow2_renderer_vulkan_late_bind: the most the recording thread waits in a frame, in total, "
+                      "for late-bound pipelines; a draw whose pipeline is not ready by then is left out, as a stand-in "
+                      "draw is today. Memory-export draws wait up to 2 s each regardless");
 REXCVAR_DEFINE_INT32(gow2_renderer_vulkan_record_thread_log, 60, "Gears2",
                      "With --gow2_renderer_vulkan_record_thread: one log line per this many frames with the per-frame "
                      "averages and maxima (caller encode ms, recording thread ms, caller wait ms, queue depth, forced "
@@ -534,6 +551,12 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_vulkan_precise, true, "Gears2",
 REXCVAR_DEFINE_BOOL(gow2_renderer_memexport_f16_nan_zero, true, "Gears2",
                     "Patch 0087 (Canary 3ff230d): a NaN written by memory export as float16 becomes 0 (it was -131008). "
                     "DXBC back end; changes only memory-export shaders with float16 formats");
+REXCVAR_DEFINE_BOOL(gow2_renderer_memexport_ps_guest_pixel, true, "Gears2",
+                    "Edge 391d2252: with a resolution scale, a pixel shader that exports to memory does it once per "
+                    "guest pixel (from the middle host pixel of each block) and sees the guest pixel's position, so "
+                    "exports indexed by the pixel position land where the console puts them. Off: every host pixel "
+                    "exports, with the host-derived position, as 0.7.3. Changes only memory-exporting pixel shaders; "
+                    "no effect at 1x");
 REXCVAR_DEFINE_BOOL(gow2_renderer_canary_decode, true, "Gears2",
                     "Patch 0037/0041 (Canary 92ada8e, fbdb1f2): co-issued scalar operand read as W/Z and two-coordinate "
                     "tfetch1D (the second coordinate used since patch 0087, DXBC back end, only when the fetch constant "
@@ -621,6 +644,11 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_standin_new_vs, false, "Gears2",
                     "stand-in wait (0045's broad case). Off by default: Shagg's 21:34 session spent 1.8 s in 34 such "
                     "waits (100-700 ms each, the pipeline built on the frame). The narrow cases stay: small render "
                     "target, pixel memexport, new memexport VS");
+REXCVAR_DEFINE_BOOL(gow2_renderer_standin_not_recent, false, "Gears2",
+                    "Edge bb7fe5d1: treat every draw to a target not drawn in the last 4 frames as a stand-in wait, "
+                    "whether or not its vertex shader was drawn before, a memory-exporting one included (a one-off "
+                    "render to a texture keeps what a skipped draw left out). Wider than --gow2_renderer_standin_new_vs, which is off by default for the "
+                    "waits it cost (patch 0132), so off by default too; the waits share --gow2_renderer_standin_wait_ms");
 REXCVAR_DEFINE_BOOL(gow2_renderer_vertex_any_type, true, "Gears2",
                     "Patch 0049 (Canary b083312, gpu_allow_invalid_fetch_constants default true): upload the vertex data of "
                     "a vertex fetch constant whose type field is not kVertex (3) instead of skipping it. false = skip, as "
@@ -847,6 +875,14 @@ REXCVAR_DEFINE_INT32(gow2_renderer_resolution_scale_threshold, 1120, "Gears2",
                      "draw_resolution_scale_threshold (364 or 512 suggested there for Gears 3). 0 = scale every target. "
                      "Default 1120 since job 294 (job 292, ch10 at 2x: the white line along the left/top edges, +60/+22 "
                      "brightness with 0, gone with 1120; Gears 3's green tint): the 1280-wide scene targets still scale");
+REXCVAR_DEFINE_BOOL(gow2_renderer_scaled_transfer_centre, false, "Gears2",
+                    "Our own change (not an Edge port; Edge 9e0c1df6 only moved its resolves to memory to the centre "
+                    "sample, which ours already read): with a resolution scale, EDRAM data moved from a scaled render "
+                    "target into one kept at 1x (or a smaller scale) takes the sample holding the centre of each "
+                    "destination pixel, for consistency with our resolves (rs / 2). At 2x and 4x that centre is a "
+                    "corner shared by four samples, so it is not nearer than the top-left one; it is only the same "
+                    "choice our resolves make. Changes pixels and depth of 1x targets fed from scaled ones; unchecked "
+                    "in a game. Off (default): the top-left sample, as 0.7.3.1. No effect at 1x");
 REXCVAR_DEFINE_STRING(gow2_renderer_resolution_scale_pitches, "", "Gears2",
                       "GitHub #105: surface pitches (pixels, comma-separated, e.g. 640) drawn at the resolution scale even "
                       "though they are at or below --gow2_renderer_resolution_scale_threshold - Gears 3's depth of field "

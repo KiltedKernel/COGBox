@@ -347,6 +347,7 @@ struct FrameStats {
   uint64_t resolve_draws = 0;               // patch 0119
   uint64_t standin_waits = 0, standin_over_budget = 0;  // patch 0045
   uint64_t standin_bounded_waits = 0, standin_bounded_skips = 0, standin_bounded_sync = 0;  // 0.5.1
+  uint64_t late_bind_requests = 0, late_bind_joins = 0;  // Edge d82268eb (--gow2_renderer_vulkan_late_bind)
   uint64_t fullscreen_long_waits = 0, fullscreen_long_waits_won = 0;  // GitHub #287
   double fullscreen_long_wait_ms = 0.0;
   uint64_t depth_pipeline_waits = 0, depth_pipeline_waits_won = 0;  // patch 0132
@@ -493,6 +494,8 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
       options.vk_viewset_hi = REXCVAR_GET(gow2_renderer_vulkan_viewset_hi);  // perf 22 Nov (H8)
       options.vk_dyn_skip = REXCVAR_GET(gow2_renderer_vulkan_dyn_skip);  // perf 23 Nov
       options.vk_record_thread_log = uint32_t(std::max(0, REXCVAR_GET(gow2_renderer_vulkan_record_thread_log)));
+      options.vk_late_bind = REXCVAR_GET(gow2_renderer_vulkan_late_bind);  // Edge d82268eb
+      options.vk_late_bind_wait_ms = std::max(0.0, REXCVAR_GET(gow2_renderer_vulkan_late_bind_wait_ms));
     }
     // Notes/68: on Vulkan, --gow2_present=ours runs our whole present (gamma, SMAA, HDR) into our own image without a
     // presenter yet (stage V3 connects the SDK's Vulkan presenter): the frame shots read that image, so a Vulkan run
@@ -623,6 +626,7 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
                                    : "in software, results reaching position Z / W");
     }
     cache_->SetMemexportF16NanZero(REXCVAR_GET(gow2_renderer_memexport_f16_nan_zero));  // patch 0087
+    cache_->SetMemexportPsGuestPixel(REXCVAR_GET(gow2_renderer_memexport_ps_guest_pixel));  // Edge 391d2252
     cache_->SetSpirvPrecise(REXCVAR_GET(gow2_renderer_vulkan_precise));                 // patch 0088
     cache_->SetPsRefactoring(REXCVAR_GET(gow2_renderer_ps_refactoring));                // patch 0095
     {
@@ -770,6 +774,7 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
       }
     }
     const uint32_t scale_threshold = uint32_t(std::max(REXCVAR_GET(gow2_renderer_resolution_scale_threshold), 0));
+    transfer_centre_ = REXCVAR_GET(gow2_renderer_scaled_transfer_centre);  // ours; default off
     rts_ = std::make_unique<rr::RenderTargetCache>(*backend_, REXCVAR_GET(gow2_renderer_d24s8_exact), res_scale_,
                                                    scale_threshold);
     rts_->SetTargetedInvalidation(REXCVAR_GET(gow2_renderer_ownership_targeted));
@@ -1442,10 +1447,14 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   uint2 hp = uint2(pos.xy);
   uint2 p = hp / rs, sub = hp % rs;
   uint rss = t3.y != 0u ? t3.y : rs;  // the source target's scale (per-target scale threshold)
+  // t3.z = 1 (--gow2_renderer_scaled_transfer_centre, ours): from a larger scale, the sample holding the centre, as
+  // kTransferPs.
+  bool centre = t3.z != 0u;
+  uint2 ssub = )" XE_TRANSFER_SSUB_HLSL R"(;
   uint2 smp = p * 2u + uint2(s & 1u, s >> 1u);
   uint tile = (t0.x + (smp.y / 16u) * t0.y + smp.x / 80u) % XE_EDRAM_TILES;
   uint rel = (tile + XE_EDRAM_TILES - t0.z) % XE_EDRAM_TILES;
-  uint2 q = uint2((rel % t0.w) * 80u + smp.x % 80u, (rel / t0.w) * 16u + smp.y % 16u) * rss + (sub * rss) / rs;
+  uint2 q = uint2((rel % t0.w) * 80u + smp.x % 80u, (rel / t0.w) * 16u + smp.y % 16u) * rss + ssub;
   return xe_src.Load(int3(q, 0));
 }
 )", gpu::ShaderStage::kPixel);
@@ -10896,7 +10905,34 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       rtw_path = next;
       rtw_step_t0 = now;
     };
-    gpu::PipelineHandle pipeline = backend_->GetGraphicsPipeline(d, async_pso, &pipeline_pending);
+    // Edge d82268eb (--gow2_renderer_vulkan_late_bind): a draw that would wait for its pipeline here (built on this
+    // thread, or the stand-in wait below) has it put first in the workers' queue and binds it late: the recording thread
+    // waits for it where it is bound, so the frame's waited-for pipelines build in parallel while the frame records.
+    // A stand-in pipeline (the VS interpreter / PS placeholder) never does. Backends without it: false, as before.
+    // Differences from Edge and from the switch-off path (why it stays off): Edge waits without limit; ours drops a
+    // draw that misses the frame's shared budget (2 s for a "must" one, so memory-export draws can be dropped, where
+    // standin_once below always builds them). A late request returns not pending, so the stand-in budget block below
+    // (per-category budgets, the full-screen budget, GitHub #287's long wait, the standin_bounded_* stats) is skipped.
+    const bool late_ok = !stand_in_pipeline && backend_->LateBindAvailable();
+    gpu::PipelineHandle pipeline = 0;
+    if (late_ok && (!async_pso || standin_bounded)) {
+      // never left out until now: memory-export draws, every draw with async pipelines off, and the pipeline wait
+      // budget's draws when it has no cap (-1)
+      const bool must = standin_once || export_wait || !fc_.async_pipelines || (budget_sync && pw < 0.0);
+      rtw_mark("late bind request");
+      pipeline = backend_->GetGraphicsPipelineLate(d, must);
+      ++stats_.late_bind_requests;
+    } else {
+      pipeline = backend_->GetGraphicsPipeline(d, async_pso, &pipeline_pending);
+      // Edge d82268eb: a pipeline the frame already binds late is waited for anyway - this draw binds it late too.
+      if (pipeline_pending && late_ok) {
+        if (const gpu::PipelineHandle late = backend_->LateBoundPipeline(d)) {
+          pipeline = late;
+          pipeline_pending = false;
+          ++stats_.late_bind_joins;
+        }
+      }
+    }
     if (standin_bounded && pipeline_pending) {
       rtw_mark("stand-in budget wait");  // 0.5.1: wait for the worker, at most this frame's stand-in budget
       if (*standin_left > 0.0 && backend_->WaitGraphicsPipeline(d, *standin_left))
@@ -11894,7 +11930,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                       tile_w, from_depth ? 1u : 0u, from_depth ? DepthFlags(src.key.storage_class) : src.key.storage_class,
                       dst.key.storage_class, src_bits ? 1u : 0u,
                       src64 ? 1u : 0u,  // patch 0005: t2.y
-                      same_layout ? 1u : 0u, 0u, dst.scale, src.scale};
+                      same_layout ? 1u : 0u, 0u, dst.scale, src.scale, transfer_centre_ ? 1u : 0u};
     if (same_layout) ++stats_.word_transfer_fast_same;
     backend_->SetPipeline(it->second);
     backend_->SetConstants(gpu::ShaderStage::kPixel, gpu::kCbSystem, c, sizeof(c));
@@ -11934,7 +11970,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     backend_->SetViewport({0.0f, 0.0f, float(dst.width), float(dst.height), 0.0f, 1.0f});
     backend_->SetScissor(rect);
     uint32_t c[16] = {dst.key.base_tiles, dst.pitch_tiles, src.key.base_tiles, src.pitch_tiles, 0u, 0u, 0u, 0u,
-                      0u, 0u, 0u, 0u, dst.scale, src.scale};
+                      0u, 0u, 0u, 0u, dst.scale, src.scale, transfer_centre_ ? 1u : 0u};
     backend_->SetPipeline(it->second);
     backend_->SetConstants(gpu::ShaderStage::kPixel, gpu::kCbSystem, c, sizeof(c));
     backend_->Draw(3);
@@ -11978,7 +12014,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     backend_->SetScissor(rect);
     const uint32_t tile_w = rr::RenderTargetCache::Is64bpp(dst) ? 40u : 80u;
     uint32_t c[16] = {dst.key.base_tiles, dst.pitch_tiles, src.key.base_tiles, src.pitch_tiles, tile_w,
-                      0u, 0u, 0u, 0u, 0u, 0u, 0u, dst.scale, src.scale};
+                      0u, 0u, 0u, 0u, 0u, 0u, 0u, dst.scale, src.scale, transfer_centre_ ? 1u : 0u};
     backend_->SetPipeline(it->second);
     backend_->SetConstants(gpu::ShaderStage::kPixel, gpu::kCbSystem, c, sizeof(c));
     backend_->Draw(3);
@@ -12199,7 +12235,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                       dest_float ? DepthFlags(dst.key.storage_class) : 0u, 0u, 0u,
                       from_colour ? 1u : 0u, from_colour ? src.key.storage_class : 0u, src_bits ? 1u : 0u,
                       (from_colour && rr::RenderTargetCache::Is64bpp(src)) ? 1u : 0u,  // patch 0005: t2.w
-                      dst.scale, src.scale};
+                      dst.scale, src.scale, transfer_centre_ ? 1u : 0u};
     // Job 179: --gow2_renderer_stencil_transfer_bits=1 runs bit passes only for the stencil bits the title ever sets
     // or tests (draws, clears, read masks so far); the others stay 0 from the clear above. Without SV_StencilRef
     // (NVIDIA) each bit is a full pass over the rectangle.
@@ -13322,7 +13358,13 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     if (has_target && width_samples <= 160) return "small render target";
     if (psg && psg->memexport) return "pixel memexport";
     if (vsg.memexport && !vs_drawn) return "new memexport VS";  // a recurring target says nothing about exports
-    if (!recurring && !vs_drawn && REXCVAR_GET(gow2_renderer_standin_new_vs)) return "new VS, not drawn recently";  // 0132
+    if (!recurring) {
+      if (!vs_drawn && REXCVAR_GET(gow2_renderer_standin_new_vs)) return "new VS, not drawn recently";  // 0132
+      // Edge bb7fe5d1: a one-off render to a texture keeps what a skipped draw left out even when its vertex shader was
+      // drawn before, so any draw to a target not drawn recently waits - a memexport VS drawn before included (the
+      // "new memexport VS" line above covers only undrawn ones, on any target; it lets nothing skip here).
+      if (REXCVAR_GET(gow2_renderer_standin_not_recent)) return "not drawn recently";
+    }
     return nullptr;
   }
 
@@ -14957,6 +14999,9 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                     "time {}, {:.1f} ms in total", stats_.fullscreen_long_waits, stats_.fullscreen_long_waits_won,
                     stats_.fullscreen_long_wait_ms);
     }
+    if (stats_.late_bind_requests || stats_.late_bind_joins)  // Edge d82268eb (the backend logs the waits)
+      REXLOG_INFO("gow2_renderer: late-bound pipelines (Edge d82268eb): {} draws asked for one instead of waiting here, "
+                  "{} more drew one the frame already waited for", stats_.late_bind_requests, stats_.late_bind_joins);
     if (stats_.shader_waits) {  // shader pop-in (this summary's frames)
       REXLOG_INFO("gow2_renderer: shader waits (budget {} ms/frame): {} draws waited for their shader, {} got it in "
                   "time, {:.1f} ms in total | 0051 lookahead: {} times over {} queued draws, {} shaders sent to the "
@@ -15408,6 +15453,10 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   std::map<gpu::Format, gpu::PipelineHandle> colour_transfer_bits_pipelines_;
   gpu::ShaderHandle word_transfer_bits_ps_ = 0, colour_transfer_bits_ps_ = 0;
   bool transfer_bits_ = true;
+  // --gow2_renderer_scaled_transfer_centre (our own change, default off): an EDRAM transfer from a target at a larger
+  // scale than its destination reads the sample holding the destination pixel's centre (t3.z of the transfer shaders),
+  // as our resolves read rs / 2, instead of the top-left one.
+  bool transfer_centre_ = false;
   std::map<gpu::Format, gpu::PipelineHandle> colour_transfer_pipelines_;
   std::vector<rr::TileSource> colour_sources_;
   // Transfer pipelines per destination format: [0] depth / one-pass, [1..8] stencil bit passes.

@@ -469,12 +469,14 @@ if(GN_BUILD_TESTS)
         tests/layer0_colour_formats_test.cpp
         tests/layer0_pm4_test.cpp
         src/layer0_xenos/pm4.cpp
+        tests/layer0_gpu_ring_test.cpp   # gpu_system.cpp's ring / scratch write-back (header only)
         tests/layer0_display_gamma_test.cpp
         src/layer0_xenos/display_gamma.cpp
         tests/layer0_hlsl_compact_test.cpp
         tests/layer0_ucode_analysis_test.cpp
         tests/layer0_spirv_xlat_builder_test.cpp
         tests/layer0_spirv_xlat_test.cpp
+        tests/layer0_hlsl_memexport_test.cpp   # Edge 391d2252 (hlsl.cpp)
         tests/layer0_upscaler_test.cpp
         tests/layer0_texture_cache_test.cpp
         tests/layer0_texture_pack_test.cpp
@@ -518,6 +520,7 @@ if(GN_BUILD_TESTS)
         src/layer0_xenos/renderer/upscaler.cpp
         src/layer0_xenos/renderer/ao.cpp
         src/layer0_xenos/hlsl.cpp
+        src/layer0_xenos/dxbc_gen.cpp   # the DXBC memexport test (layer0_hlsl_memexport_test.cpp)
         src/layer0_xenos/ucode.cpp
         src/layer0_xenos/ucode_analysis.cpp
         src/layer0_xenos/spirv_xlat_builder.cpp

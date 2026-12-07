@@ -2642,6 +2642,18 @@ struct Gen {
     a.OpAnd(R(c, kY), Sys(0).Select(0), LU(128));
     a.OpIEq(R(c, kY), S1(c, 1), LU(0));
     a.OpOr(R(c, kX), S1(c, 0), S1(c, 1));
+    if (!p.is_vertex_shader && opt.memexport_ps_guest_pixel) {
+      // Edge 391d2252: at a resolution scale only the host pixel at (scale / 2, scale / 2) of its guest pixel exports.
+      // c.z = the draw's pixel scale (xe_sys0.w bits 8-11, at least 1), c.w = scale / 2; t.xy = host pixel % scale.
+      a.OpUBFE(R(c, kZ), LU(4), LU(8), Sys(0).Select(3));
+      a.OpUMax(R(c, kZ), S1(c, 2), LU(1));
+      a.OpUShR(R(c, kW), S1(c, 2), LU(1));
+      a.OpFToU(R(t, kXY), Src::V1D(16));
+      a.OpUDiv(Dest::Null(), R(t, kXY), S(t), S1(c, 2));
+      a.OpINE(R(t, kXY), S(t), S1(c, 3));
+      a.OpOr(R(c, kX), S1(c, 0), S1(t, 0));
+      a.OpOr(R(c, kX), S1(c, 0), S1(t, 1));
+    }
     a.OpIf(false, S1(c, 0));
     // The stream constant must have the expected markers.
     a.OpMov(R(ea), S(EA()));
@@ -2891,10 +2903,15 @@ struct Gen {
         a.OpUToF(R(t, kY), S1(t, 1));                                 // xe_rs
         a.OpMov(R(pg), LF(0.0f));
         a.OpDiv(R(q, kXY), Src::V1D(16), S(t, Src::kYYYY));
-        a.OpAdd(R(q, kXY), S(q), LF(-0.5f));
-        a.OpRoundNI(R(pg, kXY), Src::V1D(16));
-        a.OpLT(R(t, kZ), LF(1.0f), S1(t, 1));
-        a.OpMovC(R(pg, kXY), S1(t, 2), S(q), S(pg));
+        if (memexport_final && opt.memexport_ps_guest_pixel) {  // pass 1 found an export
+          // Edge 391d2252: the guest pixel this host pixel exports for, floor(host / scale) (floor(host) at 1x).
+          a.OpRoundNI(R(pg, kXY), S(q));
+        } else {
+          a.OpAdd(R(q, kXY), S(q), LF(-0.5f));
+          a.OpRoundNI(R(pg, kXY), Src::V1D(16));
+          a.OpLT(R(t, kZ), LF(1.0f), S1(t, 1));
+          a.OpMovC(R(pg, kXY), S1(t, 2), S(q), S(pg));
+        }
         // Back-facing in the sign of X (xe_sys0.x bit 3), lines in the sign of Z (bit 4).
         a.OpAnd(R(t, kZ), Sys(0).Select(0), LU(8));
         a.OpNot(R(t, kW), Src::V1D(17).Select(0));
