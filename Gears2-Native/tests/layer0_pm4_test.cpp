@@ -103,6 +103,25 @@ TEST_CASE("pm4: register writes, constants, shaders, draws, indirect buffers, sw
   CHECK(p.GetStats().unknown_opcodes == 0);
 }
 
+TEST_CASE("pm4: SET_BIN_MASK and SET_BIN_SELECT carry the low dword first", "[pm4]") {
+  std::fill(g_mem.begin(), g_mem.end(), 0);
+  // Select (lo 1, hi 0) meets the default mask 0xFFFFFFFF: the first predicated draw runs. Read high first, the
+  // select would be 1 << 32 and the draw skipped. Then a mask of (lo 0, hi 1) leaves no bit in common with the
+  // select, so the second predicated draw is skipped.
+  const uint32_t ring[] = {
+      Type3(pm::kSetBinSelect, 2), 1, 0,
+      Type3(pm::kDrawIndx2, 1, true), (2u << 6) | 4,
+      Type3(pm::kSetBinMask, 2), 0, 1,
+      Type3(pm::kDrawIndx2, 1, true), (2u << 6) | 4,
+  };
+  for (size_t i = 0; i < std::size(ring); ++i) Put(0x1000 + uint32_t(i) * 4, ring[i]);
+  Seen seen;
+  pm::Processor p = Make(seen);
+  p.ExecutePrimary(0x1000, 64, 0, uint32_t(std::size(ring)));
+  CHECK(seen.draws.size() == 1);
+  CHECK(p.GetStats().predicated_skipped == 1);
+}
+
 TEST_CASE("pm4: the ring wraps and changes are reported once", "[pm4]") {
   std::fill(g_mem.begin(), g_mem.end(), 0);
   // 8-dword ring at 0x2000; the range starts at dword 6 and wraps.
@@ -157,7 +176,7 @@ TEST_CASE("pm4: external mode (phase 2) - registers to the host, action packets 
   Put(0x6000, 7);  // polled by WAIT_REG_MEM (k8in32), already equal
   const uint32_t ring[] = {
       Type0(0x2200, 1), 0xAB,
-      Type3(pm::kSetBinSelect, 2), 0, 1,                 // select 1 & mask 0xFFFFFFFF -> predicated packets run
+      Type3(pm::kSetBinSelect, 2), 1, 0,                 // select 1 (low dword first) & mask 0xFFFFFFFF -> run
       Type3(pm::kDrawIndx2, 1, true), (2u << 6) | 4,     // predicated draw: handed back with the predicate bit cleared
       Type3(pm::kEventWriteShd, 3), 0x80000000u | 5, 0x5002, 0,  // counter (42) to 0x5000, k8in32
       Type3(pm::kMemWrite, 3), 0x5012, 0x11111111, 0x22222222,   // two words at 0x5010, k8in32

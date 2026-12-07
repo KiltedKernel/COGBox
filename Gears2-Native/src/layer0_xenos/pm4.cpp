@@ -518,12 +518,16 @@ bool Processor::Type3(Reader& r, uint32_t packet, uint32_t depth) {  // ExecuteP
     case kSetBinSelectLo: bin_select_ = (bin_select_ & 0xFFFFFFFF00000000ull) | r.Next(); return finish();
     case kSetBinSelectHi: bin_select_ = (bin_select_ & 0xFFFFFFFFull) | (uint64_t(r.Next()) << 32); return finish();
     case kSetBinMask: {
-      const uint64_t hi = r.Next(), lo = r.Next();
+      // The packet carries the low dword first, then the high one.
+      const uint64_t lo = r.Next();
+      const uint64_t hi = r.Next();
       bin_mask_ = (hi << 32) | lo;
       return finish();
     }
     case kSetBinSelect: {
-      const uint64_t hi = r.Next(), lo = r.Next();
+      // Low dword first, as SET_BIN_MASK.
+      const uint64_t lo = r.Next();
+      const uint64_t hi = r.Next();
       bin_select_ = (hi << 32) | lo;
       return finish();
     }
