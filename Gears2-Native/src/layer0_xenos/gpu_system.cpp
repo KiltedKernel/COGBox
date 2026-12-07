@@ -622,6 +622,7 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
     worker_running_ = false;
     vsync_running_ = false;
     if (write_event_) write_event_->Set();
+    XenosWakeVblankWaits();  // a WAIT_REG_MEM between polls sees worker_running_ false at once
     if (worker_) {
       worker_->Wait(0, 0, 0, nullptr);
       worker_.reset();
@@ -776,6 +777,7 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
         while (now - last >= interval) {
           ++counter_;
           DispatchInterrupt(0, 2);
+          XenosWakeVblankWaits();  // Edge 9e0fdc10: the callback may have written what a WAIT_REG_MEM polls
           last += interval;
         }
         rex::thread::Sleep(std::chrono::milliseconds(1));
@@ -796,6 +798,7 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
         last = elapsed > 2 * interval ? now : last + interval;  // a stall: one vblank now, then the rhythm from here
         ++counter_;
         DispatchInterrupt(0, 2);
+        XenosWakeVblankWaits();
         continue;
       }
       // guest ticks left -> host time (the guest clock runs guest_time_scalar times as fast as the host's)

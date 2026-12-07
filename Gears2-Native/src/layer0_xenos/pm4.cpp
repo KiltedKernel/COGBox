@@ -346,10 +346,14 @@ bool Processor::Type3(Reader& r, uint32_t packet, uint32_t depth) {  // ExecuteP
           break;
         }
         if (env_.running && !env_.running()) break;
-        if (wait >= 0x100 && (!env_.vsync || env_.vsync()))
-          std::this_thread::sleep_for(std::chrono::milliseconds(wait / 0x100));
-        else
+        if (wait >= 0x100 && (!env_.vsync || env_.vsync())) {
+          if (env_.vblank_wait)
+            env_.vblank_wait(wait / 0x100);
+          else
+            std::this_thread::sleep_for(std::chrono::milliseconds(wait / 0x100));
+        } else {
           std::this_thread::yield();
+        }
       }
       if (spun_since != std::chrono::steady_clock::time_point{}) {
         ++stats_.waits_spun;

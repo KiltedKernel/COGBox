@@ -92,6 +92,9 @@ struct Environment {
   std::function<bool()> running;
   std::function<void()> make_coherent;
   std::function<bool()> vsync;
+  // Edge 9e0fdc10: a vblank-timed WAIT_REG_MEM wait between polls (vsync on). When set, it sleeps at most `ms` and ends
+  // as soon as the guest's vblank callback has run, which may have written what is polled. Empty = a plain sleep.
+  std::function<void(uint32_t ms)> vblank_wait;
   // 0.6.0: a WAIT_REG_MEM on memory gives up after this many ms (0 = waits as long as it takes, the default). Only
   // Judgment sets it (XenosSetPm4MemoryWaitLimit): its GPU can wait there for a write that never lands.
   uint32_t memory_wait_limit_ms = 0;

@@ -71,6 +71,10 @@ REXCVAR_DEFINE_BOOL(gow2_pm4_own_draws, false, "Gears2",
                     "Stage 5B phase 3 (with --gow2_pm4_execute): draws and shader loads are ours too - the observers get "
                     "our ucode (XenosUcodeSink) and the SDK's Shader objects and draw path are not used. Needs SDK patch "
                     "22");
+REXCVAR_DEFINE_BOOL(gow2_pm4_vblank_ends_waits, true, "Gears2",
+                    "Edge 9e0fdc10: with vsync on, a WAIT_REG_MEM that sleeps between polls until the next vblank "
+                    "polls again as soon as the guest's vblank callback has run (it may have written the value), "
+                    "instead of at the end of its sleep. Off: the full sleep, as before. Our GPU system only");
 REXCVAR_DEFINE_INT32(gow2_pm4_swap_ahead, 0, "Gears2",
                      "Patch 0148 (multi-core step 1): with --gow2_pm4_split, how many swaps the GPU thread may queue "
                      "past the one the renderer thread is on (0 = off: the GPU thread waits at every swap until the "
@@ -84,6 +88,13 @@ using namespace rex::graphics;
 namespace pm = ::xenos::pm4;
 
 constexpr uint32_t kFirst = 0x2000, kEnd = pm::kRegisterCount;
+
+// Edge 9e0fdc10: set after each guest vblank callback (XenosWakeVblankWaits), waited on by a vblank-timed
+// WAIT_REG_MEM. Auto-reset: a callback that ran since the last wait ends the next one at once. Made once, never closed.
+void* VblankWaitEvent() {
+  static void* const event = ::xenos::WaitEventCreate();
+  return event;
+}
 
 // Stage 5C: the gamma ramps, fed by Pm4Execute's register writes (GPU thread only).
 ::xenos::display_gamma::Ramps& GammaState() {
@@ -662,6 +673,9 @@ class Pm4Execute final : public DrawObserver {
       env.running = s->running;
       env.make_coherent = s->make_coherent;
       env.vsync = s->vsync;
+      if (REXCVAR_GET(gow2_pm4_vblank_ends_waits) && XenosOurGpuSystem())
+        if (void* e = VblankWaitEvent())
+          env.vblank_wait = [e](uint32_t ms) { ::xenos::WaitEventWait(e, ms); };
       env.memory_wait_limit_ms = XenosPm4MemoryWaitLimit();   // 0.6.0: Judgment only
       env.release = [] { XenosRendererRelease(); };  // job 171: our renderer's deferred copies finish first
       const RegisterFile* split_rf = s->register_file ? s->register_file() : nullptr;
@@ -922,6 +936,10 @@ void XenosWaitGuestWrite(uint32_t seen, uint32_t timeout_ms) {
   if (g_guest_write_seq.load(std::memory_order_seq_cst) == seen)
     WaitOnAddress(&g_guest_write_seq, &seen, sizeof(seen), timeout_ms);  // returns early on any write; spurious wakes ok
   g_guest_write_waiters.fetch_sub(1, std::memory_order_relaxed);
+}
+
+void XenosWakeVblankWaits() {
+  if (void* e = VblankWaitEvent()) ::xenos::WaitEventSet(e);
 }
 
 bool XenosPm4DeferWrite(uint32_t physical, const void* bytes, uint32_t size) {

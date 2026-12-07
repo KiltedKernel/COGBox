@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <bit>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -201,6 +202,35 @@ TEST_CASE("pm4: external mode (phase 2) - registers to the host, action packets 
   CHECK(p.GetStats().wait_loops == 1);
   CHECK(p.GetStats().wait_spins == 0);
   CHECK(p.GetStats().errors == 0);
+}
+
+TEST_CASE("pm4: a vblank-timed memory wait sleeps through vblank_wait (Edge 9e0fdc10)", "[pm4]") {
+  std::fill(g_mem.begin(), g_mem.end(), 0);
+  // The polled word starts at 0; the "vblank callback" (vblank_wait here) writes the awaited 7. The wait asks for
+  // 0x1000 / 0x100 = 16 ms between polls; with vblank_wait set it is the hook that waits, not a plain sleep.
+  std::vector<uint32_t> waits;
+  pm::Environment env;
+  env.translate = [](uint32_t a) -> uint8_t* { return a < g_mem.size() ? g_mem.data() + a : nullptr; };
+  env.write_register = [](uint32_t, uint32_t) {};
+  env.read_register = [](uint32_t) { return 0u; };
+  env.execute_packet = [](const uint32_t*, uint32_t) {};
+  env.counter = [] { return 0u; };
+  env.running = [] { return true; };
+  env.vsync = [] { return true; };
+  env.vblank_wait = [&waits](uint32_t ms) {
+    waits.push_back(ms);
+    Put(0x6000, 7);
+  };
+  pm::Processor p(std::move(env), pm::Callbacks{});
+  const uint32_t ring[] = {
+      Type3(pm::kWaitRegMem, 5), 0x13, 0x6002, 7, 0xFFFFFFFF, 0x1000,  // memory == 7, k8in32
+  };
+  for (size_t i = 0; i < std::size(ring); ++i) Put(0x7000 + uint32_t(i) * 4, ring[i]);
+  const auto start = std::chrono::steady_clock::now();
+  p.ExecutePrimary(0x7000, 64, 0, uint32_t(std::size(ring)));
+  CHECK(waits == std::vector<uint32_t>{16});
+  CHECK(p.GetStats().wait_spins == 1);
+  CHECK(std::chrono::steady_clock::now() - start < std::chrono::milliseconds(16));  // no plain sleep as well
 }
 
 TEST_CASE("pm4: own draws (phase 3) - draws and shader loads stay with us", "[pm4]") {
