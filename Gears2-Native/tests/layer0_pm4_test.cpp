@@ -103,6 +103,25 @@ TEST_CASE("pm4: register writes, constants, shaders, draws, indirect buffers, sw
   CHECK(p.GetStats().unknown_opcodes == 0);
 }
 
+TEST_CASE("pm4: SET_BIN_MASK and SET_BIN_SELECT carry the low dword first", "[pm4]") {
+  std::fill(g_mem.begin(), g_mem.end(), 0);
+  // Select (lo 1, hi 0) meets the default mask 0xFFFFFFFF: the first predicated draw runs. Read high first, the
+  // select would be 1 << 32 and the draw skipped. Then a mask of (lo 0, hi 1) leaves no bit in common with the
+  // select, so the second predicated draw is skipped.
+  const uint32_t ring[] = {
+      Type3(pm::kSetBinSelect, 2), 1, 0,
+      Type3(pm::kDrawIndx2, 1, true), (2u << 6) | 4,
+      Type3(pm::kSetBinMask, 2), 0, 1,
+      Type3(pm::kDrawIndx2, 1, true), (2u << 6) | 4,
+  };
+  for (size_t i = 0; i < std::size(ring); ++i) Put(0x1000 + uint32_t(i) * 4, ring[i]);
+  Seen seen;
+  pm::Processor p = Make(seen);
+  p.ExecutePrimary(0x1000, 64, 0, uint32_t(std::size(ring)));
+  CHECK(seen.draws.size() == 1);
+  CHECK(p.GetStats().predicated_skipped == 1);
+}
+
 TEST_CASE("pm4: the ring wraps and changes are reported once", "[pm4]") {
   std::fill(g_mem.begin(), g_mem.end(), 0);
   // 8-dword ring at 0x2000; the range starts at dword 6 and wraps.
@@ -157,7 +176,7 @@ TEST_CASE("pm4: external mode (phase 2) - registers to the host, action packets 
   Put(0x6000, 7);  // polled by WAIT_REG_MEM (k8in32), already equal
   const uint32_t ring[] = {
       Type0(0x2200, 1), 0xAB,
-      Type3(pm::kSetBinSelect, 2), 0, 1,                 // select 1 & mask 0xFFFFFFFF -> predicated packets run
+      Type3(pm::kSetBinSelect, 2), 1, 0,                 // select 1 (low dword first) & mask 0xFFFFFFFF -> run
       Type3(pm::kDrawIndx2, 1, true), (2u << 6) | 4,     // predicated draw: handed back with the predicate bit cleared
       Type3(pm::kEventWriteShd, 3), 0x80000000u | 5, 0x5002, 0,  // counter (42) to 0x5000, k8in32
       Type3(pm::kMemWrite, 3), 0x5012, 0x11111111, 0x22222222,   // two words at 0x5010, k8in32
@@ -182,6 +201,99 @@ TEST_CASE("pm4: external mode (phase 2) - registers to the host, action packets 
   CHECK(p.GetStats().wait_loops == 1);
   CHECK(p.GetStats().wait_spins == 0);
   CHECK(p.GetStats().errors == 0);
+}
+
+TEST_CASE("pm4: a vblank-timed memory wait sleeps through vblank_wait (Edge 9e0fdc10)", "[pm4]") {
+  std::fill(g_mem.begin(), g_mem.end(), 0);
+  // The polled word starts at 0; the "vblank callback" (vblank_wait here) writes the awaited 7. The wait asks for
+  // 0x1000 / 0x100 = 16 ms between polls; with vblank_wait set it is the hook that waits, not a plain sleep.
+  std::vector<uint32_t> waits;
+  pm::Environment env;
+  env.translate = [](uint32_t a) -> uint8_t* { return a < g_mem.size() ? g_mem.data() + a : nullptr; };
+  env.write_register = [](uint32_t, uint32_t) {};
+  env.read_register = [](uint32_t) { return 0u; };
+  env.execute_packet = [](const uint32_t*, uint32_t) {};
+  env.counter = [] { return 0u; };
+  env.running = [] { return true; };
+  env.vsync = [] { return true; };
+  env.vblank_wait = [&waits](uint32_t ms) {
+    waits.push_back(ms);
+    Put(0x6000, 7);
+  };
+  pm::Processor p(std::move(env), pm::Callbacks{});
+  const uint32_t ring[] = {
+      Type3(pm::kWaitRegMem, 5), 0x13, 0x6002, 7, 0xFFFFFFFF, 0x1000,  // memory == 7, k8in32
+  };
+  for (size_t i = 0; i < std::size(ring); ++i) Put(0x7000 + uint32_t(i) * 4, ring[i]);
+  p.ExecutePrimary(0x7000, 64, 0, uint32_t(std::size(ring)));
+  // The hook replaced the sleep (pm4.cpp calls one or the other): called once, for the 16 ms, and the next poll found
+  // the value. No wall-clock bound, so a slow or loaded machine cannot fail it.
+  CHECK(waits == std::vector<uint32_t>{16});
+  CHECK(p.GetStats().wait_spins == 1);
+  CHECK(p.GetStats().wait_timeouts == 0);
+}
+
+TEST_CASE("pm4: screen-extents report - empty box after SCREEN_EXT_INIT, swapped by the address (Edge 9c98e49d)",
+          "[pm4]") {
+  // 16-bit values as they land in memory for endian code 1 (8in16): each big-endian.
+  auto be16 = [](uint32_t a) { return uint16_t((g_mem[a] << 8) | g_mem[a + 1]); };
+  auto run = [](bool empty, uint32_t ext_endian) {
+    std::fill(g_mem.begin(), g_mem.end(), 0);
+    pm::Environment env;
+    env.translate = [](uint32_t a) -> uint8_t* { return a < g_mem.size() ? g_mem.data() + a : nullptr; };
+    env.write_register = [](uint32_t, uint32_t) {};
+    env.read_register = [](uint32_t) { return 0u; };
+    env.execute_packet = [](const uint32_t*, uint32_t) {};
+    env.counter = [] { return 0u; };
+    env.running = [] { return true; };
+    env.vsync = [] { return true; };
+    env.screen_extents_empty = empty;
+    pm::Processor p(std::move(env), pm::Callbacks{});
+    const uint32_t ring[] = {
+        Type3(pm::kEventWriteExt, 2), 0, 0x5000 | ext_endian,  // before any draw
+        Type3(pm::kEventWrite, 1), 25,                         // SCREEN_EXT_INIT
+        Type3(pm::kDrawIndx2, 1), (2u << 6) | 4,               // a draw (handed back)
+        Type3(pm::kEventWriteExt, 2), 0, 0x5010 | ext_endian,  // after it
+        Type3(pm::kEventWrite, 1), 25,                         // SCREEN_EXT_INIT again
+        Type3(pm::kEventWriteExt, 2), 0, 0x5020 | ext_endian,  // no draw since
+    };
+    for (size_t i = 0; i < std::size(ring); ++i) Put(0x7000 + uint32_t(i) * 4, ring[i]);
+    p.ExecutePrimary(0x7000, 64, 0, uint32_t(std::size(ring)));
+  };
+  SECTION("off: 0.7.3.1's whole-screen report every time") {
+    run(false, 1);
+    for (uint32_t a : {0x5000u, 0x5010u, 0x5020u}) {
+      const uint16_t want[6] = {0, 1024, 0, 1024, 0, 1};
+      for (uint32_t i = 0; i < 6; ++i) CHECK(be16(a + 2 * i) == want[i]);
+    }
+  }
+  SECTION("on, 8in16: empty, whole screen, empty; z always 0x7FF..0") {
+    run(true, 1);
+    const uint16_t empty[6] = {0x3FF, 0, 0x3FF, 0, 0x7FF, 0}, full[6] = {0, 1024, 0, 1024, 0x7FF, 0};
+    for (uint32_t i = 0; i < 6; ++i) {
+      CHECK(be16(0x5000 + 2 * i) == empty[i]);
+      CHECK(be16(0x5010 + 2 * i) == full[i]);
+      CHECK(be16(0x5020 + 2 * i) == empty[i]);
+    }
+  }
+  SECTION("on, other endian codes: the address's own swap") {
+    // Code 2 (8in32): each dword (min | max << 16) big-endian -> max first. Code 0: little-endian 16-bit values.
+    run(true, 2);
+    CHECK((g_mem[0x5010] == 0x04 && g_mem[0x5011] == 0x00 && g_mem[0x5012] == 0x00 && g_mem[0x5013] == 0x00));
+    run(true, 0);
+    CHECK((g_mem[0x5010] == 0x00 && g_mem[0x5011] == 0x00 && g_mem[0x5012] == 0x00 && g_mem[0x5013] == 0x04));
+    CHECK((g_mem[0x5000] == 0xFF && g_mem[0x5001] == 0x03));
+  }
+}
+
+TEST_CASE("pm4: ScreenExtentsReport bytes for each endian code", "[pm4]") {
+  uint8_t b[12];
+  pm::ScreenExtentsReport(false, 3, b);  // 16in32: halves swapped, then stored little-endian -> max x first
+  const uint8_t want16in32[12] = {0x00, 0x00, 0xFF, 0x03, 0x00, 0x00, 0xFF, 0x03, 0x00, 0x00, 0xFF, 0x07};
+  CHECK(std::memcmp(b, want16in32, 12) == 0);
+  pm::ScreenExtentsReport(true, 1, b);
+  const uint8_t want8in16[12] = {0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x04, 0x00, 0x07, 0xFF, 0x00, 0x00};
+  CHECK(std::memcmp(b, want8in16, 12) == 0);
 }
 
 TEST_CASE("pm4: own draws (phase 3) - draws and shader loads stay with us", "[pm4]") {

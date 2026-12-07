@@ -421,6 +421,12 @@ struct BackendOptions {
   bool vk_viewset_hi = true;  // perf 22 Nov (H8): texture-table key over the set slots only
   bool vk_dyn_skip = true;     // perf 23 Nov: linked pipelines set only the dynamic state that changed
   uint32_t vk_record_thread_log = 0;
+  // Edge d82268eb (Vulkan, with vk_record_thread, default off): a draw that would wait for its pipeline on the caller's
+  // thread (GetGraphicsPipelineLate) is recorded with a late bind instead; the workers build every such pipeline of the
+  // frame in parallel and the recording thread waits for each where it binds it, at most vk_late_bind_wait_ms per frame
+  // in total (a "must" one up to 2 s), dropping the draws of one not ready by then.
+  bool vk_late_bind = false;
+  double vk_late_bind_wait_ms = 10.0;
   // Patch 0109 (both APIs, a measurement switch): false = GPU timestamps only at the start and end of each command
   // list (whole-frame GPU time, no split by category / target / draw), so the timestamps can't change the timing.
   bool gpu_timestamp_split = true;
@@ -574,6 +580,23 @@ class Backend {
   virtual bool WaitGraphicsPipeline(const GraphicsPipelineDesc& desc, double max_ms) { (void)desc; (void)max_ms; return false; }
   // 0.5.1: true when WaitGraphicsPipeline really waits on a worker (D3D12), so a caller can bound its wait.
   virtual bool PipelineWaitSupported() const { return false; }
+  // Edge d82268eb (BackendOptions::vk_late_bind): true when GetGraphicsPipelineLate can hand out a pipeline that is
+  // still being built. Backends without late binding: false, and GetGraphicsPipelineLate builds it here and now.
+  virtual bool LateBindAvailable() const { return false; }
+  // A pipeline for a draw that would otherwise wait for it (or build it) on this thread: its job goes to the front of
+  // the workers' queue and its handle comes back at once; the draw binds it late, where the recording thread waits for
+  // it. must = the draw's output is never redone (memory export, no stand-ins at all): it waits up to 2 s, not within
+  // the frame's late-bind budget. 0 on failure, as GetGraphicsPipeline.
+  virtual PipelineHandle GetGraphicsPipelineLate(const GraphicsPipelineDesc& desc, bool must) {
+    (void)must;
+    return GetGraphicsPipeline(desc, false, nullptr);
+  }
+  // The handle of a pipeline still being built that a draw of this frame already binds late (so the recording thread
+  // waits for it anyway): another draw of it binds it late too instead of being skipped. 0 = none such.
+  virtual PipelineHandle LateBoundPipeline(const GraphicsPipelineDesc& desc) {
+    (void)desc;
+    return 0;
+  }
   // 0.7.0 (second review N5): pipelines made with this vertex shader are never written to the saved-pipeline store on
   // disk (the VS interpreter's 50-66 KB pipelines are stand-ins). Backends without such a store ignore it.
   virtual void SetShaderNotStored(ShaderHandle shader) { (void)shader; }

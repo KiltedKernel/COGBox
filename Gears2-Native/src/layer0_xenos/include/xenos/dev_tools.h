@@ -281,6 +281,9 @@ bool XenosPm4DeferWrite(uint32_t physical, const void* bytes, uint32_t size);
 uint32_t XenosGuestWriteSeq();
 void XenosNotifyGuestWrite();
 void XenosWaitGuestWrite(uint32_t seen, uint32_t timeout_ms);
+// Edge 9e0fdc10: our graphics system calls this right after the guest's vblank callback has run (and at shutdown). A
+// vblank-timed WAIT_REG_MEM sleeping between polls (--gow2_pm4_vblank_ends_waits) then polls again at once.
+void XenosWakeVblankWaits();
 // Job 240 (notes/60): generations of the shader constant ranges as our render pipe applies register changes (VS floats
 // 0x4000-0x43FF, PS floats 0x4400-0x47FF, bool + loop 0x4900-0x4927): a counter moves whenever a write lands in its
 // range or the whole file is reloaded. valid only while the pipe feeds the renderer (otherwise compare as before).

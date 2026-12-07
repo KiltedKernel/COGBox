@@ -127,6 +127,12 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## SPIRV-Headers (src/layer0_xenos/include/spirv/unified1/)
+
+`spirv.hpp` and `GLSL.std.450.h` from the Khronos Group's SPIRV-Headers (tag vulkan-sdk-1.4.363.0): the opcode and
+enum numbers the SPIR-V shader translator's module builder writes. Headers only. MIT-style Khronos licence, full text
+in `src/layer0_xenos/include/spirv/unified1/LICENSE-SPIRV-Headers.txt`. Copyright (c) 2014-2024 The Khronos Group Inc.
+
 ## stb_dxt (src/layer0_xenos/third_party/stb_dxt/stb_dxt.h)
 
 https://github.com/nothings/stb - DXT1/DXT5 compressor by Fabian "ryg" Giesen, ported to C by Sean Barrett. Public

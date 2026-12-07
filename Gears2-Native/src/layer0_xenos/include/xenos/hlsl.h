@@ -88,6 +88,10 @@ struct HlslOptions {
   bool vs_round_toward_zero_everywhere = false;
   // memexport_f16_nan_zero - NaN becomes 0 before a float16 memory export (Canary 3ff230d's rule); was -131008.
   bool memexport_f16_nan_zero = false;
+  // Edge 391d2252: a memory-exporting pixel shader drawn at a resolution scale exports once per guest pixel, from the
+  // host pixel at (scale / 2, scale / 2) of its block, and its pixel parameters (ps_param_gen) hold the guest pixel's
+  // position floor(host / scale). false: every host pixel exports, with the continuous host-derived position.
+  bool memexport_ps_guest_pixel = false;
   // Patch 0088 (Vulkan, measurement): false = the SPIR-V made from our DXBC has no NoContraction, so the driver may
   // fuse multiply-adds - whether our strict "precise everywhere" maths is the light-scene GPU cost.
   bool spirv_precise = true;

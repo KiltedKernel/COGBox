@@ -13,6 +13,7 @@
 #include <dlfcn.h>
 #endif
 
+#include <xenos/gpu_ring.h>
 #include <xenos/dev_tools.h>
 #include <xenos/frame_limiter.h>
 
@@ -86,6 +87,12 @@ REXCVAR_DEFINE_BOOL(gow2_gpu_register_reset_defaults, true, "Gears2",
                     "zero on a powered-up console (scissor 8192 x 8192, index limits 0xFFFF, guard band 2.0 / 1.0, all "
                     "samples, back stencil masks ...) at those values, for a title that uses one before writing it. "
                     "false = every register starts at 0, as before");
+REXCVAR_DEFINE_BOOL(gow2_gpu_scratch_byte_order, false, "Gears2",
+                    "Xenia Edge 6b7590b4: a scratch register write-back (SCRATCH_REG0-7 enabled in SCRATCH_UMSK) ignores "
+                    "the low 5 bits of SCRATCH_ADDR and stores the value in the byte order SCRATCH_UMSK bits 16-17 give "
+                    "(none, 8in16, 8in32, 16in32). Off (default): as 0.7.3.1 - SCRATCH_ADDR as written, always "
+                    "big-endian (the same as code 2). Which code the games write is logged once per run "
+                    "(\"SCRATCH_UMSK byte order\"); with code 2 and an aligned address both settings store the same");
 REXCVAR_DEFINE_BOOL(gow2_gpu_vsync, true, "Gears2",
                     "Stage 6, --gow2_gpu=ours: vblank at the video mode's refresh rate (as the SDK's --vsync); off: "
                     "1000 Hz, and WAIT_REG_MEM yields instead of sleeping");
@@ -514,6 +521,7 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
     memory_ = function_dispatcher->memory();
     if (!CreateProvider()) return X_STATUS_UNSUCCESSFUL;
     vsync_ = REXCVAR_GET(gow2_gpu_vsync);
+    scratch_byte_order_ = REXCVAR_GET(gow2_gpu_scratch_byte_order);
     if (REXCVAR_GET(gow2_gpu_register_reset_defaults)) SeedResetDefaults();  // before the ring worker reads any
     // The services our PM4 processor (Pm4Execute) uses - what SDK patches 21-23 gave it.
     services_.write_register = [this](uint32_t i, uint32_t v) { WriteRegister(i, v); };
@@ -565,10 +573,15 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
     REXLOG_INFO("gow2_gpu: SetInterruptCallback({:08X}, {:08X})", callback, user_data);
   }
   void InitializeRingBuffer(uint32_t ptr, uint32_t size_log2) override {
-    read_index_ = 0;
-    ring_ptr_ = ptr;
-    ring_bytes_ = uint32_t(1) << (size_log2 + 3);
-    REXLOG_INFO("gow2_gpu: ring buffer at {:08X}, {} bytes", ptr, ring_bytes_);
+    // A new ring starts empty: both pointers go back to 0 and its memory is cleared (Xenia Edge bc33e74f / its
+    // InitializeRingBuffer). The worker idles on the 0xBAADF00D write pointer while the ring changes, so it never runs
+    // the old write pointer against the new ring, and a range it was already running cannot move the new ring's read
+    // pointer (RingPointers' generation; gpu_ring.h says what stays racy).
+    write_index_.store(0xBAADF00D);
+    const uint32_t bytes = uint32_t(1) << (size_log2 + 3);
+    ring_.Reinit(memory_ ? memory_->TranslatePhysical<uint8_t*>(ptr & 0x1FFFFFFFu) : nullptr, ptr, bytes);
+    write_index_.store(0);
+    REXLOG_INFO("gow2_gpu: ring buffer at {:08X}, {} bytes", ptr, bytes);
   }
   void EnableReadPointerWriteBack(uint32_t ptr, uint32_t block_size_log2) override {
     read_ptr_writeback_ = ptr;
@@ -617,6 +630,7 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
     worker_running_ = false;
     vsync_running_ = false;
     if (write_event_) write_event_->Set();
+    XenosWakeVblankWaits();  // a WAIT_REG_MEM between polls sees worker_running_ false at once
     if (worker_) {
       worker_->Wait(0, 0, 0, nullptr);
       worker_.reset();
@@ -677,11 +691,19 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
     const_cast<volatile uint32_t&>(regs.values[index]) = value;  // volatile for WAIT_REG_MEM
     if (index >= kRegScratchReg0 && index < kRegScratchReg0 + 8) {
       const uint32_t n = index - kRegScratchReg0;
-      if ((1u << n) & regs.values[kRegScratchUmsk]) {  // scratch write-back (big-endian)
-        if (uint8_t* p = memory_->TranslatePhysical<uint8_t*>(regs.values[kRegScratchAddr] + n * 4)) {
-          const uint32_t be = std::byteswap(value);
-          std::memcpy(p, &be, 4);
+      const uint32_t mask = regs.values[kRegScratchUmsk];
+      if ((1u << n) & mask) {  // scratch write-back (--gow2_gpu_scratch_byte_order)
+        const uint32_t addr = regs.values[kRegScratchAddr];
+        if (!scratch_logged_.exchange(true, std::memory_order_relaxed)) {  // once per run: the title's byte order
+          static constexpr const char* kOrder[] = {"none", "8in16", "8in32 (0.7.3.1's)", "16in32"};
+          REXLOG_INFO("gow2_gpu: SCRATCH_UMSK byte order code {} ({}), SCRATCH_UMSK {:08X}, SCRATCH_ADDR {:08X}{}; "
+                      "--gow2_gpu_scratch_byte_order {}",
+                      xenos::gpu_ring::ScratchByteOrder(mask), kOrder[xenos::gpu_ring::ScratchByteOrder(mask)], mask,
+                      addr, (addr & 31u) ? " (not 32-byte aligned)" : "", scratch_byte_order_ ? "on" : "off");
         }
+        const xenos::gpu_ring::ScratchStore st =
+            xenos::gpu_ring::ScratchWriteBack(addr, mask, n, value, scratch_byte_order_);
+        if (uint8_t* p = memory_->TranslatePhysical<uint8_t*>(st.address)) std::memcpy(p, &st.host_value, 4);
       }
     } else if (index == kRegCoherStatusHost) {
       const_cast<volatile uint32_t&>(regs.values[index]) |= 0x80000000u;  // dirty: the next WAIT_REG_MEM syncs
@@ -723,28 +745,33 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
   // ---- threads ----
   void WorkerMain() {
     while (worker_running_) {
-      uint32_t write = write_index_.load();
-      if (write == 0xBAADF00D || read_index_ == write || !ring_ptr_) {
-        uint32_t loops = 0;
-        do {  // spin, then sleep on the event (CommandProcessor::WorkerThreadMain)
-          if (loops > 500) rex::thread::Wait(write_event_.get(), true, std::chrono::milliseconds(5));
-          rex::thread::MaybeYield();
-          ++loops;
-          write = write_index_.load();
-        } while (worker_running_ && (write == 0xBAADF00D || read_index_ == write || !ring_ptr_));
-        if (!worker_running_) break;
+      // The ring (pointer, size, read pointer) and the write pointer, taken as a pair: the ring is read again after the
+      // write pointer and, if InitializeRingBuffer ran in between, taken afresh, so an old write pointer never runs
+      // against a new ring.
+      xenos::gpu_ring::RingPointers::Snapshot ring;
+      uint32_t write = 0;
+      for (uint32_t loops = 0;; ++loops) {  // spin, then sleep on the event (CommandProcessor::WorkerThreadMain)
+        ring = ring_.Get();
+        write = write_index_.load();
+        const bool idle = write == 0xBAADF00D || ring.read == write || !ring.ptr ||
+                          ring_.Get().generation != ring.generation;
+        if (!idle || !worker_running_) break;
+        if (loops > 500) rex::thread::Wait(write_event_.get(), true, std::chrono::milliseconds(5));
+        rex::thread::MaybeYield();
       }
+      if (!worker_running_) break;
       rex::graphics::DrawObserver* observer = rex::graphics::GetDrawObserver();
       if (!observer) {
         if (no_observer_++ == 0)
           REXLOG_ERROR("gow2_gpu: no draw observer - nothing runs the ring (needs --gow2_pm4_execute)");
-        read_index_ = write;  // drop it rather than spin
+        // drop it rather than spin
       } else {
-        observer->OnPrimaryRange(ring_ptr_ & 0x1FFFFFFF, ring_bytes_ / 4, read_index_, write);
-        read_index_ = write;
+        observer->OnPrimaryRange(ring.ptr & 0x1FFFFFFF, ring.bytes / 4, ring.read, write);
       }
+      // The ring was set up again while this range ran: the new ring's read pointer stays at 0, nothing is written back.
+      if (!ring_.Advance(ring, write)) continue;
       if (read_ptr_writeback_) {
-        const uint32_t be = std::byteswap(read_index_);
+        const uint32_t be = std::byteswap(write);
         // Job 173 (split): the title sees the read pointer move once our renderer thread got there - it reuses the
         // ring's space after that, including vertex data the renderer still reads (DrawPrimitiveUP copies).
         if (!XenosPm4DeferWrite(read_ptr_writeback_ & 0x1FFFFFFFu, &be, 4))
@@ -768,6 +795,7 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
         while (now - last >= interval) {
           ++counter_;
           DispatchInterrupt(0, 2);
+          XenosWakeVblankWaits();  // Edge 9e0fdc10: the callback may have written what a WAIT_REG_MEM polls
           last += interval;
         }
         rex::thread::Sleep(std::chrono::milliseconds(1));
@@ -788,6 +816,7 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
         last = elapsed > 2 * interval ? now : last + interval;  // a stall: one vblank now, then the rhythm from here
         ++counter_;
         DispatchInterrupt(0, 2);
+        XenosWakeVblankWaits();
         continue;
       }
       // guest ticks left -> host time (the guest clock runs guest_time_scalar times as fast as the host's)
@@ -813,10 +842,13 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
   rex::system::object_ref<rex::system::XHostThread> worker_, vsync_thread_;
   std::atomic<bool> worker_running_{false}, vsync_running_{false};
   std::atomic<uint32_t> write_index_{0xBAADF00D}, counter_{0};
-  uint32_t read_index_ = 0, ring_ptr_ = 0, ring_bytes_ = 0, read_ptr_writeback_ = 0;
+  xenos::gpu_ring::RingPointers ring_;  // the primary ring and its read pointer (InitializeRingBuffer / WorkerMain)
+  uint32_t read_ptr_writeback_ = 0;
   std::atomic<uint64_t> interrupt_target_{0};  // user data << 32 | callback (SetInterruptCallback)
   uint64_t interrupts_ = 0, unexpected_ = 0, no_observer_ = 0;
   bool vsync_ = true;
+  bool scratch_byte_order_ = false;  // --gow2_gpu_scratch_byte_order (Edge 6b7590b4), read at start
+  std::atomic<bool> scratch_logged_{false};  // the first scratch write-back's byte order code was logged
 };
 
 }  // namespace

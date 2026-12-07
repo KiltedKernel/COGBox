@@ -8,7 +8,26 @@
 // licence are met (THIRD_PARTY_NOTICES.md has the full text). The rest is our code (MIT).
 #pragma once
 
+#include <cstdint>
+
+// The EDRAM transfer shaders' source sub-sample (kTransferPs, kColourTransferPs, kWordTransferPs and the MSAA
+// up-transfer in shadow_renderer.cpp), written once and used both as the shaders' HLSL text and as C++
+// (TransferSourceSub, for the tests): `sub` is this host pixel's offset in its destination block (rs = the destination
+// scale), `rss` the source target's scale, `centre` t3.z (--gow2_renderer_scaled_transfer_centre). From a larger
+// source scale with centre set it is the sample holding the sub-pixel's centre; otherwise (sub * rss) / rs - the
+// top-left sample going down, a repeat going up.
+#define XE_TRANSFER_SSUB_EXPR \
+  ((centre) && (rss) > (rs) ? (((sub) * 2u + 1u) * (rss)) / (2u * (rs)) : ((sub) * (rss)) / (rs))
+#define XE_TRANSFER_STR2(x) #x
+#define XE_TRANSFER_STR(x) XE_TRANSFER_STR2(x)
+// The HLSL text: the names are the shaders' own locals (sub uint2, rs and rss uint, centre = t3.z != 0u).
+#define XE_TRANSFER_SSUB_HLSL XE_TRANSFER_STR(XE_TRANSFER_SSUB_EXPR)
+
 namespace xenos::renderer::builtin {
+
+inline uint32_t TransferSourceSub(uint32_t sub, uint32_t rs, uint32_t rss, bool centre) {
+  return XE_TRANSFER_SSUB_EXPR;
+}
 
 // Rectangle list -> one 4-vertex strip per rectangle. Input/output = the translator's XeVsOut (notes/39).
 constexpr const char* kRectListGs = R"(
@@ -356,9 +375,12 @@ void main(float4 pos : SV_Position, out float o_depth : SV_Depth) {
   uint2 hp = uint2(pos.xy);
   uint2 p = hp / rs, sub = hp % rs;
   // t3.y: the SOURCE target's scale (per-target scale threshold; 0 = same as the destination): source host pixel =
-  // guest pixel x source scale + this sub-pixel mapped onto it (2x -> 1x takes the top-left sample, 1x -> 2x repeats).
+  // guest pixel x source scale + this sub-pixel mapped onto it (1x -> 2x repeats). From a larger scale (2x -> 1x) it
+  // takes the sample holding the destination pixel's centre with t3.z = 1 (--gow2_renderer_scaled_transfer_centre, our
+  // own, for consistency with our resolves' rs / 2), the top-left one with t3.z = 0 (the default).
   uint rss = t3.y != 0u ? t3.y : rs;
-  uint2 ssub = (sub * rss) / rs;
+  bool centre = t3.z != 0u;
+  uint2 ssub = )" XE_TRANSFER_SSUB_HLSL R"(;
   // Destination pixel -> EDRAM dword (1x, 32bpp, depth: halves swapped).
   uint sx = p.x % 80u, sy = p.y % 16u;
   sx = sx >= 40u ? sx - 40u : sx + 40u;
@@ -420,9 +442,12 @@ float4 main(float4 pos : SV_Position) : SV_Target0 {
   uint2 hp = uint2(pos.xy);
   uint2 p = hp / rs, sub = hp % rs;
   // t3.y: the SOURCE target's scale (per-target scale threshold; 0 = same as the destination): source host pixel =
-  // guest pixel x source scale + this sub-pixel mapped onto it (2x -> 1x takes the top-left sample, 1x -> 2x repeats).
+  // guest pixel x source scale + this sub-pixel mapped onto it (1x -> 2x repeats). From a larger scale (2x -> 1x) it
+  // takes the sample holding the destination pixel's centre with t3.z = 1 (--gow2_renderer_scaled_transfer_centre, our
+  // own, for consistency with our resolves' rs / 2), the top-left one with t3.z = 0 (the default).
   uint rss = t3.y != 0u ? t3.y : rs;
-  uint2 ssub = (sub * rss) / rs;
+  bool centre = t3.z != 0u;
+  uint2 ssub = )" XE_TRANSFER_SSUB_HLSL R"(;
   uint tw = max(t1.x, 1u);
   uint sx = p.x % tw, sy = p.y % 16u;
   uint tile = (t0.x + (p.y / 16u) * t0.y + p.x / tw) % XE_EDRAM_TILES;
@@ -735,9 +760,12 @@ float4 main(float4 pos : SV_Position) : SV_Target0 {
     uint2 hp = uint2(pos.xy);
     uint2 p = hp / rs, sub = hp % rs;
     // t3.y: the SOURCE target's scale (per-target scale threshold; 0 = same as the destination): source host pixel =
-    // guest pixel x source scale + this sub-pixel mapped onto it (2x -> 1x takes the top-left sample, 1x -> 2x repeats).
+    // guest pixel x source scale + this sub-pixel mapped onto it (1x -> 2x repeats). From a larger scale (2x -> 1x) it
+    // takes the sample holding the centre with t3.z = 1 (--gow2_renderer_scaled_transfer_centre, ours), the top-left
+    // one with t3.z = 0 (the default).
     uint rss = t3.y != 0u ? t3.y : rs;
-    uint2 ssub = (sub * rss) / rs;
+    bool centre = t3.z != 0u;
+    uint2 ssub = )" XE_TRANSFER_SSUB_HLSL R"(;
     uint tw = max(t1.x, 1u);
     uint sx = p.x % tw, sy = p.y % 16u;
     uint tile = (t0.x + (p.y / 16u) * t0.y + p.x / tw) % XE_EDRAM_TILES;

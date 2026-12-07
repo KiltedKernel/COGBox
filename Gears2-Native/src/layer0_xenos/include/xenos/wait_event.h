@@ -48,6 +48,20 @@ inline void WaitEventClose(void* e) {
 #endif
 }
 
+// Waits until e is set or ms pass; true when it was set (and is now reset, auto-reset as a Win32 event).
+inline bool WaitEventWait(void* e, uint32_t ms) {
+  if (!e) return false;
+#ifdef _WIN32
+  return WaitForSingleObject(static_cast<HANDLE>(e), ms) == WAIT_OBJECT_0;
+#else
+  pollfd p{int(reinterpret_cast<intptr_t>(e) - 1), POLLIN, 0};
+  if (poll(&p, 1, int(ms)) <= 0 || !(p.revents & POLLIN)) return false;
+  uint64_t v;
+  [[maybe_unused]] ssize_t r = read(p.fd, &v, sizeof(v));   // reset (non-blocking: never stalls)
+  return true;
+#endif
+}
+
 // Waits until a or b is set, or ms pass. The one that woke the wait is reset (auto-reset, as a Win32 event).
 // Returns 0 for a, 1 for b, -1 on a timeout.
 inline int WaitEventAny2(void* a, void* b, uint32_t ms) {

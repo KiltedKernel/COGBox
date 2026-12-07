@@ -22,6 +22,9 @@
 #include <xenos/edram.h>
 #include <xenos/dxbc_gen.h>
 #include <xenos/dxbc_spirv.h>
+#include <xenos/spirv_xlat.h>
+
+#include <set>
 #include <xenos/hlsl.h>
 #include <xenos/renderer/native_hdr.h>
 #include <xenos/renderer/judgment_hdr_bridge.h>
@@ -1508,6 +1511,7 @@ uint64_t ShaderCache::DxbcStoreKey(const uint32_t* dwords, size_t dword_count, b
   k.b(o.dxbc_slim_prologue); k.b(o.kill_as_demote); k.str(o.entry); k.u32(o.tess_quad_segments); k.b(o.no_alpha_test); k.b(o.no_color_outputs);
   k.b(o.compact_float_constants); k.b(o.tex_sign_by_swizzle); k.b(o.canary_r21); k.b(o.tex_num_format);
   k.b(o.vertex_index_clamp); k.b(o.canary_tfetch1d_xy); k.b(o.mulsc_round_toward_zero); k.b(o.memexport_f16_nan_zero); k.b(o.vs_round_toward_zero);
+  k.b(o.memexport_ps_guest_pixel);  // Edge 391d2252
   k.b(o.vs_round_toward_zero_hw); k.b(o.vs_round_toward_zero_everywhere);  // 0.7.0
   k.b(o.spirv_precise); k.b(o.ps_refactoring_allowed); k.b(o.tex_post_constants); k.b(o.tex_post_affine); k.b(o.tex_post_skip_identity);
   k.b(o.dxbc_mul_min_abs); k.b(o.dxbc_structured_jumps); k.b(o.dxbc_mul_movc); k.b(o.dxbc_short_r21);
@@ -1582,6 +1586,82 @@ static thread_local bool t_warm_split = false;   // set by the warm-up's workers
 static uint64_t NsSince(std::chrono::steady_clock::time_point t0) {
   return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count());
 }
+// ---- The Edge-style SPIR-V translator (spirv_xlat) ---------------------------------------------------------------
+static std::atomic<bool> g_edge_xlat{false};
+static std::atomic<uint64_t> g_edge_made{0}, g_edge_refused{0}, g_edge_mismatch{0};
+void ShaderCache::SetEdgeTranslator(bool on) { g_edge_xlat.store(on); }
+bool ShaderCache::EdgeTranslator() { return g_edge_xlat.load(); }
+void ShaderCache::EdgeTranslatorCounts(uint64_t* made, uint64_t* refused, uint64_t* mismatched) {
+  if (made) *made = g_edge_made.load();
+  if (refused) *refused = g_edge_refused.load();
+  if (mismatched) *mismatched = g_edge_mismatch.load();
+}
+// HlslOptions -> spirv_xlat::Options (the options table of the translator plan): a rule the new path does not have yet
+// refuses the shader (empty optional), so it keeps the converted module - fail closed.
+// Every HlslOptions field is listed here by class (the options table): R mapped, I inherent, X refused, N not
+// applicable to the new path. The mirror below must keep the same fields in the same order as hlsl.h, so a new field
+// there changes sizeof and stops the build until it is classified here (fail closed).
+namespace edge_fields {
+struct Mirror {
+  bool dxbc_loop_only_if_needed, dxbc_canary_minmax;  // N
+  uint32_t dxbc_salt;                                  // N
+  bool dxbc_no_checksum, dxbc_direct_operands, dxbc_slim_prologue;  // N
+  bool kill_as_demote;                                 // R (with the global discard-terminates switch)
+  std::string entry;                                   // X unless "main"
+  uint32_t tess_quad_segments;                         // X for vertex shaders; R pixel variant bits
+  bool no_alpha_test, no_color_outputs;                // R
+  bool compact_float_constants;                        // X
+  bool tex_sign_by_swizzle, canary_r21, tex_num_format, vertex_index_clamp;  // R
+  bool canary_tfetch1d_xy, mulsc_round_toward_zero;    // X when on
+  bool vs_round_toward_zero, vs_round_toward_zero_hw;  // R
+  bool vs_round_toward_zero_everywhere;                // X when on
+  bool memexport_f16_nan_zero;                         // N (memexport shaders are refused for now)
+  bool memexport_ps_guest_pixel;                       // N (only memory-exporting pixel shaders; refused for now)
+  bool spirv_precise, ps_refactoring_allowed;          // R
+  bool tex_post_constants, tex_post_affine, tex_post_skip_identity;  // N (the post step is in the shader)
+  bool dxbc_mul_min_abs, dxbc_structured_jumps, dxbc_mul_movc, dxbc_short_r21;  // N
+  bool dxbc_short_swap, dxbc_short_degamma, dxbc_coalesce_moves, dxbc_dead_stores;  // N
+  bool dxbc_vertex_words_vector, dxbc_fold_modifiers, dxbc_merge_movs;  // N
+  bool clamp_ui_output;                                // X when on
+  bool native_hdr_linear, native_hdr_ui, native_hdr_modulation, native_hdr_modulation_x2;  // X when on
+  bool native_hdr_premultiplied, native_hdr_filter;    // X when on
+};
+static_assert(sizeof(Mirror) == sizeof(hlsl::HlslOptions),
+              "hlsl::HlslOptions changed: classify the new field for the Edge-style translator (EdgeOptionsFor)");
+}  // namespace edge_fields
+static bool EdgeOptionsFor(const ucode::Program& program, const hlsl::HlslOptions& o, bool writes_depth,
+                           spirv_xlat::Options& x, std::string& why) {
+  const bool vs = program.is_vertex_shader;
+  if (vs && o.tess_quad_segments) return why = "tessellated vertex shader", false;
+  if (o.compact_float_constants) return why = "compacted float constants", false;
+  if (o.clamp_ui_output || o.native_hdr_linear || o.native_hdr_ui || o.native_hdr_modulation ||
+      o.native_hdr_modulation_x2 || o.native_hdr_premultiplied || o.native_hdr_filter)
+    return why = "HDR / UI shader edit", false;
+  if (o.vs_round_toward_zero_everywhere) return why = "round toward zero everywhere (measurement)", false;
+  if (o.mulsc_round_toward_zero) return why = "mulsc round toward zero (measurement)", false;
+  if (o.canary_tfetch1d_xy) return why = "tfetch1D xy (Canary option)", false;
+  if (o.entry != "main") return why = "entry point name", false;
+  x.spirv_version = 0x00010600;  // as dxbc_spirv's modules
+  x.demote_to_helper = o.kill_as_demote && !dxbc_spirv::DiscardTerminates();
+  x.float_controls_preserve = dxbc_spirv::FloatControls();
+  x.rounding_mode_rtz = vs && o.vs_round_toward_zero && o.vs_round_toward_zero_hw && dxbc_spirv::VertexRoundTowardZero();
+  // Patch 0095: a pixel shader that writes no depth may have its maths fused (dxbc_spirv drops NoContraction for it).
+  x.precise = o.spirv_precise && !(!vs && o.ps_refactoring_allowed && !writes_depth);
+  x.canary_r21 = o.canary_r21;
+  x.vertex_index_clamp = o.vertex_index_clamp;
+  x.vs_round_toward_zero = vs && o.vs_round_toward_zero && !x.rounding_mode_rtz;
+  x.tex_sign_by_swizzle = o.tex_sign_by_swizzle;
+  x.tex_num_format = o.tex_num_format;
+  // Pixel shader variants travel in tess_quad_segments (bit 0 no alpha test, bit 1 no colour outputs) or their fields.
+  x.no_alpha_test = !vs && (o.no_alpha_test || (o.tess_quad_segments & 1u));
+  x.no_color_outputs = !vs && (o.no_color_outputs || (o.tess_quad_segments & 2u));
+  return true;
+}
+// The new translator's module for a shader the DXBC translator made (dt.ok): true and dt.bytecode = the module, or false
+// (dt untouched) when it refuses or its resources differ from dt.meta.
+static bool EdgeSpirvFor(const ucode::Program& program, const hlsl::HlslOptions& options, dxbc_gen::DxbcTranslation& dt,
+                         uint64_t store_key);
+
 // dxbc_key != 0 (ShaderCache::DxbcStoreKey): the translation comes from the DXBC store when it holds it, and a new one
 // goes into it (0.6.5).
 static dxbc_gen::DxbcTranslation TranslateDxbcFor(const ucode::Program& program, const hlsl::HlslOptions& options,
@@ -1600,6 +1680,15 @@ static dxbc_gen::DxbcTranslation TranslateDxbcFor(const ucode::Program& program,
       DxbcStorePut(dxbc_key, dt);
       if (split) g_warm_split.dxbc_put_ns += NsSince(tq);
     }
+  }
+  if (dt.ok && spirv && g_edge_xlat.load()) {
+    // The Edge-style translator: microseconds per shader, so never deferred to the async converter. Its store key is
+    // the DXBC key with the path and the translator's version mixed in (the two paths' modules never mix).
+    // (TranslatorIdentity: the build-time hash now covers spirv_xlat's sources, so any change to them changes the key.)
+    const uint64_t edge_key = SpvKey(dt.bytecode.data(), dt.bytecode.size(), options.spirv_precise,
+                                     g_spv_store.switches ^ (0x80000000u | (spirv_xlat::kVersion << 20))) ^
+                              (TranslatorIdentity() * 0x9E3779B97F4A7C15ull);
+    if (EdgeSpirvFor(program, options, dt, edge_key)) return dt;
   }
   if (dt.ok && spirv) {
     tq = std::chrono::steady_clock::now();
@@ -1645,6 +1734,44 @@ static dxbc_gen::DxbcTranslation TranslateDxbcFor(const ucode::Program& program,
     }
   }
   return dt;
+}
+
+static bool EdgeSpirvFor(const ucode::Program& program, const hlsl::HlslOptions& options, dxbc_gen::DxbcTranslation& dt,
+                         uint64_t store_key) {
+  std::vector<uint32_t> words;
+  if (!SpvStoreGet(store_key, words)) {
+    spirv_xlat::Options x;
+    std::string why;
+    auto refuse = [](const std::string& reason) {
+      ++g_edge_refused;
+      static std::mutex m;
+      static std::set<std::string> told;
+      std::lock_guard<std::mutex> lock(m);
+      if (told.insert(reason).second) REXLOG_INFO("gow2_renderer: Edge-style translator refuses (first of its kind): {}", reason);
+      return false;
+    };
+    if (!EdgeOptionsFor(program, options, dt.writes_depth, x, why)) return refuse(why);
+    spirv_xlat::Result r = spirv_xlat::Translate(program, x);
+    if (!r.ok) return refuse(r.refused);
+    // The renderer binds what dt.meta lists: the new module must declare exactly those textures and depth output.
+    // The renderer binds and uploads what dt.meta lists: the new module must declare exactly those textures, the same
+    // depth output and guest-memory use, and read no float constant past the uploaded count.
+    if (r.texture_slots_2d != dt.meta.texture_slots_2d || r.texture_slots_3d != dt.meta.texture_slots_3d ||
+        r.texture_slots_cube != dt.meta.texture_slots_cube || r.writes_depth != dt.writes_depth ||
+        r.uses_shared_memory != dt.meta.uses_shared_memory || r.float_constants > dt.meta.float_constants) {
+      ++g_edge_mismatch;
+      return false;
+    }
+    // Not through the SPIR-V optimiser: these modules are already lean, the optimiser costs milliseconds per shader on
+    // the thread that asked (the async converter is not used for this path), and the differential tests checked the
+    // modules as they are.
+    words = std::move(r.words);
+    SpvStorePut(store_key, words);
+  }
+  ++g_edge_made;
+  dt.bytecode.resize(words.size() * 4);
+  std::memcpy(dt.bytecode.data(), words.data(), dt.bytecode.size());
+  return true;
 }
 
 // 0.6.2 (first playthrough, Vulkan): the conversion off the render thread. Live jobs (a draw is waiting) first.
@@ -2222,6 +2349,7 @@ hlsl::HlslOptions ShaderCache::TranslateOptions(bool is_vertex, uint32_t tess_qu
   options.vs_round_toward_zero_hw = is_vertex && vs_toward_zero_hw_;          // 0.7.0
   options.vs_round_toward_zero_everywhere = is_vertex && vs_toward_zero_all_;  // 0.7.0 (measurement)
   options.memexport_f16_nan_zero = f16_nan_zero_;        // patch 0087
+  options.memexport_ps_guest_pixel = !is_vertex && memexport_ps_guest_pixel_;  // Edge 391d2252
   options.spirv_precise = spirv_precise_;                // patch 0088
   options.ps_refactoring_allowed = ps_refactoring_;       // patch 0095
   options.tex_num_format = tex_num_format_;  // patch 0040

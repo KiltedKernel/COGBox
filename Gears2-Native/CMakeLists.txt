@@ -61,6 +61,11 @@ add_library(gn_layer0_xenos STATIC
     src/layer0_xenos/devtools/hold_guest.cpp
     src/layer0_xenos/devtools/draw_log.cpp
     src/layer0_xenos/ucode.cpp
+    src/layer0_xenos/ucode_analysis.cpp
+    src/layer0_xenos/spirv_xlat_builder.cpp
+    src/layer0_xenos/spirv_xlat.cpp
+    src/layer0_xenos/spirv_xlat_alu.cpp
+    src/layer0_xenos/spirv_xlat_fetch.cpp
     src/layer0_xenos/hlsl.cpp
     src/layer0_xenos/dxbc_gen.cpp
     src/layer0_xenos/dxbc_spirv.cpp
@@ -465,9 +470,14 @@ if(GN_BUILD_TESTS)
         tests/layer0_colour_formats_test.cpp
         tests/layer0_pm4_test.cpp
         src/layer0_xenos/pm4.cpp
+        tests/layer0_gpu_ring_test.cpp   # gpu_system.cpp's ring / scratch write-back (header only)
         tests/layer0_display_gamma_test.cpp
         src/layer0_xenos/display_gamma.cpp
         tests/layer0_hlsl_compact_test.cpp
+        tests/layer0_ucode_analysis_test.cpp
+        tests/layer0_spirv_xlat_builder_test.cpp
+        tests/layer0_spirv_xlat_test.cpp
+        tests/layer0_hlsl_memexport_test.cpp   # Edge 391d2252 (hlsl.cpp)
         tests/layer0_upscaler_test.cpp
         tests/layer0_texture_cache_test.cpp
         tests/layer0_texture_pack_test.cpp
@@ -511,7 +521,13 @@ if(GN_BUILD_TESTS)
         src/layer0_xenos/renderer/upscaler.cpp
         src/layer0_xenos/renderer/ao.cpp
         src/layer0_xenos/hlsl.cpp
-        src/layer0_xenos/ucode.cpp)
+        src/layer0_xenos/dxbc_gen.cpp   # the DXBC memexport test (layer0_hlsl_memexport_test.cpp)
+        src/layer0_xenos/ucode.cpp
+        src/layer0_xenos/ucode_analysis.cpp
+        src/layer0_xenos/spirv_xlat_builder.cpp
+        src/layer0_xenos/spirv_xlat.cpp
+        src/layer0_xenos/spirv_xlat_alu.cpp
+        src/layer0_xenos/spirv_xlat_fetch.cpp)
     target_include_directories(gn_tests PRIVATE src/layer0_xenos/include src/layer2_ue3/include tests third_party/flip/src/cpp/tool)
     # Keep float results bit-identical to the references: no fused multiply-add contraction across statements.
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -541,6 +557,12 @@ target_include_directories(gn_disasm_check PRIVATE src/layer0_xenos/include)
 # third_party\dxc-<version>; run: gn_hlsl_check <corpus> <out> --dxc <dxc.exe> [--shard i/n]).
 add_executable(gn_hlsl_check tools/gn_hlsl_check.cpp src/layer0_xenos/ucode.cpp src/layer0_xenos/hlsl.cpp)
 target_include_directories(gn_hlsl_check PRIVATE src/layer0_xenos/include)
+# The SPIR-V translator (spirv_xlat) over a shader corpus: what it makes and what it refuses, by reason
+# (run: gn_xlat_check <corpus of vs_*.bin / ps_*.bin> [out_spv_dir]; check the modules with spirv-val).
+add_executable(gn_xlat_check tools/gn_xlat_check.cpp src/layer0_xenos/ucode.cpp src/layer0_xenos/ucode_analysis.cpp
+    src/layer0_xenos/spirv_xlat.cpp src/layer0_xenos/spirv_xlat_alu.cpp src/layer0_xenos/spirv_xlat_fetch.cpp
+    src/layer0_xenos/spirv_xlat_builder.cpp)
+target_include_directories(gn_xlat_check PRIVATE src/layer0_xenos/include src/layer0_xenos)
 
 # Stage 3 S3.4: GPU (D3D12/DXIL) vs the SDK's CPU ShaderInterpreter (patched source, SDK patches 7-8), per shader.
 set(REXGLUE_SDK_SRC ${CMAKE_SOURCE_DIR}/third_party/rexglue-sdk)

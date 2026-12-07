@@ -268,6 +268,12 @@ struct Pipeline {
   std::atomic<bool> failed{false};
   std::atomic<bool> promoted{false};  // 0.6.5: a queued job moved to the live queue once (as D3D12's backlog_class)
   std::atomic<bool> urged{false};     // 0.7.0: moved to the front once for a recording-thread wait (as D3D12's UrgeJob)
+  // Edge d82268eb (vk_late_bind): the frame (Backend::late_frame_) whose draws bind it late while it is built, and
+  // whether one of them must wait for it whatever the budget (caller's thread); late binds encoded and not yet
+  // replayed (a swap of its handle waits for them).
+  uint64_t late_frame = 0;
+  bool late_must = false;
+  std::atomic<uint32_t> late_pending{0};
 };
 
 struct PipelineJob {
@@ -611,6 +617,7 @@ class VulkanBackend final : public Backend {
     vk_.vkCmdPipelineBarrier2(C(), &di);
     outside_dirty_ = true;
     bound_pipeline_ = VK_NULL_HANDLE;
+    bound_late_ = nullptr;
     dyn_valid_ = false;
     bound_index_ = VK_NULL_HANDLE;
     dirty_sets_ = dirty_cb_ = dirty_viewport_ = dirty_scissor_ = dirty_stencil_ = dirty_blend_ = true;
@@ -725,6 +732,7 @@ class VulkanBackend final : public Backend {
     vk_.vkCmdPipelineBarrier2(C(), &di);
     // The bound render state is the backend's no longer (the next draw rebinds what it needs).
     bound_pipeline_ = VK_NULL_HANDLE;
+    bound_late_ = nullptr;
     dyn_valid_ = false;
     bound_index_ = VK_NULL_HANDLE;
     dirty_sets_ = dirty_cb_ = dirty_viewport_ = dirty_scissor_ = dirty_stencil_ = dirty_blend_ = true;
@@ -836,6 +844,134 @@ class VulkanBackend final : public Backend {
     shaders_.push_back(sh);
     return ShaderHandle(shaders_.size() - 1);
   }
+  // ---- Edge d82268eb: late-bound pipelines (BackendOptions::vk_late_bind) ----
+  // A draw that would wait for its pipeline on the renderer thread gets its handle while a worker still builds it; the
+  // bind is a recording-thread callback (LateBind) that waits for the build there. Every such pipeline of a frame is put
+  // first in the live queue, so the workers build them side by side while the frame is recorded, and the renderer
+  // thread meets the waits only when it waits for the recording thread (a submit), as Edge's submission does.
+  bool LateBindAvailable() const override {
+    return options_.vk_late_bind && rec_ && !rec_->Direct() && ready_ && !lost_ && !workers_.empty();
+  }
+  PipelineHandle GetGraphicsPipelineLate(const GraphicsPipelineDesc& d, bool must) override {
+    if (!LateBindAvailable()) return GetGraphicsPipeline(d, false, nullptr);
+    bool pending = false;
+    PipelineHandle h = GetGraphicsPipeline(d, true, &pending);  // queues a new one; a ready (or failed) one answers now
+    if (!pending) return h;
+    h = FindPipeline(d);
+    if (!h) return GetGraphicsPipeline(d, false, nullptr);
+    Pipeline& p = *pipelines_[h];
+    if (p.ready.load(std::memory_order_acquire)) return p.failed.load() ? 0 : h;  // finished meanwhile
+    if (p.late_frame != late_frame_) {
+      p.late_frame = late_frame_;
+      p.late_must = false;
+      LateJobToFront(h);
+      ++late_requests_;
+    }
+    if (must) p.late_must = true;
+    return h;
+  }
+  PipelineHandle LateBoundPipeline(const GraphicsPipelineDesc& d) override {
+    if (!LateBindAvailable()) return 0;
+    const PipelineHandle h = FindPipeline(d);
+    if (!h) return 0;
+    const Pipeline& p = *pipelines_[h];
+    return p.late_frame == late_frame_ && !p.failed.load() ? h : 0;
+  }
+  // The handle made for this description (built, queued or failed at creation), 0 if none.
+  PipelineHandle FindPipeline(const GraphicsPipelineDesc& d) const {
+    const auto it = pipeline_cache_.find(HashPipelineDesc(d));
+    if (it == pipeline_cache_.end()) return 0;
+    for (const auto& [desc, handle] : it->second)
+      if (desc == d) return handle;
+    return 0;
+  }
+  // Its job, if still queued (live or backlog), goes to the very front of the live queue.
+  void LateJobToFront(PipelineHandle h) {
+    bool moved = false;
+    {
+      std::lock_guard<std::mutex> lock(job_mutex_);
+      for (auto* q : {&jobs_, &backlog_jobs_}) {
+        for (auto it = q->begin(); it != q->end() && !moved; ++it) {
+          if (it->handle != h || it->cache_fill) continue;
+          PipelineJob job = *it;
+          q->erase(it);
+          jobs_.push_front(job);
+          moved = true;
+          break;
+        }
+        if (moved) break;
+      }
+    }
+    if (moved) job_cv_.notify_one();
+  }
+  // PrepareDraw: this draw's pipeline is still being built and binds late. Encoded once per run of draws using it.
+  void EncodeLateBind(Pipeline& p) {
+    p.late_pending.fetch_add(1, std::memory_order_relaxed);
+    ++late_binds_;
+    Pipeline* pp = &p;
+    const bool must = p.late_must;
+    const uint64_t frame = late_frame_;
+    rec_->Callback(cmd_, [this, pp, must, frame](VkCommandBuffer cb) { LateBind(cb, *pp, must, frame); });
+  }
+  // Recording thread: waits for the build (a "must" one up to kLateMustMs, the others within the frame's budget), then
+  // binds it with the driver's entry points - with all of a linked pipeline's dynamic state, as the renderer thread
+  // forgot what is bound - or, without a pipeline, leaves the draws out until the next bind.
+  static constexpr double kLateMustMs = 2000.0;
+  void LateBind(VkCommandBuffer cb, Pipeline& p, bool must, uint64_t frame) {
+    if (frame != late_seen_frame_) {
+      late_seen_frame_ = frame;
+      late_left_ms_ = options_.vk_late_bind_wait_ms;
+    }
+    if (!p.ready.load(std::memory_order_acquire)) {
+      const auto t0 = std::chrono::steady_clock::now();
+      WaitPipelineResult(p, must ? kLateMustMs : std::max(0.0, late_left_ms_));
+      const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+      if (!must) late_left_ms_ -= ms;
+      late_waits_.fetch_add(1, std::memory_order_relaxed);
+      late_wait_us_.fetch_add(uint64_t(ms * 1000.0), std::memory_order_relaxed);
+    }
+    const bool ok = p.ready.load(std::memory_order_acquire) && !p.failed.load() && p.pipeline;
+    if (ok) {
+      const vkrec::Recorder& r = *rec_;
+      r.real.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p.pipeline);
+      if (p.linked) SetLinkedStateAll(r.real, r.real_bias2, cb, p.dyn);
+    } else {
+      late_missing_.fetch_add(1, std::memory_order_relaxed);
+    }
+    rec_->DropGraphicsDraws(!ok);
+    p.late_pending.fetch_sub(1, std::memory_order_release);
+  }
+  // A linked pipeline's whole dynamic state (PrepareDraw's bind with nothing kept), through the given entry points.
+  void SetLinkedStateAll(const Vk& fn, PFN_vkCmdSetDepthBias2EXT bias2, VkCommandBuffer cb, const LinkedState& y) const {
+    fn.vkCmdSetCullMode(cb, y.cull);
+    fn.vkCmdSetFrontFace(cb, y.front);
+    fn.vkCmdSetDepthBiasEnable(cb, y.bias_enable);
+#ifdef VK_EXT_depth_bias_control
+    if (y.bias_unorm && bias2) {
+      VkDepthBiasRepresentationInfoEXT rep{VK_STRUCTURE_TYPE_DEPTH_BIAS_REPRESENTATION_INFO_EXT};
+      rep.depthBiasRepresentation = VK_DEPTH_BIAS_REPRESENTATION_LEAST_REPRESENTABLE_VALUE_FORCE_UNORM_EXT;
+      rep.depthBiasExact = depth_bias_exact_ ? VK_TRUE : VK_FALSE;
+      VkDepthBiasInfoEXT bi{VK_STRUCTURE_TYPE_DEPTH_BIAS_INFO_EXT};
+      bi.pNext = &rep;
+      bi.depthBiasConstantFactor = y.bias;
+      bi.depthBiasClamp = 0.0f;
+      bi.depthBiasSlopeFactor = y.bias_slope;
+      bias2(cb, &bi);
+    } else
+#endif
+    fn.vkCmdSetDepthBias(cb, y.bias, 0.0f, y.bias_slope);
+    fn.vkCmdSetDepthTestEnable(cb, y.depth_test);
+    fn.vkCmdSetDepthWriteEnable(cb, y.depth_write);
+    fn.vkCmdSetDepthCompareOp(cb, y.depth_op);
+    fn.vkCmdSetStencilTestEnable(cb, y.stencil_test);
+    fn.vkCmdSetStencilOp(cb, VK_STENCIL_FACE_FRONT_BIT, y.stencil_front.failOp, y.stencil_front.passOp,
+                         y.stencil_front.depthFailOp, y.stencil_front.compareOp);
+    fn.vkCmdSetStencilOp(cb, VK_STENCIL_FACE_BACK_BIT, y.stencil_back.failOp, y.stencil_back.passOp,
+                         y.stencil_back.depthFailOp, y.stencil_back.compareOp);
+    fn.vkCmdSetStencilCompareMask(cb, VK_STENCIL_FACE_FRONT_AND_BACK, y.stencil_front.compareMask);
+    fn.vkCmdSetStencilWriteMask(cb, VK_STENCIL_FACE_FRONT_AND_BACK, y.stencil_front.writeMask);
+  }
+
   PipelineHandle GetGraphicsPipeline(const GraphicsPipelineDesc& d, bool async, bool* pending) override {
     if (pending) *pending = false;
     if (!ready_ || lost_) return 0;
@@ -1433,7 +1569,10 @@ class VulkanBackend final : public Backend {
     vk_.vkCmdDrawIndexed(C(VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT), index_count, 1, uint32_t(at / 4), 0, 0);
     ++stats_.draws;
   }
-  void NextFrame() override { if (rec_) RecordThreadFrame(); }
+  void NextFrame() override {
+    ++late_frame_;  // Edge d82268eb: late binds belong to one frame (and its recording-thread budget)
+    if (rec_) RecordThreadFrame();
+  }
   BufferHandle CreateIndexBuffer(const uint32_t* indices, uint32_t index_count) override {
     if (!ready_ || lost_ || !indices || !index_count || !Record()) return 0;
     const uint64_t size = uint64_t(index_count) * 4;
@@ -3190,7 +3329,10 @@ class VulkanBackend final : public Backend {
   bool PrepareDraw() {
     if (!ready_ || lost_ || !current_pipeline_ || !Record()) return false;
     Pipeline& p = *pipelines_[current_pipeline_];
-    if (!p.ready.load(std::memory_order_acquire) || p.failed.load() || !p.pipeline) return false;
+    // Edge d82268eb: a pipeline still being built that this frame binds late (LateBind, on the recording thread). Its
+    // handle and state are the worker's until it is ready, so nothing of it is read here.
+    const bool late = !p.ready.load(std::memory_order_acquire) && p.late_frame == late_frame_ && LateBindAvailable();
+    if (!late && (!p.ready.load(std::memory_order_acquire) || p.failed.load() || !p.pipeline)) return false;
     for (int g = 0; g < 4 && cb_reupload_; ++g) ReuploadConstants();
     if (cb_reupload_) {  // (review) the ring keeps forcing submits: the draw is dropped, not drawn stale
       static uint64_t reupload_drops = 0;  // 0.7.0 review: counted and logged like DrawIndexedKeep's drop
@@ -3247,9 +3389,21 @@ class VulkanBackend final : public Backend {
       GqTakeBlock();  // none free: GqTrack marks the query broken (answered another way by the renderer)
     }
     if (!BeginPass()) return false;
-    if (bound_pipeline_ != p.pipeline) {
+    if (late) {
+      // (again when a draw that must not be left out follows budgeted ones of the same pipeline)
+      if (bound_late_ != &p || (p.late_must && !bound_late_must_)) {
+        EncodeLateBind(p);
+        bound_late_ = &p;
+        bound_late_must_ = p.late_must;
+        // What the recording thread will have bound is not known here: the next real bind binds and sets everything.
+        bound_pipeline_ = VK_NULL_HANDLE;
+        dyn_valid_ = false;
+        dirty_stencil_ = true;  // the reference after the late bind (dynamic in both kinds of pipeline)
+      }
+    } else if (bound_pipeline_ != p.pipeline) {
       vk_.vkCmdBindPipeline(cmd_, VK_PIPELINE_BIND_POINT_GRAPHICS, p.pipeline);
       bound_pipeline_ = p.pipeline;
+      bound_late_ = nullptr;
       ++stats_.vk_pipeline_binds;
       if (!dirty_sets_) ++stats_.vk_set_binds_kept_on_pipeline;
       // perf batch 2: no descriptor rebind for a new pipeline. Every graphics pipeline of the game is built with the
@@ -4101,20 +4255,29 @@ class VulkanBackend final : public Backend {
       if (swaps_.empty()) return;
       todo.swap(swaps_);
     }
+    std::vector<std::pair<PipelineHandle, VkPipeline>> later;  // Edge d82268eb: still read by a late bind
     for (auto& [h, whole] : todo) {
       Pipeline* p = h < pipelines_.size() ? pipelines_[h].get() : nullptr;
+      if (p && p->late_pending.load(std::memory_order_acquire)) {
+        later.emplace_back(h, whole);
+        continue;
+      }
       Deferred d{submitted_ + (cmd_ ? 1 : 0)};
       if (!p || !(p->linked || p->fast) || !p->pipeline || !p->ready.load(std::memory_order_acquire)) {
         d.pipeline = whole;  // nothing to replace (kept for the cache only)
       } else {
         d.pipeline = p->pipeline;
-        if (bound_pipeline_ == p->pipeline) { bound_pipeline_ = VK_NULL_HANDLE; dyn_valid_ = false; }
+        if (bound_pipeline_ == p->pipeline) { bound_pipeline_ = VK_NULL_HANDLE; bound_late_ = nullptr; dyn_valid_ = false; }
         p->pipeline = whole;
         p->linked = false;  // its state is now static in the pipeline (the bind sets no dynamic state for it)
         p->fast = false;
         gpl_swaps_.fetch_add(1);
       }
       deferred_.push_back(d);
+    }
+    if (!later.empty()) {
+      std::lock_guard<std::mutex> lock(swap_mutex_);
+      swaps_.insert(swaps_.end(), later.begin(), later.end());
     }
   }
   void Retire() {
@@ -4219,6 +4382,7 @@ class VulkanBackend final : public Backend {
     cmd_ = s.cmd;
     in_pass_ = false;
     bound_pipeline_ = VK_NULL_HANDLE;
+    bound_late_ = nullptr;
     dyn_valid_ = false;
     bound_index_ = VK_NULL_HANDLE;
     dirty_sets_ = dirty_cb_ = dirty_viewport_ = dirty_scissor_ = dirty_stencil_ = dirty_blend_ = true;
@@ -4645,6 +4809,15 @@ class VulkanBackend final : public Backend {
                 vkrec::kWhyNames[vkrec::kWhyNative], double(w.forced[vkrec::kWhyNative]) / n,
                 vkrec::kWhyNames[vkrec::kWhyFallback], double(w.forced[vkrec::kWhyFallback]) / n,
                 double(w.direct_calls) / n);
+    if (options_.vk_late_bind) {  // Edge d82268eb
+      const uint64_t waits = late_waits_.exchange(0), us = late_wait_us_.exchange(0), missing = late_missing_.exchange(0);
+      const uint64_t dropped = rec_->TakeDroppedDraws();
+      if (late_requests_ || late_binds_ || waits || missing)
+        REXLOG_INFO("gow2_renderer: Vulkan late-bound pipelines, {} frames: {} asked for, {} binds; the recording thread "
+                    "waited {} times, {:.1f} ms in total; not ready or failed {} (draws left out {})",
+                    w.frames, late_requests_, late_binds_, waits, double(us) / 1000.0, missing, dropped);
+      late_requests_ = late_binds_ = 0;
+    }
     w = {};
   }
   struct RecWindow {
@@ -5038,6 +5211,15 @@ class VulkanBackend final : public Backend {
   bool pending_att_ = false;  // patch 0115: an attachment-only barrier queued for the next pass's first command
   PipelineHandle current_pipeline_ = 0;
   VkPipeline bound_pipeline_ = VK_NULL_HANDLE;
+  // Edge d82268eb (late binds): the pipeline the last late bind encoded (caller's thread; cleared with bound_pipeline_
+  // and by a real bind), the caller's frame number, and counts; the recording thread's budget for the frame it is on.
+  const Pipeline* bound_late_ = nullptr;
+  bool bound_late_must_ = false;
+  uint64_t late_frame_ = 1;
+  uint64_t late_requests_ = 0, late_binds_ = 0;
+  uint64_t late_seen_frame_ = 0;  // recording thread
+  double late_left_ms_ = 0.0;     // recording thread
+  std::atomic<uint64_t> late_waits_{0}, late_wait_us_{0}, late_missing_{0};
   LinkedState dyn_applied_;   // perf 23 Nov: the dynamic state the last linked bind set
   bool dyn_valid_ = false;     // dyn_applied_ still holds in the command buffer
   VkBuffer bound_index_ = VK_NULL_HANDLE;  // patch 0081
