@@ -106,6 +106,12 @@ class Recorder {
     Enc e(*this, kCallback, cb);
     Pod(raw);
   }
+  // Edge d82268eb (late binds, vulkan_backend.cpp LateBind): called from a kCallback on the recording thread. On: the
+  // late-bound graphics pipeline is missing (its build failed or did not finish in time), so the draws after it are
+  // left out until the next graphics pipeline bind or command buffer. Recording thread only.
+  void DropGraphicsDraws(bool on) { drop_draws_ = on; }
+  uint64_t TakeDroppedDraws() { return dropped_draws_.exchange(0, std::memory_order_relaxed); }
+
   // A call the thunks cannot encode: drain, then the caller's thread makes it (counted as a fallback).
   const Vk& Fallback() {
     Drain(kWhyFallback);
@@ -285,6 +291,8 @@ class Recorder {
   std::deque<std::unique_ptr<std::function<void(VkCommandBuffer)>>> callbacks_;  // kCallback payloads not yet replayed
   std::thread worker_;
   // written by the recording thread
+  bool drop_draws_ = false;                   // Edge d82268eb: see DropGraphicsDraws (recording thread only)
+  std::atomic<uint64_t> dropped_draws_{0};    // draws left out by it, taken by the caller's stats
   std::atomic<uint64_t> record_ns_{0};
   std::atomic<VkResult> error_{VK_SUCCESS};
   std::atomic<const char*> error_what_{nullptr};
@@ -619,6 +627,7 @@ inline void Recorder::Replay(std::vector<uint8_t>& block) {
         bi.flags = rd.Pod<VkCommandBufferUsageFlags>();
         const VkResult res = v.vkBeginCommandBuffer(cb, &bi);
         if (res != VK_SUCCESS) Fail(res, "vkBeginCommandBuffer");
+        drop_draws_ = false;  // Edge d82268eb: a new buffer binds its own pipelines
         break;
       }
       case kEndCommandBuffer: {
@@ -740,6 +749,7 @@ inline void Recorder::Replay(std::vector<uint8_t>& block) {
         const auto bp = rd.Pod<VkPipelineBindPoint>();
         const auto p = rd.Pod<VkPipeline>();
         v.vkCmdBindPipeline(cb, bp, p);
+        if (bp == VK_PIPELINE_BIND_POINT_GRAPHICS) drop_draws_ = false;  // Edge d82268eb: a real pipeline again
         break;
       }
       case kBindDescriptorSets: {
@@ -763,6 +773,10 @@ inline void Recorder::Replay(std::vector<uint8_t>& block) {
         const auto ic = rd.Pod<uint32_t>();
         const auto fv = rd.Pod<uint32_t>();
         const auto fi = rd.Pod<uint32_t>();
+        if (drop_draws_) {  // Edge d82268eb: its late-bound pipeline is missing
+          dropped_draws_.fetch_add(1, std::memory_order_relaxed);
+          break;
+        }
         v.vkCmdDraw(cb, vc, ic, fv, fi);
         break;
       }
@@ -772,6 +786,10 @@ inline void Recorder::Replay(std::vector<uint8_t>& block) {
         const auto fi = rd.Pod<uint32_t>();
         const auto vo = rd.Pod<int32_t>();
         const auto finst = rd.Pod<uint32_t>();
+        if (drop_draws_) {  // Edge d82268eb: its late-bound pipeline is missing
+          dropped_draws_.fetch_add(1, std::memory_order_relaxed);
+          break;
+        }
         v.vkCmdDrawIndexed(cb, ic, inst, fi, vo, finst);
         break;
       }

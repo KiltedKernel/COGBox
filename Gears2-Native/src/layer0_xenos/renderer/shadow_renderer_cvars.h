@@ -155,6 +155,8 @@ REXCVAR_DECLARE(double, gow2_renderer_fullscreen_wait_ms);
 REXCVAR_DECLARE(double, gow2_renderer_fullscreen_pipeline_wait_ms);
 REXCVAR_DECLARE(bool, gow2_renderer_standin_new_vs);
 REXCVAR_DECLARE(bool, gow2_renderer_standin_not_recent);
+REXCVAR_DECLARE(bool, gow2_renderer_vulkan_late_bind);
+REXCVAR_DECLARE(double, gow2_renderer_vulkan_late_bind_wait_ms);
 REXCVAR_DECLARE(bool, gow2_renderer_vertex_any_type);
 REXCVAR_DECLARE(bool, gow2_renderer_export_wait);
 REXCVAR_DECLARE(bool, gow2_renderer_export_prepare_mirror);

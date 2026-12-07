@@ -347,6 +347,7 @@ struct FrameStats {
   uint64_t resolve_draws = 0;               // patch 0119
   uint64_t standin_waits = 0, standin_over_budget = 0;  // patch 0045
   uint64_t standin_bounded_waits = 0, standin_bounded_skips = 0, standin_bounded_sync = 0;  // 0.5.1
+  uint64_t late_bind_requests = 0, late_bind_joins = 0;  // Edge d82268eb (--gow2_renderer_vulkan_late_bind)
   uint64_t fullscreen_long_waits = 0, fullscreen_long_waits_won = 0;  // GitHub #287
   double fullscreen_long_wait_ms = 0.0;
   uint64_t depth_pipeline_waits = 0, depth_pipeline_waits_won = 0;  // patch 0132
@@ -493,6 +494,8 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
       options.vk_viewset_hi = REXCVAR_GET(gow2_renderer_vulkan_viewset_hi);  // perf 22 Nov (H8)
       options.vk_dyn_skip = REXCVAR_GET(gow2_renderer_vulkan_dyn_skip);  // perf 23 Nov
       options.vk_record_thread_log = uint32_t(std::max(0, REXCVAR_GET(gow2_renderer_vulkan_record_thread_log)));
+      options.vk_late_bind = REXCVAR_GET(gow2_renderer_vulkan_late_bind);  // Edge d82268eb
+      options.vk_late_bind_wait_ms = std::max(0.0, REXCVAR_GET(gow2_renderer_vulkan_late_bind_wait_ms));
     }
     // Notes/68: on Vulkan, --gow2_present=ours runs our whole present (gamma, SMAA, HDR) into our own image without a
     // presenter yet (stage V3 connects the SDK's Vulkan presenter): the frame shots read that image, so a Vulkan run
@@ -10897,7 +10900,30 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       rtw_path = next;
       rtw_step_t0 = now;
     };
-    gpu::PipelineHandle pipeline = backend_->GetGraphicsPipeline(d, async_pso, &pipeline_pending);
+    // Edge d82268eb (--gow2_renderer_vulkan_late_bind): a draw that would wait for its pipeline here (built on this
+    // thread, or the stand-in wait below) has it put first in the workers' queue and binds it late: the recording thread
+    // waits for it where it is bound, so the frame's waited-for pipelines build in parallel while the frame records.
+    // A stand-in pipeline (the VS interpreter / PS placeholder) never does. Backends without it: false, as before.
+    const bool late_ok = !stand_in_pipeline && backend_->LateBindAvailable();
+    gpu::PipelineHandle pipeline = 0;
+    if (late_ok && (!async_pso || standin_bounded)) {
+      // never left out until now: memory-export draws, every draw with async pipelines off, and the pipeline wait
+      // budget's draws when it has no cap (-1)
+      const bool must = standin_once || export_wait || !fc_.async_pipelines || (budget_sync && pw < 0.0);
+      rtw_mark("late bind request");
+      pipeline = backend_->GetGraphicsPipelineLate(d, must);
+      ++stats_.late_bind_requests;
+    } else {
+      pipeline = backend_->GetGraphicsPipeline(d, async_pso, &pipeline_pending);
+      // Edge d82268eb: a pipeline the frame already binds late is waited for anyway - this draw binds it late too.
+      if (pipeline_pending && late_ok) {
+        if (const gpu::PipelineHandle late = backend_->LateBoundPipeline(d)) {
+          pipeline = late;
+          pipeline_pending = false;
+          ++stats_.late_bind_joins;
+        }
+      }
+    }
     if (standin_bounded && pipeline_pending) {
       rtw_mark("stand-in budget wait");  // 0.5.1: wait for the worker, at most this frame's stand-in budget
       if (*standin_left > 0.0 && backend_->WaitGraphicsPipeline(d, *standin_left))
@@ -14963,6 +14989,9 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                     "time {}, {:.1f} ms in total", stats_.fullscreen_long_waits, stats_.fullscreen_long_waits_won,
                     stats_.fullscreen_long_wait_ms);
     }
+    if (stats_.late_bind_requests || stats_.late_bind_joins)  // Edge d82268eb (the backend logs the waits)
+      REXLOG_INFO("gow2_renderer: late-bound pipelines (Edge d82268eb): {} draws asked for one instead of waiting here, "
+                  "{} more drew one the frame already waited for", stats_.late_bind_requests, stats_.late_bind_joins);
     if (stats_.shader_waits) {  // shader pop-in (this summary's frames)
       REXLOG_INFO("gow2_renderer: shader waits (budget {} ms/frame): {} draws waited for their shader, {} got it in "
                   "time, {:.1f} ms in total | 0051 lookahead: {} times over {} queued draws, {} shaders sent to the "

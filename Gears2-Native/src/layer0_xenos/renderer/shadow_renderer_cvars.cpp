@@ -465,6 +465,18 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_vulkan_record_thread, true, "Gears2",
                     "threaded_recording does - our vkCmd* calls, vkBegin/EndCommandBuffer and vkQueueSubmit2 are "
                     "encoded on the renderer thread and replayed in order on another core (job 2204: Vulkan record "
                     "3.3 ms against D3D12's 0.8 ms). false = every call goes to the driver at once, as before");
+REXCVAR_DEFINE_BOOL(gow2_renderer_vulkan_late_bind, false, "Gears2",
+                    "Edge d82268eb (Vulkan, with --gow2_renderer_vulkan_record_thread): a draw that has to wait for its "
+                    "pipeline (a stand-in wait, a memory export, or every new pipeline with async pipelines off) no "
+                    "longer builds or waits for it on the renderer thread one at a time: it is put first in the "
+                    "workers' queue and bound late, so the frame's waited-for pipelines are built in parallel while the "
+                    "frame is recorded, and the recording thread waits for each where it binds it (within "
+                    "--gow2_renderer_vulkan_late_bind_wait_ms a frame; memory-export draws up to 2 s). Other draws of "
+                    "such a pipeline in the frame bind it late too instead of being skipped. false (default) = as before");
+REXCVAR_DEFINE_DOUBLE(gow2_renderer_vulkan_late_bind_wait_ms, 10.0, "Gears2",
+                      "With --gow2_renderer_vulkan_late_bind: the most the recording thread waits in a frame, in total, "
+                      "for late-bound pipelines; a draw whose pipeline is not ready by then is left out, as a stand-in "
+                      "draw is today. Memory-export draws wait up to 2 s each regardless");
 REXCVAR_DEFINE_INT32(gow2_renderer_vulkan_record_thread_log, 60, "Gears2",
                      "With --gow2_renderer_vulkan_record_thread: one log line per this many frames with the per-frame "
                      "averages and maxima (caller encode ms, recording thread ms, caller wait ms, queue depth, forced "
