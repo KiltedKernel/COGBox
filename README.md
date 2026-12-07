@@ -134,6 +134,18 @@ folder in the game's saves folder (the **Saves** button opens it), never deleted
 
 **Box art:** press **UPDATE ART** to download HD box art and backgrounds.
 
+**New in 0.7.4 and where to find it** (rest the mouse on any option in COGBox to see what it does):
+- **The \\ key (the screenshot key) records a diagnostic snapshot**: one press saves the screenshot, the last 600
+  frames with what each one waited on and what the controller did, the renderer's state and every thread's stack. Press
+  it the moment something looks wrong, then **Make a problem report**. The **Controls** tab shows the key ("Screenshot
+  and problem snapshot key") and how to move it if your keyboard has no \\ there: a line such as
+  `--bind_cogbox_screenshot=F6` in `extra-args.txt` (#433 / #438 / #470).
+- **HUD size** (Display tab, all four games) and **Crosshair** off with the HUD on (#584).
+- **Saves from Xenia** (Gameplay tab, per game; off - copy your saves first) (#588).
+- **DualSense speaker and haptics (USB, experimental)** and **Audio buffer** (Audio tab) (#600 / #601).
+- **Movement keys** on the Controls tab (#578); **Texture memory** and **Texture cache** sizes (Graphics tab).
+- **Gears 3: Beta rewards** (Gameplay tab, off) (#549).
+
 **New in 0.7.3 and where to find it** (rest the mouse on any option in COGBox to see what it does):
 - **The \\ key records a diagnostic snapshot**: press it the moment something looks wrong, then **Make a problem
   report** - see "If something goes wrong" below.
@@ -239,6 +251,8 @@ zip.
 For a stutter, a wrong picture or anything else that doesn't close the game: press **\\** (the screenshot key) the
 moment it happens, keep playing or quit, then use **Make a problem report** in the launcher. Each press saves what the
 game was doing over the last few seconds, so we can usually find the cause without asking you for more.
+If \\ is somewhere else on your keyboard, the **Controls** tab shows the snapshot key and how to move it. Gears 2's own
+error lines (a `game-logs` folder in the session) go into the report too.
 
 Common causes: a CPU older than about 2009 (no SSE4.2), an old graphics driver, or a different release of the game than the port is made for
 (COGBox warns you when you add it).
