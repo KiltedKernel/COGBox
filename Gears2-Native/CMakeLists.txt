@@ -512,6 +512,7 @@ if(GN_BUILD_TESTS)
         src/layer0_xenos/renderer/upscaler.cpp
         src/layer0_xenos/renderer/ao.cpp
         src/layer0_xenos/hlsl.cpp
+        src/layer0_xenos/dxbc_gen.cpp   # the DXBC memexport test (layer0_hlsl_memexport_test.cpp)
         src/layer0_xenos/ucode.cpp)
     target_include_directories(gn_tests PRIVATE src/layer0_xenos/include src/layer2_ue3/include tests third_party/flip/src/cpp/tool)
     # Keep float results bit-identical to the references: no fused multiply-add contraction across statements.

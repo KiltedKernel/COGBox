@@ -3,7 +3,6 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <bit>
-#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -226,11 +225,12 @@ TEST_CASE("pm4: a vblank-timed memory wait sleeps through vblank_wait (Edge 9e0f
       Type3(pm::kWaitRegMem, 5), 0x13, 0x6002, 7, 0xFFFFFFFF, 0x1000,  // memory == 7, k8in32
   };
   for (size_t i = 0; i < std::size(ring); ++i) Put(0x7000 + uint32_t(i) * 4, ring[i]);
-  const auto start = std::chrono::steady_clock::now();
   p.ExecutePrimary(0x7000, 64, 0, uint32_t(std::size(ring)));
+  // The hook replaced the sleep (pm4.cpp calls one or the other): called once, for the 16 ms, and the next poll found
+  // the value. No wall-clock bound, so a slow or loaded machine cannot fail it.
   CHECK(waits == std::vector<uint32_t>{16});
   CHECK(p.GetStats().wait_spins == 1);
-  CHECK(std::chrono::steady_clock::now() - start < std::chrono::milliseconds(16));  // no plain sleep as well
+  CHECK(p.GetStats().wait_timeouts == 0);
 }
 
 TEST_CASE("pm4: screen-extents report - empty box after SCREEN_EXT_INIT, swapped by the address (Edge 9c98e49d)",

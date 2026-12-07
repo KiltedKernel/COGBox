@@ -143,41 +143,46 @@ TEST_CASE("Guest words <-> UINT-view channels of the transfer bits path", "[tran
   }
 }
 
-// Edge 9e0c1df6 (--gow2_renderer_scaled_transfer_centre): the transfer shaders' source sub-sample (kTransferPs,
-// kColourTransferPs, kWordTransferPs), ported. From a larger source scale it is the sample whose block holds the centre
-// of this destination sub-pixel (rs = 1: rss / 2, as Edge's scale / 2); otherwise, and with the switch off, unchanged.
-namespace {
-uint32_t TransferSourceSub(uint32_t sub, uint32_t rs, uint32_t rss, bool centre) {
-  return (centre && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;
-}
-}  // namespace
-
-TEST_CASE("transfer: a scaled source read at a smaller scale takes the centre sample", "[transfer]") {
+// --gow2_renderer_scaled_transfer_centre (our own; default off): the transfer shaders' source sub-sample. The shaders'
+// text and TransferSourceSub are the same expression (builtin_shaders.h XE_TRANSFER_SSUB_EXPR), so this checks the code
+// the shaders run: the test below checks that every transfer shader takes its sub-sample from that expression.
+TEST_CASE("transfer: the source sub-sample for every scale pair, both settings", "[transfer]") {
+  using xenos::renderer::builtin::TransferSourceSub;
   for (uint32_t rs = 1; rs <= 4; ++rs) {
     for (uint32_t rss = 1; rss <= 4; ++rss) {
       for (uint32_t sub = 0; sub < rs; ++sub) {
-        const uint32_t old = (sub * rss) / rs;
-        CHECK(TransferSourceSub(sub, rs, rss, false) == old);
-        const uint32_t s = TransferSourceSub(sub, rs, rss, true);
+        const uint32_t off = TransferSourceSub(sub, rs, rss, false);
+        // Off (0.7.3.1): the first source sample of the sub-pixel's span - the top-left going down, a repeat going up.
+        CHECK(off * rs <= sub * rss);
+        CHECK(sub * rss < (off + 1) * rs);
+        const uint32_t on = TransferSourceSub(sub, rs, rss, true);
         if (rss <= rs) {
-          CHECK(s == old);  // the same scale or an upscale: unchanged
+          CHECK(on == off);  // the same scale or an upscale: unchanged
         } else {
-          // the source sample [s, s + 1) holds the sub-pixel's centre (sub + 0.5) * rss / rs
-          CHECK(double(s) <= (sub + 0.5) * rss / rs);
-          CHECK((sub + 0.5) * rss / rs < double(s + 1));
-          CHECK(s < rss);
+          // the source sample [on, on + 1) holds the sub-pixel's centre (sub + 0.5) * rss / rs, inside the block
+          CHECK(2 * on * rs <= (2 * sub + 1) * rss);
+          CHECK((2 * sub + 1) * rss < 2 * (on + 1) * rs);
+          CHECK(on < rss);
         }
       }
     }
   }
+  // Spot values: 2x -> 1x takes sample 0 off and 1 on; 4x -> 1x 0 and 2; 4x -> 2x sub 1: 2 and 3.
+  CHECK(TransferSourceSub(0, 1, 2, false) == 0);
   CHECK(TransferSourceSub(0, 1, 2, true) == 1);
   CHECK(TransferSourceSub(0, 1, 4, true) == 2);
+  CHECK(TransferSourceSub(1, 2, 4, false) == 2);
+  CHECK(TransferSourceSub(1, 2, 4, true) == 3);
 }
 
-
-TEST_CASE("transfer: the transfer shaders carry the centre-sample line", "[transfer]") {
-  const std::string line = "(t3.z != 0u && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;";
+TEST_CASE("transfer: every transfer shader takes its sub-sample from the shared expression", "[transfer]") {
+  const std::string line = std::string("bool centre = t3.z != 0u;");
+  const std::string use = std::string("uint2 ssub = ") + XE_TRANSFER_SSUB_HLSL + ";";
   namespace b = xenos::renderer::builtin;
-  for (const char* s : {b::kTransferPs, b::kColourTransferPs, b::kWordTransferPs})
-    CHECK(std::string(s).find(line) != std::string::npos);
+  for (const char* s : {b::kTransferPs, b::kColourTransferPs, b::kWordTransferPs}) {
+    const std::string t(s);
+    CHECK(t.find(line) != std::string::npos);
+    CHECK(t.find(use) != std::string::npos);
+    CHECK(t.find("uint2 ssub") == t.rfind("uint2 ssub"));  // the only definition
+  }
 }

@@ -1446,7 +1446,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   uint rss = t3.y != 0u ? t3.y : rs;  // the source target's scale (per-target scale threshold)
   // t3.z = 1 (--gow2_renderer_scaled_transfer_centre, ours): from a larger scale, the sample holding the centre, as
   // kTransferPs.
-  uint2 ssub = (t3.z != 0u && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;
+  bool centre = t3.z != 0u;
+  uint2 ssub = )" XE_TRANSFER_SSUB_HLSL R"(;
   uint2 smp = p * 2u + uint2(s & 1u, s >> 1u);
   uint tile = (t0.x + (smp.y / 16u) * t0.y + smp.x / 80u) % XE_EDRAM_TILES;
   uint rel = (tile + XE_EDRAM_TILES - t0.z) % XE_EDRAM_TILES;
