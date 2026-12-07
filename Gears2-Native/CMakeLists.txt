@@ -464,6 +464,7 @@ if(GN_BUILD_TESTS)
         tests/layer0_colour_formats_test.cpp
         tests/layer0_pm4_test.cpp
         src/layer0_xenos/pm4.cpp
+        tests/layer0_gpu_ring_test.cpp   # gpu_system.cpp's ring / scratch write-back (header only)
         tests/layer0_display_gamma_test.cpp
         src/layer0_xenos/display_gamma.cpp
         tests/layer0_hlsl_compact_test.cpp

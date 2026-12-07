@@ -13,7 +13,7 @@
 #include <dlfcn.h>
 #endif
 
-#include <xenos/colour_formats.h>
+#include <xenos/gpu_ring.h>
 #include <xenos/dev_tools.h>
 #include <xenos/frame_limiter.h>
 
@@ -87,6 +87,12 @@ REXCVAR_DEFINE_BOOL(gow2_gpu_register_reset_defaults, true, "Gears2",
                     "zero on a powered-up console (scissor 8192 x 8192, index limits 0xFFFF, guard band 2.0 / 1.0, all "
                     "samples, back stencil masks ...) at those values, for a title that uses one before writing it. "
                     "false = every register starts at 0, as before");
+REXCVAR_DEFINE_BOOL(gow2_gpu_scratch_byte_order, false, "Gears2",
+                    "Xenia Edge 6b7590b4: a scratch register write-back (SCRATCH_REG0-7 enabled in SCRATCH_UMSK) ignores "
+                    "the low 5 bits of SCRATCH_ADDR and stores the value in the byte order SCRATCH_UMSK bits 16-17 give "
+                    "(none, 8in16, 8in32, 16in32). Off (default): as 0.7.3.1 - SCRATCH_ADDR as written, always "
+                    "big-endian (the same as code 2). Which code the games write is logged once per run "
+                    "(\"SCRATCH_UMSK byte order\"); with code 2 and an aligned address both settings store the same");
 REXCVAR_DEFINE_BOOL(gow2_gpu_vsync, true, "Gears2",
                     "Stage 6, --gow2_gpu=ours: vblank at the video mode's refresh rate (as the SDK's --vsync); off: "
                     "1000 Hz, and WAIT_REG_MEM yields instead of sleeping");
@@ -515,6 +521,7 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
     memory_ = function_dispatcher->memory();
     if (!CreateProvider()) return X_STATUS_UNSUCCESSFUL;
     vsync_ = REXCVAR_GET(gow2_gpu_vsync);
+    scratch_byte_order_ = REXCVAR_GET(gow2_gpu_scratch_byte_order);
     if (REXCVAR_GET(gow2_gpu_register_reset_defaults)) SeedResetDefaults();  // before the ring worker reads any
     // The services our PM4 processor (Pm4Execute) uses - what SDK patches 21-23 gave it.
     services_.write_register = [this](uint32_t i, uint32_t v) { WriteRegister(i, v); };
@@ -684,13 +691,18 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
     if (index >= kRegScratchReg0 && index < kRegScratchReg0 + 8) {
       const uint32_t n = index - kRegScratchReg0;
       const uint32_t mask = regs.values[kRegScratchUmsk];
-      if ((1u << n) & mask) {  // scratch write-back
-        // SCRATCH_ADDR is 32-byte aligned; SCRATCH_UMSK bits 16-17 give the byte order of the stored value.
-        const uint32_t base = regs.values[kRegScratchAddr] & ~31u;
-        if (uint8_t* p = memory_->TranslatePhysical<uint8_t*>(base + n * 4)) {
-          const uint32_t stored = xenos::colour::EndianSwap32(value, xenos::colour::Endian128((mask >> 16) & 3u));
-          std::memcpy(p, &stored, 4);
+      if ((1u << n) & mask) {  // scratch write-back (--gow2_gpu_scratch_byte_order)
+        const uint32_t addr = regs.values[kRegScratchAddr];
+        if (!scratch_logged_.exchange(true, std::memory_order_relaxed)) {  // once per run: the title's byte order
+          static constexpr const char* kOrder[] = {"none", "8in16", "8in32 (0.7.3.1's)", "16in32"};
+          REXLOG_INFO("gow2_gpu: SCRATCH_UMSK byte order code {} ({}), SCRATCH_UMSK {:08X}, SCRATCH_ADDR {:08X}{}; "
+                      "--gow2_gpu_scratch_byte_order {}",
+                      xenos::gpu_ring::ScratchByteOrder(mask), kOrder[xenos::gpu_ring::ScratchByteOrder(mask)], mask,
+                      addr, (addr & 31u) ? " (not 32-byte aligned)" : "", scratch_byte_order_ ? "on" : "off");
         }
+        const xenos::gpu_ring::ScratchStore st =
+            xenos::gpu_ring::ScratchWriteBack(addr, mask, n, value, scratch_byte_order_);
+        if (uint8_t* p = memory_->TranslatePhysical<uint8_t*>(st.address)) std::memcpy(p, &st.host_value, 4);
       }
     } else if (index == kRegCoherStatusHost) {
       const_cast<volatile uint32_t&>(regs.values[index]) |= 0x80000000u;  // dirty: the next WAIT_REG_MEM syncs
@@ -828,6 +840,8 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
   std::atomic<uint64_t> interrupt_target_{0};  // user data << 32 | callback (SetInterruptCallback)
   uint64_t interrupts_ = 0, unexpected_ = 0, no_observer_ = 0;
   bool vsync_ = true;
+  bool scratch_byte_order_ = false;  // --gow2_gpu_scratch_byte_order (Edge 6b7590b4), read at start
+  std::atomic<bool> scratch_logged_{false};  // the first scratch write-back's byte order code was logged
 };
 
 }  // namespace
