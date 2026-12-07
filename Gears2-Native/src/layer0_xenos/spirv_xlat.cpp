@@ -242,6 +242,7 @@ void Translator::prologue() {
   v_grad_h = local(t_float3);
   v_grad_v = local(t_float3);
   v_oexport = local(t_float4);
+  v_vfa = local(t_uint);
   if (vertex) {
     v_o = local(b.type_array(t_float4, 16));
     v_opos = local(t_float4);
