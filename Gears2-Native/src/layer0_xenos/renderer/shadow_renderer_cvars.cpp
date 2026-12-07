@@ -870,10 +870,14 @@ REXCVAR_DEFINE_INT32(gow2_renderer_resolution_scale_threshold, 1120, "Gears2",
                      "draw_resolution_scale_threshold (364 or 512 suggested there for Gears 3). 0 = scale every target. "
                      "Default 1120 since job 294 (job 292, ch10 at 2x: the white line along the left/top edges, +60/+22 "
                      "brightness with 0, gone with 1120; Gears 3's green tint): the 1280-wide scene targets still scale");
-REXCVAR_DEFINE_BOOL(gow2_renderer_scaled_transfer_centre, true, "Gears2",
-                    "Edge 9e0c1df6: with a resolution scale, EDRAM data moved from a scaled render target into one kept "
-                    "at 1x (or a smaller scale) takes the centre sample of each scaled pixel block, the one nearest the "
-                    "1x pixel, as our resolves to memory already do. Off: the top-left sample, as 0.7.3. No effect at 1x");
+REXCVAR_DEFINE_BOOL(gow2_renderer_scaled_transfer_centre, false, "Gears2",
+                    "Our own change (not an Edge port; Edge 9e0c1df6 only moved its resolves to memory to the centre "
+                    "sample, which ours already read): with a resolution scale, EDRAM data moved from a scaled render "
+                    "target into one kept at 1x (or a smaller scale) takes the sample holding the centre of each "
+                    "destination pixel, for consistency with our resolves (rs / 2). At 2x and 4x that centre is a "
+                    "corner shared by four samples, so it is not nearer than the top-left one; it is only the same "
+                    "choice our resolves make. Changes pixels and depth of 1x targets fed from scaled ones; unchecked "
+                    "in a game. Off (default): the top-left sample, as 0.7.3.1. No effect at 1x");
 REXCVAR_DEFINE_STRING(gow2_renderer_resolution_scale_pitches, "", "Gears2",
                       "GitHub #105: surface pitches (pixels, comma-separated, e.g. 640) drawn at the resolution scale even "
                       "though they are at or below --gow2_renderer_resolution_scale_threshold - Gears 3's depth of field "

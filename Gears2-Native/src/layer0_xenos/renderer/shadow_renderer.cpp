@@ -771,7 +771,7 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
       }
     }
     const uint32_t scale_threshold = uint32_t(std::max(REXCVAR_GET(gow2_renderer_resolution_scale_threshold), 0));
-    transfer_centre_ = REXCVAR_GET(gow2_renderer_scaled_transfer_centre);  // Edge 9e0c1df6
+    transfer_centre_ = REXCVAR_GET(gow2_renderer_scaled_transfer_centre);  // ours; default off
     rts_ = std::make_unique<rr::RenderTargetCache>(*backend_, REXCVAR_GET(gow2_renderer_d24s8_exact), res_scale_,
                                                    scale_threshold);
     rts_->SetTargetedInvalidation(REXCVAR_GET(gow2_renderer_ownership_targeted));
@@ -1444,7 +1444,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   uint2 hp = uint2(pos.xy);
   uint2 p = hp / rs, sub = hp % rs;
   uint rss = t3.y != 0u ? t3.y : rs;  // the source target's scale (per-target scale threshold)
-  // t3.z = 1: from a larger scale, the centre sample of the block (Edge 9e0c1df6), as kTransferPs.
+  // t3.z = 1 (--gow2_renderer_scaled_transfer_centre, ours): from a larger scale, the sample holding the centre, as
+  // kTransferPs.
   uint2 ssub = (t3.z != 0u && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;
   uint2 smp = p * 2u + uint2(s & 1u, s >> 1u);
   uint tile = (t0.x + (smp.y / 16u) * t0.y + smp.x / 80u) % XE_EDRAM_TILES;
@@ -15443,9 +15444,10 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   std::map<gpu::Format, gpu::PipelineHandle> colour_transfer_bits_pipelines_;
   gpu::ShaderHandle word_transfer_bits_ps_ = 0, colour_transfer_bits_ps_ = 0;
   bool transfer_bits_ = true;
-  // Edge 9e0c1df6 (--gow2_renderer_scaled_transfer_centre): an EDRAM transfer from a target at a larger scale than its
-  // destination reads the centre sample of each block (t3.z of the transfer shaders), not the top-left one.
-  bool transfer_centre_ = true;
+  // --gow2_renderer_scaled_transfer_centre (our own change, default off): an EDRAM transfer from a target at a larger
+  // scale than its destination reads the sample holding the destination pixel's centre (t3.z of the transfer shaders),
+  // as our resolves read rs / 2, instead of the top-left one.
+  bool transfer_centre_ = false;
   std::map<gpu::Format, gpu::PipelineHandle> colour_transfer_pipelines_;
   std::vector<rr::TileSource> colour_sources_;
   // Transfer pipelines per destination format: [0] depth / one-pass, [1..8] stencil bit passes.

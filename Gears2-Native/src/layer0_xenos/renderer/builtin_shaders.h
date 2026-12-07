@@ -357,8 +357,8 @@ void main(float4 pos : SV_Position, out float o_depth : SV_Depth) {
   uint2 p = hp / rs, sub = hp % rs;
   // t3.y: the SOURCE target's scale (per-target scale threshold; 0 = same as the destination): source host pixel =
   // guest pixel x source scale + this sub-pixel mapped onto it (1x -> 2x repeats). From a larger scale (2x -> 1x) it
-  // takes the centre sample of the block, the one nearest the 1x pixel, with t3.z = 1 (Edge 9e0c1df6); the top-left
-  // one with t3.z = 0.
+  // takes the sample holding the destination pixel's centre with t3.z = 1 (--gow2_renderer_scaled_transfer_centre, our
+  // own, for consistency with our resolves' rs / 2), the top-left one with t3.z = 0 (the default).
   uint rss = t3.y != 0u ? t3.y : rs;
   uint2 ssub = (t3.z != 0u && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;
   // Destination pixel -> EDRAM dword (1x, 32bpp, depth: halves swapped).
@@ -423,8 +423,8 @@ float4 main(float4 pos : SV_Position) : SV_Target0 {
   uint2 p = hp / rs, sub = hp % rs;
   // t3.y: the SOURCE target's scale (per-target scale threshold; 0 = same as the destination): source host pixel =
   // guest pixel x source scale + this sub-pixel mapped onto it (1x -> 2x repeats). From a larger scale (2x -> 1x) it
-  // takes the centre sample of the block, the one nearest the 1x pixel, with t3.z = 1 (Edge 9e0c1df6); the top-left
-  // one with t3.z = 0.
+  // takes the sample holding the destination pixel's centre with t3.z = 1 (--gow2_renderer_scaled_transfer_centre, our
+  // own, for consistency with our resolves' rs / 2), the top-left one with t3.z = 0 (the default).
   uint rss = t3.y != 0u ? t3.y : rs;
   uint2 ssub = (t3.z != 0u && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;
   uint tw = max(t1.x, 1u);
@@ -707,7 +707,8 @@ float4 main(float4 pos : SV_Position) : SV_Target0 {
     uint2 p = hp / rs, sub = hp % rs;
     // t3.y: the SOURCE target's scale (per-target scale threshold; 0 = same as the destination): source host pixel =
     // guest pixel x source scale + this sub-pixel mapped onto it (1x -> 2x repeats). From a larger scale (2x -> 1x) it
-    // takes the centre sample of the block with t3.z = 1 (Edge 9e0c1df6), the top-left one with t3.z = 0.
+    // takes the sample holding the centre with t3.z = 1 (--gow2_renderer_scaled_transfer_centre, ours), the top-left
+    // one with t3.z = 0 (the default).
     uint rss = t3.y != 0u ? t3.y : rs;
     uint2 ssub = (t3.z != 0u && rss > rs) ? ((sub * 2u + 1u) * rss) / (2u * rs) : (sub * rss) / rs;
     uint tw = max(t1.x, 1u);
