@@ -623,6 +623,7 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
                                    : "in software, results reaching position Z / W");
     }
     cache_->SetMemexportF16NanZero(REXCVAR_GET(gow2_renderer_memexport_f16_nan_zero));  // patch 0087
+    cache_->SetMemexportPsGuestPixel(REXCVAR_GET(gow2_renderer_memexport_ps_guest_pixel));  // Edge 391d2252
     cache_->SetSpirvPrecise(REXCVAR_GET(gow2_renderer_vulkan_precise));                 // patch 0088
     cache_->SetPsRefactoring(REXCVAR_GET(gow2_renderer_ps_refactoring));                // patch 0095
     {

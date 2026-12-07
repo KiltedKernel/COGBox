@@ -534,6 +534,12 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_vulkan_precise, true, "Gears2",
 REXCVAR_DEFINE_BOOL(gow2_renderer_memexport_f16_nan_zero, true, "Gears2",
                     "Patch 0087 (Canary 3ff230d): a NaN written by memory export as float16 becomes 0 (it was -131008). "
                     "DXBC back end; changes only memory-export shaders with float16 formats");
+REXCVAR_DEFINE_BOOL(gow2_renderer_memexport_ps_guest_pixel, true, "Gears2",
+                    "Edge 391d2252: with a resolution scale, a pixel shader that exports to memory does it once per "
+                    "guest pixel (from the middle host pixel of each block) and sees the guest pixel's position, so "
+                    "exports indexed by the pixel position land where the console puts them. Off: every host pixel "
+                    "exports, with the host-derived position, as 0.7.3. Changes only memory-exporting pixel shaders; "
+                    "no effect at 1x");
 REXCVAR_DEFINE_BOOL(gow2_renderer_canary_decode, true, "Gears2",
                     "Patch 0037/0041 (Canary 92ada8e, fbdb1f2): co-issued scalar operand read as W/Z and two-coordinate "
                     "tfetch1D (the second coordinate used since patch 0087, DXBC back end, only when the fetch constant "

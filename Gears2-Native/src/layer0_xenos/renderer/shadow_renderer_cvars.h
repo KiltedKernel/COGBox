@@ -135,6 +135,7 @@ REXCVAR_DECLARE(bool, gow2_renderer_vulkan_spirv_store);
 REXCVAR_DECLARE(bool, gow2_renderer_ps_refactoring);
 REXCVAR_DECLARE(bool, gow2_renderer_vulkan_precise);
 REXCVAR_DECLARE(bool, gow2_renderer_memexport_f16_nan_zero);
+REXCVAR_DECLARE(bool, gow2_renderer_memexport_ps_guest_pixel);
 REXCVAR_DECLARE(bool, gow2_renderer_canary_decode);
 REXCVAR_DECLARE(std::string, gow2_renderer_shader_backend);
 REXCVAR_DECLARE(bool, gow2_renderer_shader_prefetch);

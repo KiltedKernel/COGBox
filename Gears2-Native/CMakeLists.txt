@@ -467,6 +467,7 @@ if(GN_BUILD_TESTS)
         tests/layer0_display_gamma_test.cpp
         src/layer0_xenos/display_gamma.cpp
         tests/layer0_hlsl_compact_test.cpp
+        tests/layer0_hlsl_memexport_test.cpp   # Edge 391d2252 (hlsl.cpp)
         tests/layer0_upscaler_test.cpp
         tests/layer0_texture_cache_test.cpp
         tests/layer0_texture_pack_test.cpp

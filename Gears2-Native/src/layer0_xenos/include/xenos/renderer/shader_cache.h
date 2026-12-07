@@ -252,6 +252,7 @@ class ShaderCache {
     vs_toward_zero_all_ = on && everywhere;
   }
   void SetMemexportF16NanZero(bool on) { f16_nan_zero_ = on; }    // patch 0087
+  void SetMemexportPsGuestPixel(bool on) { memexport_ps_guest_pixel_ = on; }  // Edge 391d2252
   void SetSpirvPrecise(bool on) { spirv_precise_ = on; }          // patch 0088 (measurement)
   void SetPsRefactoring(bool on) { ps_refactoring_ = on; }        // patch 0095
   // 0.6.1 (Vulkan first-run cost): SPIRV-Tools' performance passes over each converted module before the driver
@@ -430,6 +431,7 @@ class ShaderCache {
   void NoteNoAlpha(uint64_t ucode_hash);
   bool canary_decode_ = false;  // patch 0041
   bool mulsc_toward_zero_ = false, f16_nan_zero_ = false;  // patch 0087
+  bool memexport_ps_guest_pixel_ = false;  // Edge 391d2252
   bool spirv_precise_ = true;  // patch 0088
   bool ps_refactoring_ = false;  // patch 0095
   bool tex_num_format_ = false;  // patch 0040

@@ -1562,7 +1562,19 @@ Translation TranslateToHlsl(const Program& program, const HlslOptions& options) 
   } else {
     s += CommonPrelude(program.is_vertex_shader); // retain existing SDR shader-cache keys
   }
-  if (g.memexport) s += kPreludeMemexport;
+  // Edge 391d2252: only a memory-exporting pixel shader with memexport_ps_guest_pixel gets the guard below; every other
+  // shader's text (and cache key) is unchanged.
+  const bool mx_guest_pixel = g.memexport && !program.is_vertex_shader && options.memexport_ps_guest_pixel;
+  if (g.memexport && !mx_guest_pixel) s += kPreludeMemexport;
+  if (mx_guest_pixel) {
+    std::string mx = kPreludeMemexport;
+    const std::string gate = "if (written == 0u || (xe_sys0.x & 128u) == 0u) return;";
+    const size_t at = mx.find(gate);
+    if (at != std::string::npos)
+      mx.replace(at, gate.size(), "if (written == 0u || (xe_sys0.x & 128u) == 0u || !xe_mx_pixel) return;");
+    s += "static bool xe_mx_pixel = true;\n";  // set at the top of main: this host pixel exports for its guest pixel
+    s += mx;
+  }
   if (g.used_rtz) s += kPreludeRtz;  // 0.7.0: only where used (every other shader's text, and cache key, unchanged)
   out.memexport = g.memexport;
   out.memexport_stream_constants.assign(g.stream_constants.begin(), g.stream_constants.end());
@@ -1626,11 +1638,19 @@ Translation TranslateToHlsl(const Program& program, const HlslOptions& options) 
     // generated - no Gears 2 shader writes oPts).
     s += std::format("  [unroll] for (uint i2 = 0; i2 < {}u; ++i2) if ((xe_sys0.z >> i2) & 1u) r[i2] = xe_in.interp[i2];\n",
                      std::min(regs, 16u));
+    if (mx_guest_pixel) {
+      // Edge 391d2252: at a resolution scale only the host pixel at (scale / 2, scale / 2) of each block exports.
+      s += "  {\n    uint xe_mrs = max((xe_sys0.w >> 8u) & 15u, 1u);\n";
+      s += "    xe_mx_pixel = all(uint2(xe_in.position.xy) % xe_mrs == xe_mrs / 2u);\n  }\n";
+    }
     s += "  if (xe_sys0.w & 0x80000000u) {\n";
     // Stage 7: with a resolution scale (xe_ndc_scale.w > 1) the position is in host pixels: the guest position is
     // continuous, host centre (h + 0.5) -> (h + 0.5) / scale - 0.5, so screen-space maths keeps the host's detail.
     s += "    float xe_rs = float(max((xe_sys0.w >> 8u) & 15u, 1u));\n";  // the draw's pixel scale (notes/53b)
-    s += "    float4 pg = float4(xe_rs > 1.0 ? xe_in.position.xy / xe_rs - 0.5 : floor(xe_in.position.xy), 0.0, 0.0);\n";
+    if (mx_guest_pixel)  // Edge 391d2252: the guest pixel this host pixel exports for (the same as floor at 1x)
+      s += "    float4 pg = float4(floor(xe_in.position.xy / xe_rs), 0.0, 0.0);\n";
+    else
+      s += "    float4 pg = float4(xe_rs > 1.0 ? xe_in.position.xy / xe_rs - 0.5 : floor(xe_in.position.xy), 0.0, 0.0);\n";
     // Sign bits set on the bits (a -0.0 constant or a negation of +0 may lose its sign under a driver's optimiser).
     s += "    if ((xe_sys0.x & 8u) != 0 && !xe_in.front_face) pg.x = asfloat(asuint(pg.x) | 0x80000000u);\n";
     s += "    if ((xe_sys0.x & 16u) != 0) pg.z = asfloat(0x80000000u);\n";
