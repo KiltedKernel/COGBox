@@ -1,5 +1,32 @@
 # COGBox changes
 
+## 0.7.4
+
+- **New options:** HUD size at every resolution (all four games); Crosshair off with the HUD on (#584); Saves from
+  Xenia per game, off (#588, SDK patch 165); DualSense speaker and haptics on USB, experimental and off (#600,
+  EssenceLv's contribution, SDK patch 170); Audio buffer Normal / Large / Larger (#601); movement keys on the Controls
+  tab (#578); Texture memory Game's own / 196 / 256 MB in all four games and Texture cache 512 MB - 4 GB, default 1 GB;
+  Gears 3 2011 beta rewards, off (#549); settings shared by all four games are marked (#572).
+- **The \\ snapshot key** is shown on the Controls tab with how to move it (#433, #438, #470).
+- **Gears 3:** private Horde crash after wave 1 (#565, SDK patch 166); Exit Game (#574, SDK patch 159).
+- **Disc Read Error then a crash** (a missing game file): a clean exit and the launcher names the file (#598, SDK
+  patch 169).
+- **HDR on in COGBox but off in the display** falls back to SDR on Vulkan (#594, SDK patch 167); **DualSense Mute /
+  touchpad** stay off Guide with --pad_extra_guide_buttons=false (#596, SDK patch 168).
+- **Gears 3 / Judgment Aim friction Off** for every weapon (#543); **mods on native Linux** read the edited files
+  (#589); a window larger than the screen is fitted (#569); Judgment decal fix default (#530); mods' achievement and
+  Exit Game texts (#537).
+- **Renderer:** fremanhl21's "Gears 1 at 4K" series (#579): bloom / depth of field at the resolution scale, faster
+  scaled resolves and copies, SMAA edges; Xenia Edge fixes (ring reinit, bin mask order, vblank waits, memexport per
+  guest pixel; the rest behind switches, off); the Edge-style SPIR-V translator behind
+  --gow2_renderer_edge_translator, off.
+- **Problem reports:** Gears 2 writes its own error lines (the Riftworm out-of-memory, #507) into the session's
+  game-logs folder; the report takes the newest real play session; SDK patch 160 background pad trace (#513, off).
+- **Native Linux:** the AppImage's SDL3 is our own build, so it starts on older distributions (#570); the Linux build
+  keeps the generated game code between incremental builds.
+- **README:** chapter select is the games' own Campaign menu (#597).
+- Runtime 093 (SDK patches 159, 160, 165-170).
+
 ## 0.7.3.1
 
 - **Native Linux: the launcher no longer crashes at start** (Discord, 0.7.3): the Linux launcher build recompiled only

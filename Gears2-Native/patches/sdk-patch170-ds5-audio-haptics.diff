@@ -1,9 +1,9 @@
 diff --git a/include/rex/audio/ds5/ds5_audio_engine.h b/include/rex/audio/ds5/ds5_audio_engine.h
 new file mode 100644
-index 00000000..ca823947
+index 00000000..6eb6ff44
 --- /dev/null
 +++ b/include/rex/audio/ds5/ds5_audio_engine.h
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,81 @@
 +#pragma once
 +
 +#include <rex/audio/ds5/ds5_types.h>
@@ -21,6 +21,8 @@ index 00000000..ca823947
 + public:
 +  static Ds5AudioEngine& Instance() noexcept;
 +
++  // COGBox patch 170: --ds5_audio_enabled (or COGBOX_DS5_AUDIO=1); fixed for the run. Off = the whole feature is inert.
++  static bool FeatureEnabled() noexcept;
 +  void EnsureInitialized() noexcept;
 +
 +  void OnGamepadAdded(SDL_Gamepad* pad, uint32_t approx_user_index = 0) noexcept;
@@ -660,10 +662,10 @@ index d55f16ab..7831e44c 100644
  )
 diff --git a/src/audio/ds5/ds5_audio_engine.cpp b/src/audio/ds5/ds5_audio_engine.cpp
 new file mode 100644
-index 00000000..8d257405
+index 00000000..ca65e030
 --- /dev/null
 +++ b/src/audio/ds5/ds5_audio_engine.cpp
-@@ -0,0 +1,2958 @@
+@@ -0,0 +1,2964 @@
 +#ifndef WIN32_LEAN_AND_MEAN
 +#define WIN32_LEAN_AND_MEAN
 +#endif
@@ -1459,7 +1461,7 @@ index 00000000..8d257405
 +  std::mutex trace_log_mutex;
 +
 +  std::atomic<bool> initialized{false};
-+  std::atomic<bool> enabled_atomic{true};
++  std::atomic<bool> enabled_atomic{false};   // COGBox patch 170: off until the config load says otherwise
 +  std::atomic<bool> trace_atomic{false};
 +  std::atomic<bool> routes_dirty{false};
 +  std::atomic<uint32_t> quarantine_epoch{0};
@@ -1964,6 +1966,16 @@ index 00000000..8d257405
 +  return State().rt.trigger_left_scale.load(std::memory_order_relaxed);
 +}
 +
++bool Ds5AudioEngine::FeatureEnabled() noexcept {
++  static const bool on = [] {
++    bool v = REXCVAR_GET(ds5_audio_enabled);
++    char env_on[16]{};
++    if (GetEnvironmentVariableA("COGBOX_DS5_AUDIO", env_on, sizeof(env_on)) > 0) v = (std::atoi(env_on) != 0);
++    return v;
++  }();
++  return on;
++}
++
 +void Ds5AudioEngine::EnsureInitialized() noexcept {
 +  auto& s = State();
 +  if (s.initialized.load(std::memory_order_acquire)) return;
@@ -1971,13 +1983,9 @@ index 00000000..8d257405
 +  if (s.initialized.load(std::memory_order_relaxed)) return;
 +
 +  // COGBox (patch 170): off by default. Off, nothing is read, written (the config load below saves the routes file)
-+  // or started - also when a DualSense is connected. COGBOX_DS5_AUDIO=1 still turns it on for testing.
-+  {
-+    bool on = REXCVAR_GET(ds5_audio_enabled);
-+    char env_on[16]{};
-+    if (GetEnvironmentVariableA("COGBOX_DS5_AUDIO", env_on, sizeof(env_on)) > 0) on = (std::atoi(env_on) != 0);
-+    if (!on) return;
-+  }
++  // or started - also when a DualSense is connected (enabled_atomic stays false, so no stream is opened and the pad's
++  // rumble is left alone). COGBOX_DS5_AUDIO=1 still turns it on for testing.
++  if (!FeatureEnabled()) return;
 +
 +  {
 +    std::lock_guard<std::mutex> lk(s.config_mutex);
@@ -7678,7 +7686,7 @@ index 7c37ad99..f0672192 100644
    // Every pad on this user belongs to the same player, so all of them buzz.
    // Only pads decide the result: synthetic devices accept any vibration and
 diff --git a/src/input/sdl/sdl_input_driver.cpp b/src/input/sdl/sdl_input_driver.cpp
-index 914d2514..9d2e21f2 100644
+index 914d2514..34e0a36f 100644
 --- a/src/input/sdl/sdl_input_driver.cpp
 +++ b/src/input/sdl/sdl_input_driver.cpp
 @@ -14,6 +14,7 @@
@@ -7700,7 +7708,7 @@ index 914d2514..9d2e21f2 100644
  
  // COGBox SDK patch 120 (GitHub #415, Gears 2 Brumak vs Corpser below 30 fps): a pad button press that goes down and up
  // between two game reads is kept until the game has read it once (the same TapLatch as patch 99's keyboard / mouse).
-@@ -210,6 +215,51 @@ bool SendDs5TriggerEffect(SDL_Gamepad* gamepad, const uint8_t* right11, const ui
+@@ -210,6 +215,52 @@ bool SendDs5TriggerEffect(SDL_Gamepad* gamepad, const uint8_t* right11, const ui
    return !report[0] || SDL_SendGamepadEffect(gamepad, report, kDs5EffectsSize);
  }
  
@@ -7711,6 +7719,7 @@ index 914d2514..9d2e21f2 100644
 +    if (e.prev_state() || !e.is_ctrl_pressed() || !e.is_shift_pressed() || e.is_alt_pressed()) {
 +      return;
 +    }
++    if (!rex::audio::ds5::Ds5AudioEngine::FeatureEnabled()) return;   // COGBox patch 170: off = the keys stay the game's
 +    auto& ds5 = rex::audio::ds5::Ds5AudioEngine::Instance();
 +    if (e.virtual_key() == rex::ui::VirtualKey::kT) {
 +      e.set_handled(true);
@@ -7752,7 +7761,7 @@ index 914d2514..9d2e21f2 100644
  }  // namespace
  
  SDLInputDriver::SDLInputDriver(rex::ui::Window* window, size_t window_z_order)
-@@ -235,6 +285,10 @@ void SDLInputDriver::OnWindowAvailable(rex::ui::Window* window) {
+@@ -235,6 +286,10 @@ void SDLInputDriver::OnWindowAvailable(rex::ui::Window* window) {
    if (window && !attached_window_) {
      attached_window_ = window;
      window->AddListener(this);
@@ -7763,7 +7772,7 @@ index 914d2514..9d2e21f2 100644
      window->app_context().CallInUIThreadSynchronous([this]() {
        // COGBox SDK patch 53 (GitHub #108): SDL drops controller events while our window does not have the focus
        // (Steam Deck game mode: the pad worked in the launcher, which sets this, and not in the game). Before the
-@@ -323,6 +377,10 @@ void SDLInputDriver::OnWindowAvailable(rex::ui::Window* window) {
+@@ -323,6 +378,10 @@ void SDLInputDriver::OnWindowAvailable(rex::ui::Window* window) {
  
  void SDLInputDriver::OnClosing(rex::ui::UIEvent&) {
    if (attached_window_) {
@@ -7774,7 +7783,7 @@ index 914d2514..9d2e21f2 100644
      attached_window_->RemoveListener(this);
      if (sdl_pumpevents_queued_) {
        attached_window_->app_context().CallInUIThreadSynchronous(
-@@ -355,6 +413,9 @@ void SDLInputDriver::OnClosing(rex::ui::UIEvent&) {
+@@ -355,6 +414,9 @@ void SDLInputDriver::OnClosing(rex::ui::UIEvent&) {
  // stopped now, and later ones are sent as stops until it comes back (the game keeps sending them: it does not know).
  void SDLInputDriver::OnLostFocus(rex::ui::UISetupEvent&) {
    has_focus_.store(false);
@@ -7784,7 +7793,7 @@ index 914d2514..9d2e21f2 100644
    if (!REXCVAR_GET(pad_trigger_rumble) || !sdl_events_initialized_ || !SDL_Gamepad_initialized_) {
      return;
    }
-@@ -367,7 +428,12 @@ void SDLInputDriver::OnLostFocus(rex::ui::UISetupEvent&) {
+@@ -367,7 +429,12 @@ void SDLInputDriver::OnLostFocus(rex::ui::UISetupEvent&) {
    }
  }
  
@@ -7798,7 +7807,7 @@ index 914d2514..9d2e21f2 100644
  
  void SDLInputDriver::EnumerateDevices(std::vector<DeviceInfo>& out) {
    // Polling can start before the window exists and the subsystems are up.
-@@ -391,7 +457,26 @@ void SDLInputDriver::EnumerateDevices(std::vector<DeviceInfo>& out) {
+@@ -391,7 +458,26 @@ void SDLInputDriver::EnumerateDevices(std::vector<DeviceInfo>& out) {
      }
    }
  
@@ -7826,7 +7835,7 @@ index 914d2514..9d2e21f2 100644
      DeviceInfo info;
      info.id = controller.id;
      const char* name = SDL_GetGamepadName(controller.sdl);
-@@ -510,6 +595,16 @@ X_RESULT SDLInputDriver::SetDeviceVibration(DeviceId id, X_INPUT_VIBRATION* vibr
+@@ -510,6 +596,16 @@ X_RESULT SDLInputDriver::SetDeviceVibration(DeviceId id, X_INPUT_VIBRATION* vibr
      return X_ERROR_DEVICE_NOT_CONNECTED;
    }
  
@@ -7843,7 +7852,7 @@ index 914d2514..9d2e21f2 100644
    // XInput vibration holds until the guest changes it, but SDL rumble expires,
    // and a zero duration expires on the next SDL_UpdateJoysticks. Arm it for
    // SDL's maximum instead; each call cancels the previous effect anyway.
-@@ -529,6 +624,14 @@ void SDLInputDriver::RetryRumbleLocked(ControllerState& controller) {
+@@ -529,6 +625,14 @@ void SDLInputDriver::RetryRumbleLocked(ControllerState& controller) {
    if (!controller.rumble_retry) {
      return;
    }
@@ -7858,7 +7867,7 @@ index 914d2514..9d2e21f2 100644
    if (SDL_RumbleGamepad(controller.sdl, controller.rumble_low, controller.rumble_high, kRumbleDurationMs)) {
      controller.rumble_retry = false;
    }
-@@ -879,6 +982,16 @@ void SDLInputDriver::OnControllerDeviceAddedLocked(const SDL_Event& event) {
+@@ -879,6 +983,16 @@ void SDLInputDriver::OnControllerDeviceAddedLocked(const SDL_Event& event) {
    }
    const char* mapping = SDL_GetGamepadMapping(controller);
    REXLOG_INFO("SDL Controller {}: {}", ordinal, mapping ? mapping : "<none>");
@@ -7875,7 +7884,7 @@ index 914d2514..9d2e21f2 100644
  }
  
  void SDLInputDriver::OnControllerDeviceRemovedLocked(const SDL_Event& event) {
-@@ -890,6 +1003,9 @@ void SDLInputDriver::OnControllerDeviceRemovedLocked(const SDL_Event& event) {
+@@ -890,6 +1004,9 @@ void SDLInputDriver::OnControllerDeviceRemovedLocked(const SDL_Event& event) {
      return;
    }
    SDL_Gamepad* removed = controllers_.at(*idx).sdl;

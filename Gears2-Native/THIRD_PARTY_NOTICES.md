@@ -176,3 +176,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 (https://github.com/santiquiroz/gears-of-war-2-pc-port), BSD 3-Clause. Licence text: `tools/localize_fix.LICENSE.txt`.
 It rewrites the generated C++ after code generation so the `*_as_local` recompiler options are safe.
 
+
+## DualSense speaker and haptics (SDK patch 170, GitHub #600)
+
+Contributed by EssenceLv (GitHub) for merging into COGBox, adapted for the COGBox SDK patch set. **Licence: to be
+confirmed by the contributor** (asked in #600; the bundle carries no licence text). Until confirmed, this entry records
+the origin only.

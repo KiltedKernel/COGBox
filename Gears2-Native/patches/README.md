@@ -575,8 +575,10 @@ Gears 3 and Judgment use the same runtime.
   REX_PLATFORM_WIN32): a DualSense / DualSense Edge on USB plays the player's own gunfire, reloads, chainsaw, cover, melee
   and radio calls on its speaker and voice-coil haptics (4-channel 48 kHz stream), from XMA voice hashes
   (`ds5_audio_routes.json`) and a UE3 state tracker. Changes from the bundle (base 9473a0f): `ds5_audio_enabled` is OFF by
-  default and, off, `EnsureInitialized` returns before anything is read, written or started (the bundle's config load
-  saved the routes file beside the exe whenever a DualSense connected); the three input_system.cpp hooks placed by hand
+  default and, off, the whole feature is inert (`Ds5AudioEngine::FeatureEnabled()` = the switch or COGBOX_DS5_AUDIO=1,
+  fixed for the run): `EnsureInitialized` returns before anything is read, written or started (the bundle's config load
+  saved the routes file beside the exe whenever a DualSense connected), `enabled_atomic` starts false so a wired
+  DualSense keeps its normal rumble and no stream is opened, and the Ctrl+Shift trace hotkeys stay the game's; the three input_system.cpp hooks placed by hand
   (our GetState ends after patch 130's pause gate); the tuner and test_pad_speaker tools and their CMake option left out
   (not shipped). The launcher's Audio > "DualSense speaker and haptics" sends `--ds5_audio_enabled=true` and
   `--ds5_routes_file=<COGBox>\ds5\ds5_audio_routes.json`; the shipped lists keep hashes, games, classes and radio labels
