@@ -13,6 +13,7 @@
 #include <dlfcn.h>
 #endif
 
+#include <xenos/colour_formats.h>
 #include <xenos/dev_tools.h>
 #include <xenos/frame_limiter.h>
 
@@ -681,10 +682,13 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
     const_cast<volatile uint32_t&>(regs.values[index]) = value;  // volatile for WAIT_REG_MEM
     if (index >= kRegScratchReg0 && index < kRegScratchReg0 + 8) {
       const uint32_t n = index - kRegScratchReg0;
-      if ((1u << n) & regs.values[kRegScratchUmsk]) {  // scratch write-back (big-endian)
-        if (uint8_t* p = memory_->TranslatePhysical<uint8_t*>(regs.values[kRegScratchAddr] + n * 4)) {
-          const uint32_t be = std::byteswap(value);
-          std::memcpy(p, &be, 4);
+      const uint32_t mask = regs.values[kRegScratchUmsk];
+      if ((1u << n) & mask) {  // scratch write-back
+        // SCRATCH_ADDR is 32-byte aligned; SCRATCH_UMSK bits 16-17 give the byte order of the stored value.
+        const uint32_t base = regs.values[kRegScratchAddr] & ~31u;
+        if (uint8_t* p = memory_->TranslatePhysical<uint8_t*>(base + n * 4)) {
+          const uint32_t stored = xenos::colour::EndianSwap32(value, xenos::colour::Endian128((mask >> 16) & 3u));
+          std::memcpy(p, &stored, 4);
         }
       }
     } else if (index == kRegCoherStatusHost) {
