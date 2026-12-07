@@ -831,6 +831,8 @@ class ModOverlayDevice : public rex::filesystem::HostPathDevice {
         std::filesystem::path host = dir / info.name;
         auto it = files_.find(key);
         rex::filesystem::FileInfo modinfo;
+        if (it != files_.end() && !rex::filesystem::GetInfo(it->second, &modinfo))   // GitHub #589: say so, never silently
+          REXLOG_WARN("ue3_mods: {} is missing - the game's own {} is used", rex::path_to_utf8(it->second), key);
         if (it != files_.end() && rex::filesystem::GetInfo(it->second, &modinfo)) {
           use.total_size = modinfo.total_size;
           use.write_timestamp = modinfo.write_timestamp;
@@ -869,7 +871,10 @@ class ModOverlayDevice : public rex::filesystem::HostPathDevice {
       if (key.compare(0, prefix.size(), prefix) != 0 || key.find('\\', prefix.size()) != std::string::npos) continue;
       if (seen.count(key.substr(prefix.size()))) continue;
       rex::filesystem::FileInfo info;
-      if (!rex::filesystem::GetInfo(host, &info)) continue;
+      if (!rex::filesystem::GetInfo(host, &info)) {   // GitHub #589
+        REXLOG_WARN("ue3_mods: {} is missing - not added", rex::path_to_utf8(host));
+        continue;
+      }
       folder->Add(rex::filesystem::HostPathEntry::Create(this, folder, host, info));
       ++added_;
     }

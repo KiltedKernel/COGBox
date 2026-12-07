@@ -428,6 +428,8 @@ class ModOverlayDevice : public rex::filesystem::HostPathDevice {
         std::filesystem::path host = dir / info.name;
         auto it = files_.find(key);
         rex::filesystem::FileInfo modinfo;
+        if (it != files_.end() && !rex::filesystem::GetInfo(it->second, &modinfo))   // GitHub #589: say so, never silently
+          REXLOG_WARN("ue3_mods: {} is missing - the game's own {} is used", rex::path_to_utf8(it->second), key);
         if (it != files_.end() && rex::filesystem::GetInfo(it->second, &modinfo)) {
           use.total_size = modinfo.total_size;
           use.write_timestamp = modinfo.write_timestamp;
@@ -455,7 +457,10 @@ class ModOverlayDevice : public rex::filesystem::HostPathDevice {
       if (key.compare(0, prefix.size(), prefix) != 0 || key.find('\\', prefix.size()) != std::string::npos) continue;
       if (seen.count(key.substr(prefix.size()))) continue;
       rex::filesystem::FileInfo info;
-      if (!rex::filesystem::GetInfo(host, &info)) continue;
+      if (!rex::filesystem::GetInfo(host, &info)) {   // GitHub #589
+        REXLOG_WARN("ue3_mods: {} is missing - not added", rex::path_to_utf8(host));
+        continue;
+      }
       folder->Add(rex::filesystem::HostPathEntry::Create(this, folder, host, info));
       ++added_;
     }
@@ -862,8 +867,15 @@ void Ue3InstallConfigEditsIfRequested(rex::Runtime* runtime) {
   }
   if (!written) return;
   std::set<std::string> replaced;
+  // GitHub #589: each replaced name (lower case, the overlay's key) -> the path it was written under (the game's own
+  // case). The mods' view below needs the real path: on a case-sensitive file system (native Linux) the lower-case one
+  // does not exist, so the game read its own bundle against the hash entry already given the edited one (dirty disc).
+  std::map<std::string, std::string> written_as;
   for (const std::string& n : names)
-    if (written_now.count(n)) replaced.insert(AsciiLower(bundle_rel + n));
+    if (written_now.count(n)) {
+      replaced.insert(AsciiLower(bundle_rel + n));
+      written_as[AsciiLower(bundle_rel + n)] = bundle_rel + n;
+    }
   int toc_lines = 0;
   for (const std::string& t : tocs) {
     std::ifstream in(parent_dir / t, std::ios::binary);
@@ -876,6 +888,7 @@ void Ue3InstallConfigEditsIfRequested(rex::Runtime* runtime) {
       continue;
     }
     replaced.insert(AsciiLower(t));
+    written_as[AsciiLower(t)] = t;
     toc_lines += changed;
     REXLOG_INFO("ue3_ini_edits: {}: {} line(s) given the edited bundle's size and MD5", t, changed);
   }
@@ -885,7 +898,8 @@ void Ue3InstallConfigEditsIfRequested(rex::Runtime* runtime) {
     for (char& c : orel) if (c == '/') c = '\\';
     while (!orel.empty() && orel.back() == '\\') orel.pop_back();
     if (with_toc) { const size_t cut = orel.find_last_of('\\'); orel = cut == std::string::npos ? std::string() : orel.substr(0, cut); }
-    for (const std::string& r : replaced) mods[RelKey(orel.empty() ? r : orel + "\\" + r)] = out_root / std::filesystem::path(r);
+    for (const std::string& r : replaced)
+      mods[RelKey(orel.empty() ? r : orel + "\\" + r)] = out_root / std::filesystem::path(written_as.count(r) ? written_as[r] : r);
     REXLOG_INFO("ue3_ini_edits: {} file(s) edited; shown through the mods' folder view", replaced.size());
     return;
   }
