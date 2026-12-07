@@ -15,6 +15,7 @@ constexpr uint32_t kRegVgtEventInitiator = 0x21F9, kRegVgtDrawInitiator = 0x21FC
                    kRegScratchAddr = 0x01DD, kRegCoherStatusHost = 0x0A31,
                    kRegRbSampleCountAddr = 0x2325;
 constexpr uint32_t kSwapSignature = 0x53574150;  // 'SWAP'
+constexpr uint32_t kEventScreenExtInit = 25;      // xenos::Event SCREEN_EXT_INIT (VGT_EVENT_INITIATOR bits 0-5)
 uint32_t Load(const uint8_t* p) {
   uint32_t v;
   std::memcpy(&v, p, 4);
@@ -29,6 +30,18 @@ uint32_t GpuSwap(uint32_t v, uint32_t endian) {  // xenos::GpuSwap for 32-bit va
   }
 }
 }  // namespace
+
+void ScreenExtentsReport(bool drawn, uint32_t endian, uint8_t out[12]) {
+  // min x, max x, min y, max y (8-pixel units), min z, max z; the empty box until a draw, then the whole 8192 x 8192
+  // screen (positions are not known here); the z range is the empty one either way. Each pair of 16-bit values is one
+  // little-endian dword, swapped by the address's endian code and stored in host order.
+  const uint16_t ext[6] = {uint16_t(drawn ? 0 : 0x3FF), uint16_t(drawn ? 8192 >> 3 : 0),
+                           uint16_t(drawn ? 0 : 0x3FF), uint16_t(drawn ? 8192 >> 3 : 0), 0x7FF, 0};
+  for (int i = 0; i < 3; ++i) {
+    const uint32_t v = GpuSwap(uint32_t(ext[2 * i]) | (uint32_t(ext[2 * i + 1]) << 16), endian);
+    std::memcpy(out + 4 * i, &v, 4);
+  }
+}
 
 uint32_t Processor::Reader::Next() {
   const uint32_t v = std::byteswap(Load(base + size_t(pos) * 4));  // ReadAndSwap: the ring is big-endian
@@ -398,21 +411,26 @@ bool Processor::Type3(Reader& r, uint32_t packet, uint32_t depth) {  // ExecuteP
     case kEventWriteExt: {  // the EVENT_WRITE family: initiator write-back, then each one's memory write
       const uint32_t initiator = r.Next();
       WriteRegister(kRegVgtEventInitiator, initiator & 0x3F);
+      if (opcode == kEventWrite && (initiator & 0x3F) == kEventScreenExtInit) screen_extents_drawn_ = false;
       if ((opcode == kEventWriteShd || opcode == kEventWriteCfl) && count >= 3) {  // ExecutePacketType3_EVENT_WRITE_SHD
         const uint32_t address = r.Next(), value = r.Next();
         const uint32_t data = (initiator >> 31) & 1 ? (env_.counter ? env_.counter() : 0u) : value;
         WriteMemory(address & ~3u, GpuSwap(data, address & 3));
       } else if (opcode == kEventWriteExt && count >= 2) {  // ExecutePacketType3_EVENT_WRITE_EXT: faked extents
-        const uint32_t address = r.Next() & ~3u;
-        // 6 x uint16 {0, 8192 >> 3, 0, 8192 >> 3, 0, 1}, copied and swapped 16-bit (k8in16)
-        const uint16_t ext[6] = {0, 8192 >> 3, 0, 8192 >> 3, 0, 1};
+        const uint32_t raw_address = r.Next(), address = raw_address & ~3u;
         uint8_t* p = (external || env_.apply_writes) && env_.translate ? env_.translate(address) : nullptr;
         ++stats_.memory_writes_seen;
         if (p) {
           uint8_t bytes[12];
-          for (int i = 0; i < 6; ++i) {
-            const uint16_t s = uint16_t((ext[i] << 8) | (ext[i] >> 8));
-            std::memcpy(bytes + 2 * i, &s, 2);
+          if (env_.screen_extents_empty) {
+            ScreenExtentsReport(screen_extents_drawn_, raw_address & 3u, bytes);
+          } else {
+            // 0.7.3.1: 6 x uint16 {0, 8192 >> 3, 0, 8192 >> 3, 0, 1}, copied and swapped 16-bit (k8in16)
+            const uint16_t ext[6] = {0, 8192 >> 3, 0, 8192 >> 3, 0, 1};
+            for (int i = 0; i < 6; ++i) {
+              const uint16_t s = uint16_t((ext[i] << 8) | (ext[i] >> 8));
+              std::memcpy(bytes + 2 * i, &s, 2);
+            }
           }
           if (!Defer(address & 0x1FFFFFFFu, bytes, 12)) {
             Release();
@@ -440,6 +458,7 @@ bool Processor::Type3(Reader& r, uint32_t packet, uint32_t depth) {  // ExecuteP
     case kDrawIndx2: {  // ExecutePacketType3_DRAW_INDX(_2) -> ExecutePacketType3Draw
       if (external && !env_.OwnDraws()) {
         ++stats_.draws;
+        screen_extents_drawn_ = true;  // not parsed here: counted as drawn (the whole-screen report, as before)
         return hand_back();  // the host writes the draw registers, tells the observer, and (patch 19) draws nothing
       }
       Draw d;
@@ -463,6 +482,7 @@ bool Processor::Type3(Reader& r, uint32_t packet, uint32_t depth) {  // ExecuteP
       }
       const uint32_t viz = ReadReg(0x2293);  // PA_SC_VIZ_QUERY: viz_query_ena bit 0, kill_pix_post_hi_z bit 7
       d.executed = source_select != 1 && !short_dma && !((viz & 1) && (viz & 0x80));
+      if (d.executed) screen_extents_drawn_ = true;
       ++stats_.draws;
       if (env_.OwnDraws()) {
         if (d.executed) env_.own_draw(d, *vs_, *ps_);

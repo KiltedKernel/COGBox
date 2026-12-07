@@ -126,6 +126,12 @@ struct Environment {
   // renderer thread), and the end of a ring kick is no longer a release point (the read pointer write-back is
   // deferred the same way by our graphics system).
   std::function<bool(uint32_t physical, const void* bytes, uint32_t size)> defer_write;
+  // --gow2_pm4_screen_extents_empty (Xenia Edge 9c98e49d's screen-extents half): the faked EVENT_WRITE_EXT report is
+  // the empty box SCREEN_EXT_INIT sets (min 0x3FF, max 0 in x and y) until a draw after it, the whole screen after one;
+  // its z range is always the empty 0x7FF..0; the six 16-bit values are swapped by the address's endian code (low 2
+  // bits). False (the default): every report is {0, 1024, 0, 1024, 0, 1}, swapped 8in16 whatever the address says,
+  // as 0.7.3.1.
+  bool screen_extents_empty = false;
   bool External() const { return bool(execute_packet); }
   bool OwnDraws() const { return bool(own_draw); }
 };
@@ -155,6 +161,10 @@ struct Stats {
   uint64_t deferred_writes = 0, release_reads = 0, release_waits = 0;  // job 173  // EVENT_WRITE_ZPD we ran ourselves (own_zpd), and how many were ends
   uint32_t last_unknown_opcode = 0;
 };
+
+// The faked EVENT_WRITE_EXT screen-extents report with Environment::screen_extents_empty (Edge 9c98e49d): 12 bytes as
+// they go to guest memory. `drawn`: a draw since SCREEN_EXT_INIT; `endian`: the report address's low 2 bits.
+void ScreenExtentsReport(bool drawn, uint32_t endian, uint8_t out[12]);
 
 class Processor {
  public:
@@ -234,6 +244,9 @@ class Processor {
   std::array<bool, kRegisterCount> dirty_flag_{};
   std::vector<uint32_t> dirty_;
   uint64_t bin_mask_ = 0xFFFFFFFFull, bin_select_ = 0xFFFFFFFFull;  // SDK command_processor.h defaults
+  // Whether a draw has run (or been handed back) since the last SCREEN_EXT_INIT event; with
+  // Environment::screen_extents_empty an EVENT_WRITE_EXT report before one is the empty box.
+  bool screen_extents_drawn_ = false;
   std::shared_ptr<const ShaderRef> vs_ = std::make_shared<const ShaderRef>(),
                                    ps_ = std::make_shared<const ShaderRef>();
   Stats stats_;

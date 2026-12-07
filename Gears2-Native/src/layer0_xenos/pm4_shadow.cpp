@@ -75,6 +75,13 @@ REXCVAR_DEFINE_BOOL(gow2_pm4_vblank_ends_waits, true, "Gears2",
                     "Edge 9e0fdc10: with vsync on, a WAIT_REG_MEM that sleeps between polls until the next vblank "
                     "polls again as soon as the guest's vblank callback has run (it may have written the value), "
                     "instead of at the end of its sleep. Off: the full sleep, as before. Our GPU system only");
+REXCVAR_DEFINE_BOOL(gow2_pm4_screen_extents_empty, false, "Gears2",
+                    "Xenia Edge 9c98e49d (its screen-extents half): the faked EVENT_WRITE_EXT screen-extents report is "
+                    "the empty box SCREEN_EXT_INIT sets until a draw after it (the whole screen after one), its z range "
+                    "is always the empty 0x7FF..0, and it is swapped by the report address's endian code. Off "
+                    "(default): {0, 1024, 0, 1024, 0, 1} swapped 8in16 every time, as 0.7.3.1. Off because our draw "
+                    "tracking is not exactly Edge's (draws handed back to the SDK count as drawn; our visibility-query "
+                    "test is not Edge's), the z range changes on every report, and no game has been checked with it");
 REXCVAR_DEFINE_INT32(gow2_pm4_swap_ahead, 0, "Gears2",
                      "Patch 0148 (multi-core step 1): with --gow2_pm4_split, how many swaps the GPU thread may queue "
                      "past the one the renderer thread is on (0 = off: the GPU thread waits at every swap until the "
@@ -677,6 +684,7 @@ class Pm4Execute final : public DrawObserver {
         if (void* e = VblankWaitEvent())
           env.vblank_wait = [e](uint32_t ms) { ::xenos::WaitEventWait(e, ms); };
       env.memory_wait_limit_ms = XenosPm4MemoryWaitLimit();   // 0.6.0: Judgment only
+      env.screen_extents_empty = REXCVAR_GET(gow2_pm4_screen_extents_empty);  // Edge 9c98e49d, default off
       env.release = [] { XenosRendererRelease(); };  // job 171: our renderer's deferred copies finish first
       const RegisterFile* split_rf = s->register_file ? s->register_file() : nullptr;
       const bool split = REXCVAR_GET(gow2_pm4_split) && REXCVAR_GET(gow2_pm4_own_draws) && split_rf;
