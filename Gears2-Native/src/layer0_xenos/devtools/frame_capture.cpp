@@ -149,6 +149,7 @@ class Screenshot final : public DrawObserver {
     REXLOG_INFO("cogbox_snapshot: ===== \\ key pressed (#{}): screenshot + diagnostic snapshot; the lines around this "
                 "one are the state at the moment =====", n);
     XenosFrameLogRequestSnapshot();
+    XenosShowSnapshotNote();   // 0.7.4 (#470): the player sees that the key worked
   }
   bool Take() { return pending_.exchange(false); }
   void OnFrameImage(const uint8_t* src, uint32_t width, uint32_t height, uint32_t row_pitch, uint64_t) override {

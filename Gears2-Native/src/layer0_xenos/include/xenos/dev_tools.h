@@ -68,6 +68,8 @@ void XenosInstallDrawStatsIfRequested();
 void XenosRegisterDrawObserver(rex::graphics::DrawObserver* observer);
 // Shagg 3 Nov: save the next finished frame to Pictures\COGBox\<game> (the backslash key; frame_capture.cpp).
 void XenosRequestScreenshot();
+// 0.7.4: a 2.5 s "Snapshot saved" note at the top of the screen (any thread; nothing before the overlays are made).
+void XenosShowSnapshotNote();
 // To-do 8 (--gow2_screenshot_presented): the renderer reads back the image as presented for the screenshot key.
 // SetPresented(true): the screenshot observer no longer takes a frame image; the renderer takes the request (true once
 // per press - it clears it) and hands the pixels (RGB10A2 words) to XenosSaveScreenshot.

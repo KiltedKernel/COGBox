@@ -860,6 +860,8 @@ Trophy earned! = Trófea megszerezve!
 Sample achievement = Minta teljesítmény
 Building shaders = Shaderek készítése
 Loading shaders = Shaderek betöltése
+# 0.7.4 #470 (machine-made translation, please check)
+Snapshot saved - use Make a problem report in COGBox = Pillanatkép mentve - használd a(z) „Hibajelentés készítése” gombot a COGBoxban
 # GitHub #105 (machine-made translation, please check)
 Depth of field at the render resolution = Mélységélesség a renderfelbontáson
 Gears 3 and Judgment only. = Csak Gears 3 és Judgment.

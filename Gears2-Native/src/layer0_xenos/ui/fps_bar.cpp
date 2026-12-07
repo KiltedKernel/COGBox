@@ -439,6 +439,79 @@ class LauncherNote final : public rex::ui::ImGuiDialog {
 };
 static std::unique_ptr<LauncherNote> g_launcher_note;
 
+// 0.7.4 (GitHub #470: "when I press \ nothing happens"): a short note at the top when the screenshot / snapshot key
+// was pressed, so the player knows it worked. On the drawer only while it shows (2.5 s), drawn with the game's frames.
+class SnapshotNote final : public rex::ui::ImGuiDialog {
+ public:
+  SnapshotNote(rex::ui::ImGuiDrawer* drawer, rex::ui::WindowedAppContext* ui)
+      : ImGuiDialog(drawer), ui_(ui), alive_(std::make_shared<bool>(true)) {
+    imgui_drawer()->RemoveDialog(this);  // nothing to show until the key is pressed
+  }
+  ~SnapshotNote() override { *alive_ = false; }
+  bool WantsContinuousPaint() const override { return false; }
+  // Any thread (the key's callback).
+  void Show() {
+    shown_at_ns_.store(std::chrono::steady_clock::now().time_since_epoch().count(), std::memory_order_release);
+    Attach();
+  }
+  void Attach() {
+    if (!ui_ || attached_.exchange(true)) return;
+    ui_->CallInUIThread([this, alive = alive_] {
+      if (*alive) imgui_drawer()->AddDialog(this);  // no-op if already added
+    });
+  }
+
+ protected:
+  void OnDraw(ImGuiIO& io) override {
+    const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto age = std::chrono::steady_clock::duration(now - shown_at_ns_.load(std::memory_order_acquire));
+    if (age > std::chrono::milliseconds(2500)) {
+      attached_.store(false);
+      imgui_drawer()->RemoveDialog(this);  // safe during drawing - the SDK defers it
+      // pressed again while leaving: come back
+      const auto again = std::chrono::steady_clock::duration(std::chrono::steady_clock::now().time_since_epoch().count() -
+                                                             shown_at_ns_.load(std::memory_order_acquire));
+      if (again < std::chrono::milliseconds(2500)) Attach();
+      return;
+    }
+    const UiLangFont font;
+    const char* text = XenosTr("Snapshot saved - use Make a problem report in COGBox");
+    const float scale = std::max(1.0f, io.DisplaySize.y / 1080.0f);
+    const ImVec2 ts = ImGui::CalcTextSize(text);
+    const float w = ts.x * scale + 24.0f * scale, h = ts.y * scale + 12.0f * scale;
+    ImGui::SetNextWindowBgAlpha(0.70f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f * scale, 6.0f * scale));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 4.0f * scale);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::SetNextWindowPos(ImVec2(std::max(0.0f, (io.DisplaySize.x - w) * 0.5f), 16.0f * scale));
+    ImGui::SetNextWindowSize(ImVec2(w, h));
+    if (ImGui::Begin("##cogbox_snapshot_note", nullptr,
+                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
+                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
+                         ImGuiWindowFlags_NoBringToFrontOnFocus)) {
+      const ImVec2 at = ImGui::GetCursorScreenPos();
+      ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), ImGui::GetFontSize() * scale, at,
+                                          IM_COL32(150, 230, 150, 255), text);
+    }
+    ImGui::End();
+    ImGui::PopStyleVar(3);
+  }
+
+ private:
+  rex::ui::WindowedAppContext* ui_ = nullptr;
+  std::shared_ptr<bool> alive_;        // read and written on the UI thread only
+  std::atomic<bool> attached_{false};  // removed in the constructor
+  std::atomic<int64_t> shown_at_ns_{0};
+};
+static std::unique_ptr<SnapshotNote> g_snapshot_note;
+static std::atomic<SnapshotNote*> g_snapshot_note_live{nullptr};
+static std::mutex g_snapshot_note_mutex;   // as g_note_mutex: Show() from the key's thread vs a rebuild on the UI thread
+
+void XenosShowSnapshotNote() {
+  std::lock_guard<std::mutex> lock(g_snapshot_note_mutex);
+  if (SnapshotNote* n = g_snapshot_note_live.load(std::memory_order_acquire)) n->Show();
+}
+
 void XenosSetStartedByOtherLauncher(const char* name) {
   std::snprintf(g_other_launcher_name, sizeof(g_other_launcher_name), "%s", name ? name : "");
   g_other_launcher.store(true, std::memory_order_release);
@@ -454,6 +527,10 @@ void XenosCreateFpsBarIfRequested(rex::ui::ImGuiDrawer* drawer) {
   g_overlay_drawer = drawer;
   if (drawer && g_other_launcher.load(std::memory_order_acquire) && !g_launcher_note)
     g_launcher_note = std::make_unique<LauncherNote>(drawer);  // stays on the drawer; draws nothing after 30 s
+  if (drawer && g_ui && !g_snapshot_note) {   // 0.7.4: the \ key's note (needs the UI thread to come and go)
+    g_snapshot_note = std::make_unique<SnapshotNote>(drawer, g_ui);
+    g_snapshot_note_live.store(g_snapshot_note.get(), std::memory_order_release);
+  }
   if (drawer && REXCVAR_GET(gow2_shader_note) && !XenosOnScreenNotesHidden()) {  // patch 0062, GitHub #121
     g_note = std::make_unique<ShaderNote>(drawer, g_ui);
     g_note_live.store(g_note.get(), std::memory_order_release);
@@ -488,6 +565,11 @@ void XenosDestroyFpsBar() {
   g_overlay_drawer = nullptr;
   g_bar.reset();
   g_launcher_note.reset();
+  {
+    std::lock_guard<std::mutex> lock(g_snapshot_note_mutex);
+    g_snapshot_note_live.store(nullptr, std::memory_order_release);
+  }
+  g_snapshot_note.reset();
   {
     std::lock_guard<std::mutex> lock(g_note_mutex);  // waits for a Wake() in progress on another thread
     g_note_live.store(nullptr, std::memory_order_release);

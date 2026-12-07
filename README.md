@@ -136,8 +136,8 @@ folder in the game's saves folder (the **Saves** button opens it), never deleted
 
 **New in 0.7.4 and where to find it** (rest the mouse on any option in COGBox to see what it does):
 - **The \\ key (the screenshot key) records a diagnostic snapshot**: one press saves the screenshot, the last 600
-  frames with what each one waited on and what the controller did, the renderer's state and every thread's stack. Press
-  it the moment something looks wrong, then **Make a problem report**. The **Controls** tab shows the key ("Screenshot
+  frames with what each one waited on and what the controller did, the renderer's state and every thread's stack, and
+  "Snapshot saved" shows at the top of the screen for a moment. Press it the moment something looks wrong, then **Make a problem report**. The **Controls** tab shows the key ("Screenshot
   and problem snapshot key"). Both \\ keys work: the one above Enter and the one beside left Shift (UK and many
   other layouts). To use another key, add a line such as
   `--bind_cogbox_screenshot=F6` in `extra-args.txt` (#433 / #438 / #470).
