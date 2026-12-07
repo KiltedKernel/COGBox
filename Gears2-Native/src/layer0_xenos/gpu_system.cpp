@@ -565,9 +565,13 @@ class OurGpuSystem final : public rex::system::IGraphicsSystem {
     REXLOG_INFO("gow2_gpu: SetInterruptCallback({:08X}, {:08X})", callback, user_data);
   }
   void InitializeRingBuffer(uint32_t ptr, uint32_t size_log2) override {
+    // A new ring starts empty: both pointers go back to 0. The worker idles on the 0xBAADF00D write pointer while the
+    // ring changes, so it never runs the old write pointer against the new ring.
+    write_index_.store(0xBAADF00D);
     read_index_ = 0;
     ring_ptr_ = ptr;
     ring_bytes_ = uint32_t(1) << (size_log2 + 3);
+    write_index_.store(0);
     REXLOG_INFO("gow2_gpu: ring buffer at {:08X}, {} bytes", ptr, ring_bytes_);
   }
   void EnableReadPointerWriteBack(uint32_t ptr, uint32_t block_size_log2) override {
