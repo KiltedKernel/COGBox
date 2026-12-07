@@ -1619,6 +1619,7 @@ struct Mirror {
   bool memexport_ps_guest_pixel;                       // N (only memory-exporting pixel shaders; refused for now)
   bool spirv_precise, ps_refactoring_allowed;          // R
   bool tex_post_constants, tex_post_affine, tex_post_skip_identity;  // N (the post step is in the shader)
+  bool tex_size_constants;                             // N (DXBC back end only; the size comes from the view)
   bool dxbc_mul_min_abs, dxbc_structured_jumps, dxbc_mul_movc, dxbc_short_r21;  // N
   bool dxbc_short_swap, dxbc_short_degamma, dxbc_coalesce_moves, dxbc_dead_stores;  // N
   bool dxbc_vertex_words_vector, dxbc_fold_modifiers, dxbc_merge_movs;  // N
