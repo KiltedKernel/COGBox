@@ -439,24 +439,42 @@ static const float k_rowText = 1.1f;    // the rows' text, bigger than the body 
 // 0.6.5 (Shagg, the two-column tabs): a label longer than the room before its control (g_labelW) wraps onto more
 // lines there - never under the control - and the control sits in the middle of those lines.
 static float g_labelBottom;   // the last row label's bottom (screen y): a row's hover area reaches it (option_row)
-static void row_label(const char *label, const std::string &desc, bool enabled)
+// GitHub #572: a row's tags (ALL GAMES, NEW) of this size go beside the label, left of the control, when the label is one
+// line that leaves them room; otherwise on a line of their own under it, so they never cover its text. Returns where:
+// the top left corner of the tags (screen).
+static ImVec2 row_label(const char *label, const std::string &desc, bool enabled, ImVec2 tags = ImVec2(0, 0))
 {
     label = tr(label);   // 0.2.0
     const float y0 = ImGui::GetCursorPosY();
     ImGui::AlignTextToFramePadding();
     const float room = g_labelW - S(12);
     const bool wrap = room > S(80);   // a very narrow window: one line as before, not one word per line
+    const bool below = tags.x > 0 && ImGui::CalcTextSize(label).x + S(8) > g_labelW - tags.x - S(8);
+    ImVec2 tagAt;
+    if (below) ImGui::BeginGroup();
     if (wrap) ImGui::PushTextWrapPos(room);
     ImGui::PushStyleColor(ImGuiCol_Text, enabled ? col::text : col::faint);
     ImGui::TextUnformatted(label);
     ImGui::PopStyleColor();
     if (wrap) ImGui::PopTextWrapPos();
     if (!desc.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", desc.c_str());
+    const float textTop = ImGui::GetItemRectMin().y;
+    if (below) {
+        tagAt = ImVec2(ImGui::GetItemRectMin().x, ImGui::GetItemRectMax().y + S(3));
+        ImGui::SetCursorScreenPos(tagAt);
+        ImGui::Dummy(tags);
+        ImGui::EndGroup();
+    }
     g_labelBottom = ImGui::GetItemRectMax().y;
-    const float h = ImGui::GetItemRectSize().y, frame = ImGui::GetFrameHeight();
+    const float h = g_labelBottom - textTop, frame = ImGui::GetFrameHeight();
     ImGui::SameLine(g_labelW);
     // more than one line: the control in the middle of them (the text starts FramePadding.y down, as a control's does)
     if (h > frame + 1.0f) ImGui::SetCursorPosY(y0 + ImGui::GetStyle().FramePadding.y + (h - frame) * 0.5f);
+    if (!below) {
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        tagAt = ImVec2(at.x - S(8) - tags.x, at.y + (frame - tags.y) * 0.5f);
+    }
+    return tagAt;
 }
 
 // ---- 0.4.6 (Shagg 5 Nov 18:07: "the whole launcher aesthetically streamlined and simple") - one visual system for
@@ -1273,37 +1291,43 @@ static void option_row(App &a, int g, const gs::Option &o)
     if (o.id == "Resolution" && gs::ultrawide_sharp_scale(G, a.cur[g], a.env[g]) > 0)   // 0.7.0 (GitHub #438)
         tip += std::string("\n\n") + tr("With Ultrawide on, each choice draws a wider but shorter picture than its name - its real size is shown next to it. Pick the one marked \"sharpest for your screen\": a smaller one is stretched up and looks blurry.");
     if (!gs::wine_note(o, a.env[g]).empty()) tip += "\n" + tr(gs::wine_note(o, a.env[g]));   // proton049 (Proton / Wine only)
-    // 0.7.4 (GitHub #572): say which settings are shared by all four games - a small "ALL GAMES" tag left of the control
+    // 0.7.4 (GitHub #572): say which settings are shared by all four games - a small "ALL GAMES" tag by the label
     // and a line in the tooltip; the others are this game's own
     const bool allGames = o.scope == gs::Scope::Shared;
     tip += std::string("\n\n") + (allGames ? tr("This setting is the same in all four games.") : tr("This setting is for this game only."));
     ImGui::PushID(o.id.c_str());
     ImVec2 rowA = ImGui::GetCursorScreenPos();
-    row_label(o.label.c_str(), "", av.ok);
     // 0.7.3 (GitHub #564): a NEW tag on options added since the version this player ran before, until changed
     const bool isNew = gs::version_newer(gs::option_since(o.id), a.newFrom) &&
                        ("," + a.ini.get("Launcher", "NewSeen") + ",").find("," + o.id + ",") == std::string::npos;
-    float tagRight = 0.0f;   // 0.7.4 (#572): the ALL GAMES tag goes left of a NEW tag
-    if (isNew) {
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        const char* tag = tr("NEW");
-        const ImVec2 ts = ImGui::CalcTextSize(tag);
-        const float pad = S(4), x = at.x - ts.x - pad * 3.0f, y = at.y + (ImGui::GetFrameHeight() - ts.y) * 0.5f;
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        dl->AddRectFilled(ImVec2(x - pad, y - S(1)), ImVec2(x + ts.x + pad, y + ts.y + S(1)), ImGui::GetColorU32(col::amber), S(3));
-        dl->AddText(ImVec2(x, y), IM_COL32(0, 0, 0, 255), tag);
-        tagRight = ts.x + pad * 3.0f;
-    }
-    if (allGames) {   // 0.7.4 (GitHub #572): an outlined, quiet tag - not the amber of NEW
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        const char* tag = tr("ALL GAMES");
+    // 0.7.4 (GitHub #572): ALL GAMES is an outlined, quiet tag - not the amber of NEW - and goes left of it
+    const char *allTag = tr("ALL GAMES"), *newTag = tr("NEW");
+    const float pad = S(4);
+    ImVec2 allSize(0, 0), newSize(0, 0);   // the tags' boxes
+    if (allGames) {
         if (F_SMALL) ImGui::PushFont(F_SMALL);
-        const ImVec2 ts = ImGui::CalcTextSize(tag);
-        const float pad = S(4), x = at.x - tagRight - ts.x - pad * 3.0f, y = at.y + (ImGui::GetFrameHeight() - ts.y) * 0.5f;
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        dl->AddRect(ImVec2(x - pad, y - S(1)), ImVec2(x + ts.x + pad, y + ts.y + S(1)), U(col::dim, 0.8f), S(3));
-        dl->AddText(ImVec2(x, y), U(col::dim), tag);
+        allSize = ImGui::CalcTextSize(allTag);
         if (F_SMALL) ImGui::PopFont();
+        allSize = ImVec2(allSize.x + pad * 2.0f, allSize.y + S(2));
+    }
+    if (isNew) {
+        newSize = ImGui::CalcTextSize(newTag);
+        newSize = ImVec2(newSize.x + pad * 2.0f, newSize.y + S(2));
+    }
+    const ImVec2 tags(allSize.x + newSize.x + (allGames && isNew ? pad : 0.0f), std::max(allSize.y, newSize.y));
+    const ImVec2 tagAt = row_label(o.label.c_str(), "", av.ok, tags);
+    ImDrawList *tagDl = ImGui::GetWindowDrawList();
+    if (allGames) {
+        const ImVec2 p(tagAt.x, tagAt.y + (tags.y - allSize.y) * 0.5f);
+        if (F_SMALL) ImGui::PushFont(F_SMALL);
+        tagDl->AddRect(p, ImVec2(p.x + allSize.x, p.y + allSize.y), U(col::dim, 0.8f), S(3));
+        tagDl->AddText(ImVec2(p.x + pad, p.y + S(1)), U(col::dim), allTag);
+        if (F_SMALL) ImGui::PopFont();
+    }
+    if (isNew) {
+        const ImVec2 p(tagAt.x + tags.x - newSize.x, tagAt.y + (tags.y - newSize.y) * 0.5f);
+        tagDl->AddRectFilled(p, ImVec2(p.x + newSize.x, p.y + newSize.y), ImGui::GetColorU32(col::amber), S(3));
+        tagDl->AddText(ImVec2(p.x + pad, p.y + S(1)), IM_COL32(0, 0, 0, 255), newTag);
     }
     if (!av.ok) ImGui::BeginDisabled();
     ImGui::SetNextItemWidth(g_ctrlW);
