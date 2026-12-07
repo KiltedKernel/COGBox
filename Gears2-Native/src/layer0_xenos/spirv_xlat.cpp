@@ -215,7 +215,8 @@ void Translator::kill_if(Id condition) {
   if (vertex) return;  // a kill in a vertex shader does nothing (as the HLSL path)
   if_(condition, [&] {
     if (opt.demote_to_helper) b.op_no_result(spv::OpDemoteToHelperInvocation, {});
-    else b.kill();  // ends the block
+    else if (opt.spirv_version >= 0x00010600) b.terminate_invocation();  // as dxbc_spirv's terminate form
+    else b.kill();
   });
 }
 
@@ -443,7 +444,7 @@ void Translator::emit_straight_line(Id) {
 // Jumps, loops or calls: a pc loop with one switch case per control flow instruction (as the HLSL path's pc loop).
 void Translator::emit_pc_loop() {
   store(v_pc, cu(0));
-  store(v_guard, cu(0));
+  store(v_guard, cu(1));  // the first pass
   const Id header = b.make_id(), dispatch = b.make_id(), cont = b.make_id(), merge = b.make_id(), sw_merge = b.make_id();
   b.branch(header);
   b.begin_block(header);
@@ -604,10 +605,14 @@ void Translator::emit_pc_loop() {
   set_pc(kEndPc);  // past the last instruction: done
   b.branch(cont);
   b.begin_block(cont);
-  const Id g = b.op(spv::OpIAdd, t_uint, {load(t_uint, v_guard), cu(1)});
+  // The HLSL path's pc loop runs forward through every instruction in one pass and starts a new pass only for a jump
+  // back (or the same instruction); its guard (65536) counts passes - so does this one.
+  const Id new_pc = load(t_uint, v_pc);
+  const Id back = b.op(spv::OpULessThanEqual, t_bool, {new_pc, pc});
+  const Id g = b.op(spv::OpIAdd, t_uint, {load(t_uint, v_guard), select(t_uint, back, cu(1), cu(0))});
   store(v_guard, g);
-  const Id more = b.op(spv::OpLogicalAnd, t_bool, {b.op(spv::OpINotEqual, t_bool, {load(t_uint, v_pc), cu(kEndPc)}),
-                                                    b.op(spv::OpULessThan, t_bool, {g, cu(kGuard)})});
+  const Id more = b.op(spv::OpLogicalAnd, t_bool, {b.op(spv::OpINotEqual, t_bool, {new_pc, cu(kEndPc)}),
+                                                    b.op(spv::OpULessThanEqual, t_bool, {g, cu(kGuard)})});
   b.branch_conditional(more, header, merge);
   b.begin_block(merge);
 }
@@ -681,6 +686,13 @@ Result Translator::Run() {
   out.texture_slots_2d = slots_2d;
   out.texture_slots_3d = slots_3d;
   out.texture_slots_cube = slots_cube;
+  out.uses_shared_memory = sb_shared != 0;
+  {
+    uint32_t n = 0;
+    for (uint32_t i = 0; i < 256; ++i)
+      if (an.float_constants_read.test(i)) n = i + 1;
+    out.float_constants = an.uses_float_constants_dynamic ? 256u : n;
+  }
   return out;
 }
 

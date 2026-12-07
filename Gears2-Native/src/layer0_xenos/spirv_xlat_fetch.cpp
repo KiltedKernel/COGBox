@@ -57,7 +57,8 @@ struct Fetch {
     if (!t.sb_shared) t.sb_shared = StorageBuffer(t, 96);
     if (!t.sb_ring) t.sb_ring = StorageBuffer(t, 97);
     const Id ptr_t = b.type_pointer(spv::StorageClassStorageBuffer, t.t_uint);
-    // Both loads are guarded: the ring index only where it is the ring, the masked guest index otherwise.
+    // The guest-memory load is always made (its index is masked into the buffer); the ring load only where the
+    // constant is the ring (its index is a ring offset) - then the Phi picks one, as xe_vf_word's two loads.
     const Id shared_dw = band(dw, u(0x07FFFFFFu));
     const Id from_shared = t.load(t.t_uint, b.op(spv::OpAccessChain, ptr_t, {t.sb_shared, t.ci(0), shared_dw}));
     Id raw = from_shared;

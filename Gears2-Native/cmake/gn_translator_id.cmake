@@ -8,7 +8,9 @@ function(gn_translator_id target layer0_dir)
     file(GLOB _gn_tid_headers CONFIGURE_DEPENDS ${layer0_dir}/include/xenos/*.h ${layer0_dir}/include/xenos/renderer/*.h)
     set(_gn_tid_files
         ${layer0_dir}/ucode.cpp ${layer0_dir}/hlsl.cpp ${layer0_dir}/dxbc_gen.cpp ${layer0_dir}/dxbc_spirv.cpp
-        ${layer0_dir}/renderer/shader_cache.cpp ${_gn_tid_headers})
+        ${layer0_dir}/renderer/shader_cache.cpp ${_gn_tid_headers}
+        ${layer0_dir}/ucode_analysis.cpp ${layer0_dir}/spirv_xlat.cpp ${layer0_dir}/spirv_xlat_alu.cpp
+        ${layer0_dir}/spirv_xlat_fetch.cpp ${layer0_dir}/spirv_xlat_builder.cpp ${layer0_dir}/spirv_xlat_internal.h)
     get_target_property(_gn_tid_inc rex::runtime INTERFACE_INCLUDE_DIRECTORIES)
     set(_gn_tid_asm "")
     foreach(_d IN LISTS _gn_tid_inc)

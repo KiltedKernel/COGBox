@@ -114,6 +114,8 @@ class ModuleBuilder {
   void ensure_block();
   void return_void();
   void kill();  // OpKill: ends the block (fragment shaders without demote)
+  // OpTerminateInvocation (core in SPIR-V 1.6; SPV_KHR_terminate_invocation before): ends the block.
+  void terminate_invocation();
 
   // An instruction with a result id in the open block. Operands are raw words: ids or literals.
   Id op(spv::Op opcode, Id result_type, std::initializer_list<uint32_t> operands);

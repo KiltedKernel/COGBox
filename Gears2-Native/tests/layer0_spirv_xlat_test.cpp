@@ -207,14 +207,28 @@ TEST_CASE("xlat: loops (aL-relative registers and constants), calls, jumps, cond
   CHECK(RunAll(Prog(true, {loop, body, call, end, done, jmp, sub, ret}), rtz).ok);
 }
 
-TEST_CASE("xlat: what is not handled yet is refused with a reason", "[spirv_xlat]") {
+TEST_CASE("xlat: fetches are handled; what is not handled yet is refused with a reason", "[spirv_xlat]") {
   uc::Instruction vf;
   vf.kind = uc::Instruction::Kind::kVertexFetch;
   vf.vfetch.result.target = uc::Target::kRegister;
   vf.vfetch.result.write_mask = 0xF;
-  const auto r = sx::Translate(Prog(true, {Exec(0, {vf}, true)}), {});
+  vf.vfetch.data_format = 38;  // 32_32_32_32_FLOAT
+  vf.vfetch.stride = 4;
+  CHECK(RunAll(Prog(true, {Exec(0, {vf}, true)})).ok);  // vertex fetch is handled
+  uc::Instruction tf;
+  tf.kind = uc::Instruction::Kind::kTextureFetch;
+  tf.tfetch.has_fetch_constant = true;
+  tf.tfetch.fetch_constant = 2;
+  tf.tfetch.dimension = uc::FetchDimension::k2D;
+  tf.tfetch.has_result = true;
+  tf.tfetch.result.target = uc::Target::kRegister;
+  tf.tfetch.result.write_mask = 0xF;
+  CHECK(RunAll(Prog(false, {Exec(0, {tf}, true)})).ok);  // texture fetch is handled
+  sx::Options no_swizzle;
+  no_swizzle.image_view_format_swizzle = false;
+  const auto r = sx::Translate(Prog(false, {Exec(0, {tf}, true)}), no_swizzle);
   CHECK_FALSE(r.ok);
-  CHECK(r.refused.find("vertex fetch") != std::string::npos);
+  CHECK(r.refused.find("swizzle") != std::string::npos);
   const auto m = sx::Translate(Prog(true, {Exec(0, {Vec(uc::AluVectorOpcode::kMul, uc::Target::kExportAddress, 0, {Reg(0), Const(0)})}, true)}), {});
   CHECK_FALSE(m.ok);
   CHECK(m.refused.find("memexport") != std::string::npos);

@@ -27,7 +27,8 @@ struct Options {
   // SPIR-V version of the module: 0x00010300 (Vulkan 1.1), 0x00010500 (1.2), 0x00010600 (1.3).
   uint32_t spirv_version = 0x00010500;
   // Device features (the renderer sets them from the Vulkan device).
-  bool demote_to_helper = true;          // kills keep the lane as a helper (else OpKill)
+  bool demote_to_helper = true;          // kills keep the lane as a helper (else the lane ends: OpTerminateInvocation,
+                                         // as dxbc_spirv with --..._discard_terminates; OpKill below SPIR-V 1.6)
   bool float_controls_preserve = true;   // SignedZeroInfNanPreserve 32 (as dxbc_spirv SetFloatControls)
   bool rounding_mode_rtz = false;        // vertex shaders: RoundingModeRTZ 32 (as dxbc_spirv SetVertexRoundTowardZero)
   bool image_view_format_swizzle = true;  // views carry the fetch swizzle (MoltenVK: false -> swizzled in the shader)
@@ -48,6 +49,8 @@ struct Result {
   std::vector<uint32_t> words;   // the SPIR-V module
   bool pixel = false;
   bool writes_depth = false;
+  bool uses_shared_memory = false;     // declares guest memory / the upload ring (set 1 bindings 96 / 97)
+  uint32_t float_constants = 0;        // 1 + the highest float constant read; 256 when any read is relative
   uint32_t interpolators_written = 0;  // vertex shaders: bit per o#
   // Texture slots declared, by kind (bit per fetch constant), as hlsl::Translation reports them.
   uint32_t texture_slots_2d = 0, texture_slots_3d = 0, texture_slots_cube = 0;

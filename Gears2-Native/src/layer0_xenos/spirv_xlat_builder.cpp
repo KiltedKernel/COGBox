@@ -289,6 +289,12 @@ void ModuleBuilder::return_void() {
   block_open_ = false;
 }
 
+void ModuleBuilder::terminate_invocation() {
+  if (version_ < 0x00010600) add_extension("SPV_KHR_terminate_invocation");
+  put(block_words(), spv::OpTerminateInvocation, {});
+  block_open_ = false;
+}
+
 void ModuleBuilder::kill() {
   put(block_words(), spv::OpKill, {});
   block_open_ = false;
