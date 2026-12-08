@@ -8,6 +8,9 @@
 // extra (lines split by |), cards (the graphics cards the PC has, a/b - 0.6.2), and any option id (the setting's value; for
 // a text option such as GraphicsCard its text).
 #include "../src/gears_settings.h"
+// 0.7.5: the launcher's true-lines path (--gowN_native_lines) is off (gears_settings.cpp kTrueLinesEnabled); its cases are
+// skipped until it comes back - the same resolutions are tested on the upscaled 720p path they now take.
+static constexpr bool kTrueLinesTests = false;
 #include "../src/util.h"
 
 #include <cstdio>
@@ -557,7 +560,7 @@ int summary() {
     // greyed; every other pairing, and an exe without the switch, is as before. And XeGTAO "On" is at half
     // resolution only when the 3D scene is drawn at 2x or more - at 1x it gets the full-size High.
     for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
-        for (int lines = 0; lines <= 1; ++lines)
+        for (int lines = 0; lines <= (kTrueLinesTests ? 1 : 0); ++lines)   // 0.7.5: true lines off in the launcher
             for (int res = 0; res <= 3; ++res)       // render resolution 1x .. 4x
                 for (int mode = 0; mode <= 3; ++mode) {
                     Environment e; e.update_ready = true; e.gpus = { "NVIDIA GeForce RTX 4070" };
@@ -599,7 +602,7 @@ int summary() {
                 }
     // to-do list 25 Nov: true upscales at the 1080p / 900p render resolutions (every game): Quality 360 lines x3 with a 2x
     // scene, Performance 540 x2 / 450 x2 with a 1x scene; Ultra performance at 1080p 360 x3, 1x scene
-    for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
+    if (kTrueLinesTests) for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
         for (const auto& c : { std::array<int, 4>{ 5, 1, 360, 3 }, std::array<int, 4>{ 5, 3, 360, 3 }, std::array<int, 4>{ 5, 2, 576, 2 },
                                std::array<int, 4>{ 7, 2, 504, 2 }, std::array<int, 4>{ 7, 1, 360, 3 } }) {
             Environment e; e.update_ready = true; e.gpus = { "NVIDIA GeForce RTX 4070" };
@@ -624,7 +627,7 @@ int summary() {
         }
     // 0.7.0 (27 Nov): Sharpening (AMD CAS) keeps its one strength on a true upscale (the true-upscale rewrite erased it), and
     // at 1x it resizes to the window first (native size + Lanczos) so RCAS runs at the size shown; Off leaves 1x as it was
-    for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment }) {
+    if (kTrueLinesTests) for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment }) {
         for (const auto& c : { std::array<int, 2>{ 5, 1 }, std::array<int, 2>{ 5, 3 }, std::array<int, 2>{ 5, 2 }, std::array<int, 2>{ 7, 2 }, std::array<int, 2>{ 7, 1 } })
             for (int cas = 1; cas <= 3; ++cas) {
                 Environment e; e.update_ready = true; e.gpus = { "NVIDIA GeForce RTX 4070" };
@@ -690,7 +693,7 @@ int summary() {
     // GitHub #436: 768p and 900p are the true-lines path at 768 / 900 lines with an exe that has it, and the upscaled
     // 720p (as the old 1080p) without; a 1366 x 768 window sends that size
     for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
-        for (int lines = 0; lines <= 1; ++lines)
+        for (int lines = 0; lines <= (kTrueLinesTests ? 1 : 0); ++lines)   // 0.7.5: true lines off in the launcher
             for (int res : { 6, 7 }) {
                 Environment e; e.update_ready = true;
                 e.cap.exe_has = [lines](const std::string& n) { return lines || n.find("native_lines") == std::string::npos; };
@@ -713,7 +716,7 @@ int summary() {
     // grey "Upscale sharpening"; FSR's own sharpening is never sent; the in-game menu has it live only when made at start
     for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
         for (int cap = 0; cap <= 1; ++cap)
-            for (int lines = 0; lines <= 1; ++lines)
+            for (int lines = 0; lines <= (kTrueLinesTests ? 1 : 0); ++lines)   // 0.7.5: true lines off in the launcher
                 for (int wine = 0; wine <= 1; ++wine)
                     for (int res : { 0, 1, 2, 3, 4, 5, 6, 7 })   // 4: a saved "Match my monitor" (native size)
                         for (int uw = 0; uw <= 1; ++uw)
@@ -805,7 +808,7 @@ int summary() {
                 static const char* const k_cv[4] = { "gow2_hud_scale", "gow3_hud_scale", "gowj_hud_scale", "gow1_hud_scale" };
                 const std::string cv = k_cv[static_cast<int>(g)];
                 Environment e; e.update_ready = true;
-                e.cap.exe_has = [cap, cv](const std::string& n) { return cap || n != cv; };
+                e.cap.exe_has = [cap, cv](const std::string& n) { (void)cv; return cap || n != "HUD size in percent of the console's"; };   // 0.7.5: found by its description
                 e.cap.runtime_has = e.cap.exe_has; e.cap.file_next_to_exe = e.cap.exe_has;
                 Store st; Settings s = st.view(g, e);
                 s.set("HudSize", pick);

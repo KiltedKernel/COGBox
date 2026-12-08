@@ -1022,7 +1022,16 @@ int expected_render_scale(Game g, const Settings& s, const Environment& e) {
     const double need = wide ? e.monitor_w / 1280.0 : std::min(e.monitor_w / 1280.0, e.monitor_h / 720.0);
     return std::clamp(static_cast<int>(std::ceil(need - 1e-9)), 1, 4);
 }
+// 0.7.5 (Shagg 8 Dec: "These complaints all started a few updates ago ... revert what you did wrong"): the true-lines
+// path (0.6.6, --gowN_native_lines: the game draws 1080 / 900 / 768 / 800 lines itself) is OFF again. Since it came in,
+// players report dialogue subtitles too small (the engine draws them in screen pixels, GitHub #472, Discord), subtitles /
+// HUD too big with DLSS (RecompLauncher 8 Dec, Gears 3 tutorial box), and the 24 Nov HUD re-scaling hooks were only
+// ever a partial patch for it. 1080p / 900p / 768p / 800p go back to the pre-0.6.6 path: 720p drawn and enlarged to the
+// screen with sharpening, where menus, HUD and subtitles all keep the console's proportions. The game-side switches stay
+// in the exes (off unless passed), so true lines can come back once HUD + subtitles are proven at those sizes.
+static constexpr bool kTrueLinesEnabled = false;
 bool performance_1080_base(Game g, const Settings& s, const Environment& e) {
+    if (!kTrueLinesEnabled) return false;   // 0.7.5: 4K Performance from a 1080-line base and the true upscales are true lines too
     static const char* const k_lines[kGameCount] = { "gow2_native_lines", "gow3_native_lines", "gowj_native_lines",
                                                      "gow1_native_lines" };
     if (!cap_exe(e, k_lines[static_cast<int>(g)]) || !cap_exe(e, "gow2_renderer_edram_extended") ||
@@ -1751,7 +1760,7 @@ Availability available(const Option& o, Game g, Version ver, const Settings& s, 
     }
     else if (o.id == "Sharpen") {   // GitHub #59: the UPSCALED 1080p only (0.6.6: with Ultrawide, or an exe without true 1080p)
         static const char* const k_nl[kGameCount] = { "gow2_native_lines", "gow3_native_lines", "gowj_native_lines", "gow1_native_lines" };
-        const bool trueLines = cap_exe(env, k_nl[static_cast<int>(g)]) && cap_exe(env, "gow2_renderer_edram_extended") &&
+        const bool trueLines = kTrueLinesEnabled && cap_exe(env, k_nl[static_cast<int>(g)]) && cap_exe(env, "gow2_renderer_edram_extended") &&
                                cap_exe(env, "_native_lines: UI scene viewport") &&
                                (!s.b("Ultrawide") || cap_exe(env, "the wide picture is scaled the same way"));
         // PR #440 review: 768p / 900p (6 / 7) take the same upscaled fallback, which sends this sharpening too
@@ -2537,7 +2546,7 @@ std::vector<std::string> build_args(Game g, Version ver, const Settings& s, cons
                                !(avail("SplitLayout") && s.i("SplitLayout") == 1);
     if (g1_split_rows) notes.push_back("launcher: Gears 1 split screen top and bottom - " + std::to_string(lines) + "p upscaled (GitHub #510)");
     if (lines == 800 && !lines_ok) notes.push_back("launcher: 800p is for 16:10 screens (Steam Deck) - this 16:9 picture gets 720p upscaled");
-    const bool true1080 = lines > 0 && lines_ok && cap_exe(env, k_nativeLines[gi]) && cap_exe(env, "gow2_renderer_edram_extended") &&
+    const bool true1080 = kTrueLinesEnabled && lines > 0 && lines_ok && cap_exe(env, k_nativeLines[gi]) && cap_exe(env, "gow2_renderer_edram_extended") &&
                           cap_exe(env, "_native_lines: UI scene viewport") &&
                           (!(avail("Ultrawide") && on("Ultrawide")) || cap_exe(env, "the wide picture is scaled the same way")) &&
                           !g1_split_rows;
