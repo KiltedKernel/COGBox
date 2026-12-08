@@ -571,7 +571,7 @@ void play_start(App &a, int g, bool prepare)
         write_menu_file(a, g, ver, logDir);
         args.push_back("--cogbox_menu=\"" + join(logDir, "menu.txt") + "\"");
         // job 523: PlayStation names in the in-game menu; GitHub #464: for this game's Button prompt style (Automatic: the pad)
-        if (gs::pad_glyphs(a.cur[g].i("PromptStyle"), a.padPs) == gs::PadGlyphs::PlayStation && a.env[g].cap.exe_has("Circle: back to the game"))
+        if (gs::pad_glyphs(a.cur[g].i("PromptStyle"), a.padPs) == gs::PadGlyphs::PlayStation && a.env[g].cap.exe_has("show PlayStation button names in the in-game menu"))   // 0.7.5: the old text is gone since the menu redesign (b2649)
             args.push_back("--cogbox_menu_ps=true");
     }
     // Achievements (part 1): the game caches its achievement list in <COGBox>\achievements. The capability text is the

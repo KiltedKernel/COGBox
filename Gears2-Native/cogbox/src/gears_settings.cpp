@@ -1349,7 +1349,9 @@ Availability can(Game g, const std::string& f, Version ver, const Environment& e
             return no(not_yet(gi, "needs its next build"));
     } else if (f == "versusbots") {   // GitHub #544
         if (g != Game::Gears3 && g != Game::Judgment && g != Game::Gears2) return no("Gears 1 has its own: Versus bots (Gears 1).");
-        if (!cap_exe(env, "ue3_bots_cog")) return no(not_yet(gi, "needs its next build"));
+        // 0.7.5: by the switch's description - "ue3_bots_cog" (12 letters) is built from immediates and was never found,
+        // so Versus bots stayed greyed out in Gears 2 / 3 / Judgment (job b2649, 8 Dec)
+        if (!cap_exe(env, "the first N bots join COG (team 0)")) return no(not_yet(gi, "needs its next build"));
     } else if (f == "g2explosionshake") {   // GitHub #546
         if (!cap_exe(env, g == Game::Gears2 ? "GitHub #546: explosions no longer shake the camera" : g == Game::Gears3
                          ? "gow3_no_explosion_shake" : g == Game::Judgment ? "gowj_no_explosion_shake" : "gow1_no_explosion_shake"))
