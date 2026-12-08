@@ -1378,8 +1378,10 @@ Availability can(Game g, const std::string& f, Version ver, const Environment& e
     } else if (f == "aniso") {
         if (g == Game::Gears1 && !cap_exe(env, "gow1_aniso16")) return no(not_yet(gi, "needs its next build"));
     } else if (f == "hudsize") {   // 0.7.4: --gowN_hud_scale, each game's exe from 0.7.4
-        static const char* const k_hud[kGameCount] = { "gow2_hud_scale", "gow3_hud_scale", "gowj_hud_scale", "gow1_hud_scale" };
-        if (!cap_exe(env, k_hud[gi])) return no(not_yet(gi, "needs its next build"));
+        // 0.7.5: searched by its description, the same text in all four games' exes. The 14-letter names
+        // ("gow2_hud_scale" ...) are built by the compiler a few letters at a time, so a text search never found them
+        // and HUD size stayed greyed out in 0.7.4 (player report 7 Dec, GitHub #472).
+        if (!cap_exe(env, "HUD size in percent of the console's")) return no(not_yet(gi, "needs its next build"));
     } else if (f == "betarewards") {   // 0.7.4 (GitHub #549)
         if (!cap_exe(env, "gow3_beta_rewards")) return no(not_yet(gi, "needs its next build"));
     } else if (f == "crosshair") {   // 0.7.4 (GitHub #584): --gowN_hide_crosshair, each game's exe from 0.7.4
