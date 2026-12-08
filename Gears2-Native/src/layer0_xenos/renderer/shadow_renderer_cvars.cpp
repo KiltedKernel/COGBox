@@ -105,7 +105,7 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_dxbc_canary_maths, true, "Gears2",  // job 634
 // off: no gain at 1440p then, job 238; the #551 shortcuts build on it); Gears 1 sets it on itself (gow1_app.h). Together: Gears 2 chapter 9 at 1440p about
 // 8 ms -> 5 ms a frame (jobs 2146 / 2161). Each keeps its switch only as a way back if one breaks a picture in one
 // game. Pictures checked in Gears 2; Gears 1, Gears 3 and Judgment still to be checked in a gameplay run.
-REXCVAR_DEFINE_BOOL(gow2_renderer_tex_size_constants, false, "Gears2",
+REXCVAR_DEFINE_BOOL(gow2_renderer_tex_size_constants, true, "Gears2",
                     "Gears 1 smoke (DXBC back end, with --gow2_renderer_tex_post_affine): a 2D fetch's texel-maths size "
                     "comes from a per-slot constant the renderer fills (no resinfo and scale division per pixel), and "
                     "the post-processing skip is one compare. Same values. Changes the shaders (pipelines rebuild once)");
@@ -1340,11 +1340,11 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_fill_vs_gears1_same, false, "Gears2",
                     "Gears 1's clear VS 0A6D1DD7767FDF27 (older XDK) is taken as 1E6883FC wherever that hash is "
                     "special (constant-Z fill rect, S5.4 depth_clear_fast): the microcode differs only in the unused "
                     "third-operand select of its two MAX moves and in a no-write padding ALU word");
-REXCVAR_DEFINE_BOOL(gow2_present_smaa_lean, false, "Gears2",
+REXCVAR_DEFINE_BOOL(gow2_present_smaa_lean, true, "Gears2",
                     "SMAA 1x without redundant work, same pixels: the edges in R8G8 (SMAA's reference format; only red "
                     "and green are written or read) and no clear of the weight target (the weight pass writes every "
                     "pixel)");
-REXCVAR_DEFINE_BOOL(gow2_present_smaa_stencil, false, "Gears2",
+REXCVAR_DEFINE_BOOL(gow2_present_smaa_stencil, true, "Gears2",
                     "SMAA 1x with stencil masks, same pixels (D3D12): as SMAA's reference, the edge pass marks the "
                     "pixels it keeps and the weight pass runs only there (its target cleared to zero first); a light "
                     "pass then marks the pixels whose blend reads an edge (their own, or the left edge of the pixel to "
@@ -1358,7 +1358,7 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_quad_vs_gears1, false, "Gears2",
 REXCVAR_DEFINE_BOOL(gow2_renderer_word_transfer_fast_same_layout, true,  /* 0.7.2: #551 (fremanhl21), on in all four games */ "Gears2",
                     "Session 6 (S6.3): fast 1:1 Load() path in EDRAM WordTransfer when colour source and destination "
                     "share base, pitch, scale, and bpp (32->32 or 64->64)");
-REXCVAR_DEFINE_BOOL(gow2_renderer_scaled_direct_7e3_f16, false, "Gears2",
+REXCVAR_DEFINE_BOOL(gow2_renderer_scaled_direct_7e3_f16, true, "Gears2",
                     "Direct scaled resolves (S4.2) of a 7e3 render target (format 3 or 12) into a 16_16_16_16_FLOAT "
                     "texture use a shader with those formats fixed (same bits as the generic one). Gears 1 copies its "
                     "7e3 scene this way three times a frame");
