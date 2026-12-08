@@ -644,7 +644,7 @@ static std::string key_shown(const std::string &v)   // "MMB,Z" -> "Middle mouse
         else if (t == "MB4") t = "Mouse button 4"; else if (t == "MB5") t = "Mouse button 5";   // GitHub #208 (SDK patch 65)
         else if (t == "WheelUp") t = "Mouse wheel up"; else if (t == "WheelDown") t = "Mouse wheel down";   // SDK patch 143
         else if (t == "Return") t = "Enter";
-        if (!t.empty()) out += (out.empty() ? "" : " / ") + t;
+        if (!t.empty()) out += (out.empty() ? "" : " / ") + tr(t);   // each key by itself: in "W / Up" a single word is never a piece
     };
     for (char c : v) { if (c == ',') { add(tok); tok.clear(); } else tok += c; }
     add(tok);
@@ -786,7 +786,11 @@ static void keys_section(App &a, int g)
         // another action and send nothing
         if (!strcmp(k.cvar, "keybind_walk") && !(a.env[g].cap.runtime_has && a.env[g].cap.runtime_has("keybind_walk"))) continue;
         ImGui::PushID(k.cvar);
-        std::string label = std::string(pad_name(a, k.pad)) + "  -  " + k.what;
+        // each part by itself: in "RT  -  Fire" a single word is never a piece. A one-word button name stays as it is
+        // ("Start" and "Back" are translated as "begin" and "go back").
+        std::string label = pad_name(a, k.pad);
+        if (label.find(' ') != std::string::npos) label = tr(label);
+        label += std::string("  -  ") + tr(k.what);
         row_label(label.c_str(), "", true);
         std::string cur = key_get(a, g, k.cvar);
         if (cur.empty()) cur = k.def;
@@ -917,7 +921,7 @@ static void keys_section(App &a, int g)
                 }
                 if (!removed) continue;
                 a.ini.set(sec, acts[j].cvar, kept.empty() ? std::string("None") : kept);
-                keyNote += std::string(keyNote.empty() ? "" : " ") + key_shown(nm) + " was taken from \"" + acts[j].what + "\"" +
+                keyNote += std::string(keyNote.empty() ? "" : " ") + key_shown(nm) + " was taken from \"" + tr(acts[j].what) + "\"" +
                            (kept.empty() ? " - that action has no key now." : ".");
             }
             std::string value = name;
@@ -2375,12 +2379,12 @@ static std::string summary(App &a, int g)
         size_t par = s.find(" (");
         return par == std::string::npos ? s : s.substr(0, par);
     };
-    std::string s = choice_text("Resolution");
+    std::string s = tr(choice_text("Resolution"));   // each part by itself: in the joined line a single word ("Custom") is never a piece
     std::string fps = choice_text("FrameCap"), pr = choice_text("Preset"), aa = choice_text("AAMode");
-    if (!fps.empty()) s += "   |   " + fps + (fps == "Unlimited" ? "" : " fps");
-    if (!aa.empty() && aa != "Off") s += "   |   " + aa;
-    if (!pr.empty()) s += "   |   " + pr;
-    return tr(s);   // 0.2.0
+    if (!fps.empty()) s += "   |   " + tr(fps) + (fps == "Unlimited" ? "" : " fps");
+    if (!aa.empty() && aa != "Off") s += "   |   " + tr(aa);
+    if (!pr.empty()) s += "   |   " + tr(pr);
+    return s;
 }
 
 void page_draw(App &a, ImVec2 size)
