@@ -1439,8 +1439,9 @@ TextureCache::Entry* TextureCache::LookupScaled(const uint32_t* tf) {
   const uint32_t pitch = layout.base.row_pitch_bytes / bpb;
   ScaledSource src;
   if (!scaled_lookup_(base, std::max(layout.base.level_data_extent_bytes, 1u), src) || !src.words) return nullptr;
+  const uint32_t tf5_key = scaled_direct_clean_key_ ? (tf[5] & 0x00000600u) : (tf[5] & 0xFFFFFE00u);
   const Key key{(uint64_t(tf[0] & 0xFFC00000u) << 32) | (tf[1] & 0xFFFFF4FFu),
-                (uint64_t(tf[2]) << 32) | (tf[5] & 0xFFFFFE00u) | 8u};
+                (uint64_t(tf[2]) << 32) | tf5_key | 8u};
   auto it = scaled_entries_.find(key);
   if (it == scaled_entries_.end()) {
     auto e = std::make_unique<Entry>();
@@ -1474,12 +1475,15 @@ TextureCache::Entry* TextureCache::LookupScaled(const uint32_t* tf) {
     const uint32_t bucket = e.through_bpb_log2 == 3u ? 1u : 0u;
     if (AnyPageBit(direct_only_pages_[bucket], e.base_start, e.base_length)) {
       MarkPageRange(chunk_needed_pages_[bucket], e.base_start, e.base_length);
+      TouchPoisonSpan(chunk_needed_spans_, bucket, e.base_start, e.base_length, frame_now_);
       if (s5_poison_logs_ < 8) {
         ++s5_poison_logs_;
-        REXLOG_INFO("gow2_renderer: S5.1 chunk_needed marked for {:08X} ({}x{}, bpl {})",
-                    e.base_start, e.width, e.height, e.through_bpb_log2);
+        REXLOG_INFO("gow2_renderer: S5.1 chunk_needed marked for {:08X} ({}x{}, bpl {}) [gen {:X}!={:X} words={} code={} endian={} entries={}]",
+                    e.base_start, e.width, e.height, e.through_bpb_log2, e.scaled_gen, src.gen,
+                    e.scaled_words == src.words ? 1 : 0, e.through_code, e.through_endian, scaled_entries_.size());
       }
     }
+    RefreshOverlappingSpans(chunk_needed_spans_, bucket, e.base_start, e.base_length, frame_now_);
     gpu::ComputeBindings b;
     b.constants[0] = base;
     b.constants[1] = pitch;
@@ -1767,7 +1771,33 @@ gpu::TextureHandle TextureCache::UntileCopyForCheck(const ResolveThrough& t, uin
   return tex;
 }
 
+void TextureCache::TouchPoisonSpan(std::vector<PoisonSpan>& spans, uint32_t bucket, uint32_t start, uint32_t length,
+                                   uint64_t frame) {
+  start &= 0x1FFFFFFFu;
+  if (!length) return;
+  for (PoisonSpan& s : spans) {
+    if (s.bucket == bucket && s.start == start && s.length == length) {
+      s.last_frame = frame;
+      return;
+    }
+  }
+  spans.push_back({bucket, start, length, frame});
+}
+
+void TextureCache::RefreshOverlappingSpans(std::vector<PoisonSpan>& spans, uint32_t bucket, uint32_t start,
+                                           uint32_t length, uint64_t frame) {
+  start &= 0x1FFFFFFFu;
+  if (!length) return;
+  const uint64_t a0 = start, a1 = a0 + length;
+  for (PoisonSpan& s : spans) {
+    if (s.bucket != bucket) continue;
+    const uint64_t b0 = s.start, b1 = b0 + s.length;
+    if (b0 < a1 && a0 < b1) s.last_frame = frame;
+  }
+}
+
 void TextureCache::EndFrame(uint64_t frame) {
+  frame_now_ = std::max(frame_now_, frame);
   {  // job 299 diagnostic
     const double limit = REXCVAR_GET(gow2_texture_phase_log_ms);
     static uint32_t logged = 0;
@@ -1792,6 +1822,39 @@ void TextureCache::EndFrame(uint64_t frame) {
   frame_load_ms_ = 0.0;
   frame_pack_ms_ = 0.0;
   deferred_this_frame_ = 0;
+  if (scaled_poison_decay_frames_ > 0) {
+    auto decay_spans = [&](std::vector<PoisonSpan>& spans, std::array<uint64_t, kPageWords> (&pages_arr)[2],
+                           const char* label) {
+      if (spans.empty()) return;
+      bool expired = false;
+      for (const PoisonSpan& s : spans) {
+        if (frame > s.last_frame + scaled_poison_decay_frames_) {
+          expired = true;
+          break;
+        }
+      }
+      if (!expired) return;
+      for (size_t i = 0; i < spans.size();) {
+        const PoisonSpan& s = spans[i];
+        if (frame > s.last_frame + scaled_poison_decay_frames_) {
+          if (s5_heal_logs_ < 8) {
+            ++s5_heal_logs_;
+            REXLOG_INFO("gow2_renderer: S5.1 {} healed for {:08X} (+{:X}, b{}) after {} idle frames", label, s.start,
+                        s.length, s.bucket, frame - s.last_frame);
+          }
+          spans[i] = spans.back();
+          spans.pop_back();
+        } else {
+          ++i;
+        }
+      }
+      pages_arr[0].fill(0);
+      pages_arr[1].fill(0);
+      for (const PoisonSpan& s : spans) MarkPageRange(pages_arr[s.bucket], s.start, s.length);
+    };
+    decay_spans(chunk_needed_spans_, chunk_needed_pages_, "chunk_needed");
+    decay_spans(guest_mirror_spans_, guest_mirror_pages_, "guest_mirror");
+  }
   // Patch 0149 (deep-dive review): scaled resolve textures (scale > 1) were never freed and are outside the cap; one
   // unused for 3600 frames is dropped now (it is made again from its resolve if a draw needs it).
   if ((frame & 511u) == 0 && frame > 3600 && !scaled_entries_.empty()) {
@@ -2370,6 +2433,9 @@ void TextureCache::Load(Entry& e, const uint32_t* tf, uint32_t host_kind) {
         run = UINT32_MAX;
         run_ever_gpu = false;
       };
+      const bool base_scaled = watch_.ScaledCurrent(first);
+      bool lean_logged_this_range = false;
+      bool touched_guest_mirror = false;
       for (uint32_t p = first; p <= last; ++p) {
         const uint32_t v = watch_.PageVersion(p);
         if (v != pv[p - first]) {
@@ -2385,13 +2451,23 @@ void TextureCache::Load(Entry& e, const uint32_t* tf, uint32_t host_kind) {
           }
           if (gpu_page && bc_cpu) ++guest_pages;  // #315: guest bytes go over the mirror's for this page
           if (gpu_page && !bc_cpu) {  // T2: our resolve wrote this page into the mirror; the CPU bytes are older
-            if (bpb_log2 == 3u) {
-              MarkPageBit(guest_mirror_pages_[1], p);
-            } else if (bpb_log2 == 2u) {
-              MarkPageBit(guest_mirror_pages_[0], p);
-            } else {
-              MarkPageBit(guest_mirror_pages_[0], p);
-              MarkPageBit(guest_mirror_pages_[1], p);
+            if (!scaled_guest_lean_precise_ || (base_scaled && watch_.ScaledCurrent(p))) {
+              touched_guest_mirror = true;
+              if (bpb_log2 == 3u) {
+                MarkPageBit(guest_mirror_pages_[1], p);
+              } else if (bpb_log2 == 2u) {
+                MarkPageBit(guest_mirror_pages_[0], p);
+              } else {
+                MarkPageBit(guest_mirror_pages_[0], p);
+                MarkPageBit(guest_mirror_pages_[1], p);
+              }
+              if (!lean_logged_this_range && s5_lean_poison_logs_ < 12) {
+                lean_logged_this_range = true;
+                ++s5_lean_poison_logs_;
+                REXLOG_INFO("gow2_renderer: S5.1 guest_mirror marked (gpu): base {:08X} (+{:X}) mip {:08X} mips {} {}x{} fmt {} bpl {} r {} first_scaled {} p {:05X}",
+                            e.base_start, e.base_length, mip_base, Bits(tf[4], 6, 4), w, h, format, bpb_log2, r,
+                            base_scaled ? 1 : 0, p);
+              }
             }
             flush(p);
             ++stats_.gpu_pages_kept;
@@ -2406,6 +2482,16 @@ void TextureCache::Load(Entry& e, const uint32_t* tf, uint32_t host_kind) {
         }
       }
       flush(last + 1);
+      if (touched_guest_mirror) {
+        if (bpb_log2 == 3u) {
+          TouchPoisonSpan(guest_mirror_spans_, 1, starts[r], lengths[r], frame_now_);
+        } else if (bpb_log2 == 2u) {
+          TouchPoisonSpan(guest_mirror_spans_, 0, starts[r], lengths[r], frame_now_);
+        } else {
+          TouchPoisonSpan(guest_mirror_spans_, 0, starts[r], lengths[r], frame_now_);
+          TouchPoisonSpan(guest_mirror_spans_, 1, starts[r], lengths[r], frame_now_);
+        }
+      }
     }
     if (guest_pages) {  // #315 (r80 L3: loads counted from the pages)
       stats_.bc_guest_pages += guest_pages;
@@ -2547,8 +2633,36 @@ void TextureCache::Load(Entry& e, const uint32_t* tf, uint32_t host_kind) {
     if (any) {
       for (uint32_t r = 0; r < 2; ++r)
         if (lengths[r]) {
-          MarkPageRange(guest_mirror_pages_[0], starts[r], lengths[r]);
-          MarkPageRange(guest_mirror_pages_[1], starts[r], lengths[r]);
+          if (scaled_guest_lean_precise_) {
+            const uint32_t s = starts[r] & 0x1FFFFFFFu;
+            const uint32_t p0 = s >> GuestWatch::kPageShift;
+            const uint32_t p1 = (s + lengths[r] - 1) >> GuestWatch::kPageShift;
+            const bool base_scaled = watch_.ScaledCurrent(p0);
+            bool lean_logged_cpu = false;
+            bool touched_cpu_mirror = false;
+            for (uint32_t p = p0; p <= p1; ++p) {
+              if (base_scaled && watch_.GpuCurrent(p) && watch_.ScaledCurrent(p)) {
+                touched_cpu_mirror = true;
+                MarkPageBit(guest_mirror_pages_[0], p);
+                MarkPageBit(guest_mirror_pages_[1], p);
+                if (!lean_logged_cpu && s5_lean_poison_logs_ < 12) {
+                  lean_logged_cpu = true;
+                  ++s5_lean_poison_logs_;
+                  REXLOG_INFO("gow2_renderer: S5.1 guest_mirror marked (cpu): base {:08X} (+{:X}) {}x{} fmt {} bpl {} r {} first_scaled {} p {:05X}",
+                              e.base_start, e.base_length, w, h, format, bpb_log2, r, base_scaled ? 1 : 0, p);
+                }
+              }
+            }
+            if (touched_cpu_mirror) {
+              TouchPoisonSpan(guest_mirror_spans_, 0, starts[r], lengths[r], frame_now_);
+              TouchPoisonSpan(guest_mirror_spans_, 1, starts[r], lengths[r], frame_now_);
+            }
+          } else {
+            MarkPageRange(guest_mirror_pages_[0], starts[r], lengths[r]);
+            MarkPageRange(guest_mirror_pages_[1], starts[r], lengths[r]);
+            TouchPoisonSpan(guest_mirror_spans_, 0, starts[r], lengths[r], frame_now_);
+            TouchPoisonSpan(guest_mirror_spans_, 1, starts[r], lengths[r], frame_now_);
+          }
         }
       ++stats_.cpu_loads_of_gpu_pages;
       // Gears 3 job 019: one of these per frame (Gears 2: 0). Name the first few, to see which texture and why it

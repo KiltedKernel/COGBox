@@ -197,6 +197,9 @@ class TextureCache {
   // Patch 0087 (Canary texture_util.cc, 344fca7): a texture whose level 0 is already the packed mip tail keeps its whole
   // tail at the base address - also when D3D left the mip address at 0 (then we used to load level 0 only).
   void SetPackedTailAtBase(bool on) { packed_tail_at_base_ = on; }
+  void SetScaledGuestLeanPrecise(bool on) { scaled_guest_lean_precise_ = on; }
+  void SetScaledDirectCleanKey(bool on) { scaled_direct_clean_key_ = on; }
+  void SetScaledPoisonDecayFrames(uint32_t frames) { scaled_poison_decay_frames_ = frames; }
   void EndFrame(uint64_t frame);
 
   // Stage 7 (notes/53, job 190): textures whose memory our resolves wrote at the resolution scale. The renderer answers
@@ -510,6 +513,8 @@ class TextureCache {
   bool mismatch_zero_ = true;
   float mip_bias_ = 0.0f, last_bind_mip_bias_ = 0.0f;
   bool packed_tail_at_base_ = true;  // patch 0087
+  bool scaled_guest_lean_precise_ = true;
+  bool scaled_direct_clean_key_ = true;
   uint32_t stale_after_ = 0;
   std::function<void(const StaleReload&)> on_stale_;
   std::function<bool(uint32_t start, uint32_t length)> before_cpu_load_;
@@ -530,7 +535,20 @@ class TextureCache {
   std::array<uint64_t, kPageWords> direct_1x_pages_[2]{};
   std::array<uint64_t, kPageWords> mirror_1x_needed_pages_[2]{};
   uint32_t s5_poison_logs_ = 0;
+  uint32_t s5_lean_poison_logs_ = 0;
+  uint32_t s5_heal_logs_ = 0;
   uint32_t s6_poison_logs_ = 0;
+  struct PoisonSpan {
+    uint32_t bucket = 0, start = 0, length = 0;
+    uint64_t last_frame = 0;
+  };
+  uint32_t scaled_poison_decay_frames_ = 180;
+  std::vector<PoisonSpan> chunk_needed_spans_;
+  std::vector<PoisonSpan> guest_mirror_spans_;
+  static void TouchPoisonSpan(std::vector<PoisonSpan>& spans, uint32_t bucket, uint32_t start, uint32_t length,
+                              uint64_t frame);
+  static void RefreshOverlappingSpans(std::vector<PoisonSpan>& spans, uint32_t bucket, uint32_t start, uint32_t length,
+                                      uint64_t frame);
   static void MarkPageBit(std::array<uint64_t, kPageWords>& bits, uint32_t page) {
     if ((page >> 6) < kPageWords) bits[page >> 6] |= 1ull << (page & 63);
   }

@@ -234,6 +234,11 @@ class RenderTargetCache {
     trace_fn_ = std::move(fn);
   }
   const RenderTarget* FindById(uint32_t id) const;
+  RenderTarget* FindByIdMut(uint32_t id);
+  uint32_t TileOwnerId(uint32_t tile, OwnerBook book = OwnerBook::kPrimary) const {
+    return owner_[uint32_t(book) & 1u][tile & edram::TileMask()];
+  }
+  bool OwnsRect(const RenderTarget& target, const PixelRect& pixels, OwnerBook book = OwnerBook::kPrimary) const;
   // Every target other than `except` whose tiles overlap [first_tile, first_tile + tile_count) (modulo 2048).
   void ForEachOverlap(uint32_t first_tile, uint32_t tile_count, const RenderTarget* except,
                       const std::function<void(RenderTarget&)>& fn);

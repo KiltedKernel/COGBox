@@ -175,6 +175,29 @@ const RenderTarget* RenderTargetCache::FindById(uint32_t id) const {
   return nullptr;
 }
 
+RenderTarget* RenderTargetCache::FindByIdMut(uint32_t id) {
+  for (const auto& t : targets_)
+    if (t->id == id) return t.get();
+  return nullptr;
+}
+
+bool RenderTargetCache::OwnsRect(const RenderTarget& target, const PixelRect& pixels, OwnerBook book) const {
+  if (pixels.empty()) return false;
+  uint32_t c0, c1, r0, r1;
+  TileBounds(target, pixels, c0, c1, r0, r1);
+  if (c1 <= c0 || r1 <= r0) return false;
+  const uint32_t bi = uint32_t(book) & 1u;
+  const uint32_t tile_mask = edram::TileMask();
+  for (uint32_t row = r0; row < r1; ++row) {
+    const uint32_t row_start = row * target.pitch_tiles;
+    for (uint32_t col = c0; col < c1; ++col) {
+      const uint32_t tile = (target.key.base_tiles + row_start + col) & tile_mask;
+      if (owner_[bi][tile] != target.id) return false;
+    }
+  }
+  return true;
+}
+
 gpu::Format ColorHostFormat(uint32_t storage_class) {
   switch (edram::ColorFormat(storage_class)) {
     case edram::ColorFormat::k_8_8_8_8: return gpu::Format::kR8G8B8A8Unorm;

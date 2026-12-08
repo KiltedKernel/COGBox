@@ -1362,6 +1362,40 @@ REXCVAR_DEFINE_BOOL(gow2_renderer_scaled_direct_7e3_f16, false, "Gears2",
                     "Direct scaled resolves (S4.2) of a 7e3 render target (format 3 or 12) into a 16_16_16_16_FLOAT "
                     "texture use a shader with those formats fixed (same bits as the generic one). Gears 1 copies its "
                     "7e3 scene this way three times a frame");
+REXCVAR_DEFINE_BOOL(gow2_renderer_deferred_depth_stencil_transfer, true, "Gears2",
+                    "Defer stencil-only EDRAM transfers (parts == 2) triggered by depth-only fill clears until stencil "
+                    "is actually read or enabled, or until the source is overwritten while the tiles stay owned; skips "
+                    "flushing on k_24_8 / k_24_8_FLOAT depth resolves that discard stencil (same pixels)");
+REXCVAR_DEFINE_BOOL(gow2_renderer_quad_vs_gears3, true, "Gears2",
+                    "Gears 3 full-screen quad vertex shaders (A9C7FE3382D41904, ED9C094BD53B8585, 97EEA22CAF41CC65) "
+                    "are read as E3069249 for the quad's rectangle in QuadFillRect, so opaque full-screen passes "
+                    "skip the EDRAM transfer into their colour target (S3.2 colour_fill_transfer_skip)");
+REXCVAR_DEFINE_BOOL(gow2_renderer_scaled_direct_fast_formats, true, "Gears2",
+                    "Direct scaled resolves (S4.2) of common Gears 3 formats (R8G8B8A8 -> R8G8B8A8, raw 2_10_10_10 -> "
+                    "R10G10B10A2, raw 7e3 -> R10G10B10A2, and D24FS8 -> R32Float) use specialised fixed-format "
+                    "shaders without the uber pack/unpack or stencil load (same output bits)");
+REXCVAR_DEFINE_BOOL(gow2_renderer_scaled_guest_lean_precise, true, "Gears2",
+                    "Only mark guest_mirror_pages_ during 1x texture loads for pages whose scaled chunk is currently "
+                    "scaled-current, preventing 1x pool reuse (e.g. shadow maps / bloom) from permanently disabling "
+                    "guest_lean on 3x scaled resolves");
+REXCVAR_DEFINE_BOOL(gow2_renderer_scaled_direct_clean_key, true, "Gears2",
+                    "Ignore unused mip_base/packed bits in single-level LookupScaled keys and clear stale "
+                    "direct_only_pages_ when a 1x resolve overwrites an aliased surface");
+REXCVAR_DEFINE_BOOL(gow2_renderer_quad_ownership_tight, true, "Gears2",
+                    "Bound EDRAM ownership (fill_geom_) by the conservative outward pixel bounding box of known "
+                    "screen-space quad vertex shaders (including Gears 3 distortion apply VS 6B5CBFD17F02A042)");
+REXCVAR_DEFINE_BOOL(gow2_renderer_scene_restore_subrect, true, "Gears2",
+                    "Allow S3.3 scene_restore_shortcut to skip sub-rect RestoreSceneColorRect passes when UVs map 1:1 "
+                    "to screen coordinates and the saved target already owns every EDRAM tile in the sub-rect");
+REXCVAR_DEFINE_INT32(gow2_renderer_scaled_poison_decay_frames, 180, "Gears2",
+                     "Idle frames (without scaled_load or scaled-current 1x read touching a span) after which "
+                     "chunk_needed_pages_ and guest_mirror_pages_ self-heal back to direct_ok / guest_lean_ok (0 = permanent)");
+REXCVAR_DEFINE_BOOL(gow2_renderer_shadow_proj_vrs, false, "Gears2",
+                    "Opt-in (Tier B, res_scale >= 3): run stencil-tested or non-depth-bound (NO_DS) modulated LightAttenuation shadow projection passes reading 4K scene depth at 2x2 VRS; depth/stencil tests stay per-pixel");
+REXCVAR_DEFINE_BOOL(gow2_renderer_fog_vrs, false, "Gears2",
+                    "Tier B opt-in (4K+, res_scale >= 3): run full-screen RGB-only (mask 7) fog and atmospheric composite passes into a scaled RGBA16F scene target at a 2x2 shading rate (VRS)");
+REXCVAR_DEFINE_BOOL(gow2_renderer_translucent_vrs, false, "Gears2",
+                    "Tier B opt-in (4K+, res_scale >= 3): run depth-tested, non-alpha-tested, alpha or additive blended translucent/particle passes into a scaled RGBA16F scene target at a 2x2 shading rate (VRS), even when they do not read the scene depth copy");
 REXCVAR_DEFINE_BOOL(gow2_renderer_unread_scaled_skip, false, "Gears2",
                     "A colour copy whose destination no draw has fetched from (texture or vertex fetch) in 600 copies "
                     "skips its scaled pass: its 1x pass and guest memory as for a 1x target (Gears 1's velocity copy "

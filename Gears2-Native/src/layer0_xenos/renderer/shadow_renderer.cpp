@@ -387,9 +387,12 @@ struct FrameStats {
            dead_resolves = 0, dead_resolves_skipped = 0, dead_resolves_wrong = 0,
            direct_raw_resolves = 0, colour_fill_transfers_skipped = 0, scene_restore_shortcuts = 0,
            deferred_scene_saves = 0, deferred_scene_saves_cancelled = 0, deferred_scene_saves_flushed = 0,
-           scaled_direct_resolves = 0, scaled_direct_7e3_f16 = 0, scaled_guest_lean_skips = 0, unread_scaled_skips = 0,
+           scaled_direct_resolves = 0, scaled_direct_7e3_f16 = 0, scaled_direct_fast_formats = 0,
+           scaled_guest_lean_skips = 0, unread_scaled_skips = 0,
            front_direct_presents = 0, colour_clear_fast_transfers = 0, depth_clear_fast = 0,
-           word_transfer_fast_same = 0, particle_vrs_draws = 0;
+           deferred_stencil_xfers = 0, deferred_stencil_cancelled = 0, deferred_stencil_flushed = 0,
+           word_transfer_fast_same = 0, particle_vrs_draws = 0, shadow_proj_vrs_draws = 0,
+           fog_vrs_draws = 0, translucent_vrs_draws = 0;
   uint64_t colour_not_modelled[16] = {};  // per colour storage class: draws into it we don't render yet
   double cpu_ms = 0.0;
   std::map<std::string, uint64_t> skipped;
@@ -792,6 +795,30 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
                     : !scale_ok   ? "off - requires resolution_scale >= 3 (use =3 to force at 2x)"
                                   : "off - this GPU / back end has no per-draw variable-rate shading");
       }
+      if (REXCVAR_GET(gow2_renderer_shadow_proj_vrs)) {
+        const bool scale_ok = res_scale_ >= 3;
+        shadow_proj_vrs_ = (scale_ok && backend_->VariableRateShadingSupported()) ? 2u : 0u;
+        REXLOG_INFO("gow2_renderer: shadow projection VRS 2x2 (--gow2_renderer_shadow_proj_vrs) {}",
+                    shadow_proj_vrs_ ? "on"
+                    : !scale_ok      ? "off - requires resolution_scale >= 3"
+                                     : "off - this GPU / back end has no per-draw variable-rate shading");
+      }
+      if (REXCVAR_GET(gow2_renderer_fog_vrs)) {
+        const bool scale_ok = res_scale_ >= 3;
+        fog_vrs_ = (scale_ok && backend_->VariableRateShadingSupported()) ? 2u : 0u;
+        REXLOG_INFO("gow2_renderer: fog VRS 2x2 (--gow2_renderer_fog_vrs) {}",
+                    fog_vrs_    ? "on"
+                    : !scale_ok ? "off - requires resolution_scale >= 3"
+                                : "off - this GPU / back end has no per-draw variable-rate shading");
+      }
+      if (REXCVAR_GET(gow2_renderer_translucent_vrs)) {
+        const bool scale_ok = res_scale_ >= 3;
+        translucent_vrs_ = (scale_ok && backend_->VariableRateShadingSupported()) ? 2u : 0u;
+        REXLOG_INFO("gow2_renderer: translucent VRS 2x2 (--gow2_renderer_translucent_vrs) {}",
+                    translucent_vrs_ ? "on"
+                    : !scale_ok        ? "off - requires resolution_scale >= 3"
+                                       : "off - this GPU / back end has no per-draw variable-rate shading");
+      }
     }
     const uint32_t scale_threshold = uint32_t(std::max(REXCVAR_GET(gow2_renderer_resolution_scale_threshold), 0));
     transfer_centre_ = REXCVAR_GET(gow2_renderer_scaled_transfer_centre);  // ours; default off
@@ -895,6 +922,7 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
     }
     fill_vs_gears1_same_ = REXCVAR_GET(gow2_renderer_fill_vs_gears1_same);
     quad_vs_gears1_ = REXCVAR_GET(gow2_renderer_quad_vs_gears1);
+    quad_vs_gears3_ = REXCVAR_GET(gow2_renderer_quad_vs_gears3);
     unread_scaled_skip_ = REXCVAR_GET(gow2_renderer_unread_scaled_skip);
     {   // job 709
       const std::string list = REXCVAR_GET(gow2_renderer_fill_vs_extra);
@@ -918,6 +946,10 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
     textures_->SetHostMemoryCap(uint64_t(std::max(0, REXCVAR_GET(gow2_renderer_texture_cache_mb))) << 20);
     textures_->SetMismatchZero(REXCVAR_GET(gow2_renderer_texture_mismatch_zero));
     textures_->SetPackedTailAtBase(REXCVAR_GET(gow2_renderer_packed_tail_at_base));  // patch 0087
+    textures_->SetScaledGuestLeanPrecise(REXCVAR_GET(gow2_renderer_scaled_guest_lean_precise));
+    textures_->SetScaledDirectCleanKey(REXCVAR_GET(gow2_renderer_scaled_direct_clean_key));
+    textures_->SetScaledPoisonDecayFrames(
+        uint32_t(std::max(0, REXCVAR_GET(gow2_renderer_scaled_poison_decay_frames))));
     textures_->SetBatchLoads(REXCVAR_GET(gow2_renderer_texture_batch) && REXCVAR_GET(gow2_renderer_api) != "vulkan");  // 2026-10-29 (D3D12)
     if (const std::string list = REXCVAR_GET(gow2_renderer_texture_probe); !list.empty()) {  // job 284
       std::vector<uint32_t> bases;
@@ -1098,6 +1130,11 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
         std::string(rr::builtin::kHlslScaledChunk) + "#define XE_SCALED_DIRECT 1\n" + rr::builtin::kDepthResolveCs,
         gpu::ShaderStage::kCompute);
     depth_resolve_direct_ = resolve_dcs ? backend_->CreateComputePipeline(resolve_dcs) : 0;
+    if (REXCVAR_GET(gow2_renderer_scaled_direct_fast_formats)) {
+      const gpu::ShaderHandle d24f = cache_->GetBuiltin(
+          "depth_resolve_direct_24f_cs", rr::builtin::kDepthResolveDirect24fCs, gpu::ShaderStage::kCompute);
+      depth_resolve_direct_24f_ = d24f ? backend_->CreateComputePipeline(d24f) : 0;
+    }
     if (REXCVAR_GET(gow2_renderer_msaa_depth_resolves)) {  // MSAA depth sources (a 2x scene depth resolved per tile and restored for lighting).
       // Same shader reading one sample (c1.w = host sample index) of Texture2DMS planes.
       std::string ms = rr::builtin::kDepthResolveCs;
@@ -1148,6 +1185,19 @@ class ShadowRenderer final : public DrawObserver, public XenosUcodeSink {
       colour_resolve_direct_7e3_f16_ = d7 ? backend_->CreateComputePipeline(d7) : 0;
       REXLOG_INFO("gow2_renderer: direct 7e3 -> 16_16_16_16_FLOAT resolve shader {}",
                   colour_resolve_direct_7e3_f16_ ? "on" : "OFF (shader or pipeline failed)");
+    }
+    if (REXCVAR_GET(gow2_renderer_scaled_direct_fast_formats)) {
+      const gpu::ShaderHandle did = cache_->GetBuiltin(
+          "colour_resolve_direct_identity_cs", rr::builtin::kColourResolveIdentityDirectCs, gpu::ShaderStage::kCompute);
+      colour_resolve_direct_identity_ = did ? backend_->CreateComputePipeline(did) : 0;
+      const gpu::ShaderHandle d7u = cache_->GetBuiltin(
+          "colour_resolve_direct_7e3_1010102_cs",
+          ColourShaderSource(rr::builtin::kColourResolve7e3RawTo1010102DirectCs), gpu::ShaderStage::kCompute);
+      colour_resolve_direct_7e3_1010102_ = d7u ? backend_->CreateComputePipeline(d7u) : 0;
+      REXLOG_INFO("gow2_renderer: direct fast resolve shaders (24f/id/7e3->10) {} {} {}",
+                  depth_resolve_direct_24f_ ? "on" : "OFF",
+                  colour_resolve_direct_identity_ ? "on" : "OFF",
+                  colour_resolve_direct_7e3_1010102_ ? "on" : "OFF");
     }
     if (resolve_draws_) {  // patch 0119: the same step as a draw into the R32_UINT destination
       const gpu::ShaderHandle vs = cache_->GetBuiltin("transfer_vs", rr::builtin::kTransferVs, gpu::ShaderStage::kVertex);
@@ -4289,6 +4339,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     rt_scale_sig_ = sig;
     if (first) return;
     const uint64_t before = rts_->HostBytes();
+    FlushAllPendingStencil();
     const rr::RenderTargetCache::FreeResult r = rts_->FreeUnusedScales(phases);
     REXLOG_INFO("gow2_renderer: render targets freed {} ({} MB) on a scale change (scales {}x/{}x): {} targets, ~{} MB "
                 "before, ~{} MB now",
@@ -4560,7 +4611,31 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       const bool fixed_7e3_f16 = pipe_direct_7e3_f16 && (b.constants[6] == 3u || b.constants[6] == 12u) &&
                                  b.constants[8] == 0u && src_samples <= 1u && (b.constants[7] & 7u) == 0u &&
                                  ((b.constants[7] >> 7u) & 63u) == 32u && bpl == 3u && (out_through->code & 15u) == 9u;
-      ResolveDispatch(fixed_7e3_f16 ? pipe_direct_7e3_f16 : pipe_direct, bt, (w * res_scale_ + 7) / 8,
+      gpu::PipelineHandle direct_pipe = fixed_7e3_f16 ? pipe_direct_7e3_f16 : pipe_direct;
+      if (!fixed_7e3_f16 && REXCVAR_GET(gow2_renderer_scaled_direct_fast_formats)) {
+        if (depth_resolve_direct_24f_ && depth_resolve_direct_ && pipe_direct == depth_resolve_direct_ &&
+            (b.constants[6] & 1u) != 0u && b.constants[8] == 0u && b.constants[9] == 0u &&
+            (out_through->code & 15u) == 15u && (endian & 3u) == (out_through->endian & 3u)) {
+          direct_pipe = depth_resolve_direct_24f_;
+          ++stats_.scaled_direct_fast_formats;
+        } else if (colour_resolve_direct_ && pipe_direct == colour_resolve_direct_ && src_samples <= 1u && bpl == 2u &&
+                   (endian & 3u) == (out_through->endian & 3u)) {
+          if (colour_resolve_direct_identity_ && (b.constants[7] & 7u) == 0u &&
+              ((b.constants[6] == 0u && ((b.constants[7] >> 7u) & 63u) == 6u &&
+                ((b.constants[7] >> 13u) & 7u) == 0u && ((b.constants[7] >> 16u) & 63u) == 0u &&
+                (out_through->code & 15u) == 3u) ||
+               ((b.constants[6] == 2u || b.constants[6] == 10u) && b.constants[8] != 0u &&
+                (out_through->code & 15u) == 13u))) {
+            direct_pipe = colour_resolve_direct_identity_;
+            ++stats_.scaled_direct_fast_formats;
+          } else if (colour_resolve_direct_7e3_1010102_ && (b.constants[6] == 3u || b.constants[6] == 12u) &&
+                     b.constants[8] != 0u && (out_through->code & 15u) == 13u) {
+            direct_pipe = colour_resolve_direct_7e3_1010102_;
+            ++stats_.scaled_direct_fast_formats;
+          }
+        }
+      }
+      ResolveDispatch(direct_pipe, bt, (w * res_scale_ + 7) / 8,
                       (h * res_scale_ + 7) / 8, 1);
       ++scaled_window_writes_;
       ++scaled_fused_;
@@ -5032,6 +5107,10 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       watch_->Watch(info.dest_extent_start, info.dest_extent_length);
     TagGpuPages(info.dest_extent_start, info.dest_extent_length, 0);  // #315 diagnostic (bc_gpu_page_log)
     watch_->MarkGpuWritten(info.dest_extent_start, info.dest_extent_length, scaled);
+    if (!scaled && REXCVAR_GET(gow2_renderer_scaled_direct_clean_key)) {
+      textures_->NoteScaledChunkWritten(info.dest_extent_start, info.dest_extent_length, 2u);
+      textures_->NoteScaledChunkWritten(info.dest_extent_start, info.dest_extent_length, 3u);
+    }
     if (rb_this) ReadbackResolve(info.dest_extent_start, info.dest_extent_length, info.dest_bpp_log2);  // patch 0020
     if (through_on) {
       textures_->ResolveThroughWritten(through, info.dest_extent_start, info.dest_extent_length);
@@ -10357,8 +10436,19 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       return;
     }
     gpu::Rect quad_rect{};
+    gpu::Rect quad_bounds{};
     bool quad_identity_uv = false;
-    const bool quad_valid = QuadFillRect(r, vs_hash, prim, index_count, ib, ps, quad_rect, &quad_identity_uv);
+    bool quad_screen_uv = false;
+    const int32_t ss_w = scene_save_.valid ? int32_t(scene_save_.width * scene_save_.scale) : 0;
+    const int32_t ss_h = scene_save_.valid ? int32_t(scene_save_.height * scene_save_.scale) : 0;
+    const bool quad_valid = QuadFillRect(r, vs_hash, prim, index_count, ib, ps, quad_rect, &quad_identity_uv,
+                                         &quad_bounds, &quad_screen_uv, ss_w, ss_h);
+    if (REXCVAR_GET(gow2_renderer_quad_ownership_tight) && !fill_geom_.valid && !is_clear &&
+        quad_bounds.x1 > quad_bounds.x0 && quad_bounds.y1 > quad_bounds.y0) {
+      fill_geom_.valid = true;
+      fill_geom_.rect = {uint32_t(std::max(quad_bounds.x0, 0)), uint32_t(std::max(quad_bounds.y0, 0)),
+                         uint32_t(quad_bounds.x1), uint32_t(quad_bounds.y1)};
+    }
     if (REXCVAR_GET(gow2_renderer_scene_restore_shortcut) && scene_save_.valid &&
         ps_hash == 0x6E57A6E305D5D69Bull && vs_hash == 0xB4ED697CB92C1759ull &&
         colour_count == 1 && !depth_bound && !occ_open_.open && !is_clear) {
@@ -10372,9 +10462,14 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                               (scene_save_.dest_format == 7u || scene_save_.dest_format == 54u));
       const int32_t target_w = int32_t(scene_save_.width * scene_save_.scale);
       const int32_t target_h = int32_t(scene_save_.height * scene_save_.scale);
-      const bool rect_ok = quad_valid && quad_identity_uv &&
-                           quad_rect.x0 == 0 && quad_rect.y0 == 0 &&
-                           quad_rect.x1 == target_w && quad_rect.y1 == target_h;
+      const bool full_rect_ok = quad_valid && quad_identity_uv &&
+                                quad_rect.x0 == 0 && quad_rect.y0 == 0 &&
+                                quad_rect.x1 == target_w && quad_rect.y1 == target_h;
+      const bool sub_rect_ok = REXCVAR_GET(gow2_renderer_scene_restore_subrect) && !full_rect_ok &&
+                               quad_valid && quad_screen_uv &&
+                               quad_rect.x0 >= 0 && quad_rect.y0 >= 0 &&
+                               quad_rect.x1 <= target_w && quad_rect.y1 <= target_h &&
+                               quad_rect.x1 > quad_rect.x0 && quad_rect.y1 > quad_rect.y0;
       const bool blend_ok = ps.blend.rt[c_slot].write_mask == 0xF && !ps.blend.rt[c_slot].blend_enable &&
                             ps.alpha_test.func == rr::CompareFunc::Always && !ps.alpha_test.alpha_to_mask_enable;
       const bool key_ok = colour_keys[0].base_tiles == scene_save_.src_key.base_tiles &&
@@ -10396,7 +10491,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       const bool saved_ok = saved && saved->id == scene_save_.src_id && saved->texture &&
                             saved->write_gen == scene_save_.src_write_gen &&
                             watch_->Version(scene_save_.dest_start, scene_save_.dest_len) == scene_save_.page_version;
-      if (rect_ok && blend_ok && key_ok && tex_ok && saved_ok) {
+      bool handled = false;
+      if (full_rect_ok && blend_ok && key_ok && tex_ok && saved_ok) {
         const Ownership cown =
             OwnershipFor(ps, true, true, CanaryLimit(saved->key.base_tiles, bound_bases, bound_count));
         for (uint32_t book = 0; book < 2; ++book)
@@ -10414,18 +10510,36 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
           REXLOG_INFO("gow2_renderer: S3.3 scene_restore_shortcut: reclaimed {} ({}x{}) skipping PS 6E57",
                       KeyText(saved), target_w, target_h);
         }
+        handled = true;
+      } else if (sub_rect_ok && blend_ok && key_ok && tex_ok && saved_ok) {
+        const rr::PixelRect sub_pr{uint32_t(quad_rect.x0), uint32_t(quad_rect.y0), uint32_t(quad_rect.x1),
+                                   uint32_t(quad_rect.y1)};
+        const bool sub_owned = rts_->OwnsRect(*saved, sub_pr, rr::OwnerBook::kPrimary) &&
+                               (!alt_active_ || rts_->OwnsRect(*saved, sub_pr, rr::OwnerBook::kAlternate));
+        if (sub_owned) {
+          ++stats_.scene_restore_shortcuts;
+          if (s3_restore_log_count_ < 12) {
+            ++s3_restore_log_count_;
+            REXLOG_INFO("gow2_renderer: S3.3 scene_restore_shortcut (subrect no-op): {} rect {},{}-{},{} skipping PS 6E57",
+                        KeyText(saved), quad_rect.x0, quad_rect.y0, quad_rect.x1, quad_rect.y1);
+          }
+          handled = true;
+        }
+      }
+      if (handled) {
         // the skipped draw samples the saved copy: a read of it (--gow2_renderer_unread_scaled_skip, and the dead copies)
         if (unread_open_) UnreadReadRange(scene_save_.dest_start, scene_save_.dest_len);
         if (!dead_open_.empty()) DeadReadRange(scene_save_.dest_start, scene_save_.dest_len);
         return;
       } else if (s3_restore_log_count_ < 12) {
         ++s3_restore_log_count_;
-        REXLOG_INFO("gow2_renderer: S3.3 miss: rect_ok={} (qv={} id={} rect {},{}-{},{} exp {}x{}) blend_ok={} "
+        REXLOG_INFO("gow2_renderer: S3.3 miss: rect_ok={} (qv={} id={} suv={} rect {},{}-{},{} exp {}x{}) blend_ok={} "
                     "key_ok={} (cls={} ci_exp={}) tex_ok={} (pitch {}/{} fmt {}/{} swz {:X}) saved_ok={}",
-                    rect_ok ? 1 : 0, quad_valid ? 1 : 0, quad_identity_uv ? 1 : 0, quad_rect.x0, quad_rect.y0,
-                    quad_rect.x1, quad_rect.y1, target_w, target_h, blend_ok ? 1 : 0, key_ok ? 1 : 0,
-                    colour_keys[0].storage_class, Bits(ci, 20, 6), tex_ok ? 1 : 0, Bits(tf[0], 22, 9) * 32u,
-                    scene_save_.dest_pitch, t_fmt, scene_save_.dest_format, swz, saved_ok ? 1 : 0);
+                    (full_rect_ok || sub_rect_ok) ? 1 : 0, quad_valid ? 1 : 0, quad_identity_uv ? 1 : 0,
+                    quad_screen_uv ? 1 : 0, quad_rect.x0, quad_rect.y0, quad_rect.x1, quad_rect.y1, target_w, target_h,
+                    blend_ok ? 1 : 0, key_ok ? 1 : 0, colour_keys[0].storage_class, Bits(ci, 20, 6), tex_ok ? 1 : 0,
+                    Bits(tf[0], 22, 9) * 32u, scene_save_.dest_pitch, t_fmt, scene_save_.dest_format, swz,
+                    saved_ok ? 1 : 0);
       }
     }
     if (pending_scene_save_.valid) {
@@ -10635,6 +10749,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
             RepTag(false, fmt::format("S5.4 depth_clear_fast {} rect {},{}-{},{} z {:.4g} st {:02X}",
                                       KeyText(target), clear_rect.x0, clear_rect.y0, clear_rect.x1, clear_rect.y1,
                                       fill_.guest_z, ds.single_ref));
+          if (fill_.stencil) CancelPendingStencilCovered(target->id, clear_rect);
+          FlushPendingStencilForSrc(target->id);
           const float host_z = HostDepth(*target, fill_.guest_z);
           backend_->ClearDepthStencil(target->texture, fill_.depth, host_z, fill_.stencil, ds.single_ref, &clear_rect, 1);
           Wrote(*target);
@@ -10660,6 +10776,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
               orect.x1 = std::clamp(orect.x1, orect.x0, int32_t(other.width));
               orect.y1 = std::clamp(orect.y1, orect.y0, int32_t(other.height));
               if (orect.x1 > orect.x0 && orect.y1 > orect.y0) {
+                if (fill_.stencil) CancelPendingStencilCovered(other.id, orect);
+                FlushPendingStencilForSrc(other.id);
                 backend_->ClearDepthStencil(other.texture, fill_.depth, HostDepth(other, fill_.guest_z), fill_.stencil,
                                             ds.single_ref, &orect, 1);
                 Wrote(other);
@@ -10696,6 +10814,28 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
           Ownership alt = own;
           alt.active[0] = false;
           PrepareDepthTarget(*target, alt, false, false);
+        }
+      }
+    }
+
+    if (!pending_stencil_xfers_.empty()) {
+      for (uint32_t k = 0; k < colour_count; ++k)
+        if (colour_rt[k]) FlushPendingStencilForSrc(colour_rt[k]->id);
+      if (depth_bound && target) {
+        if (ds.stencil_enable && !(fill_.valid && fill_.stencil)) FlushPendingStencilForDst(target->id);
+        if (depth_writes) FlushPendingStencilForSrc(target->id);
+        if (is_clear && !draw_colour) {
+          uint32_t c0, c1, r0, r1;
+          rr::RenderTargetCache::TileBounds(*target, own.drawn, c0, c1, r0, r1);
+          const uint32_t tiles = std::min<uint32_t>(r1 * target->pitch_tiles, ::xenos::edram::Tiles());
+          rts_->ForEachOverlap(target->key.base_tiles, tiles, target, [&](rr::RenderTarget& other) {
+            if (other.key.storage_class != target->key.storage_class || other.pitch_tiles != target->pitch_tiles ||
+                other.key.msaa != 0 || !other.texture || other.format != target->format ||
+                (other.key == target->key && other.scale != target->scale))
+              return;
+            if (ds.stencil_enable && !(fill_.valid && fill_.stencil)) FlushPendingStencilForDst(other.id);
+            if (depth_writes) FlushPendingStencilForSrc(other.id);
+          });
         }
       }
     }
@@ -10886,7 +11026,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       // --gow2_renderer_particle_vrs: soft particles read the scene's depth copy - a 2D R32F texture at the resolution
       // scale (Gears 1: 3840x2160 at 4K). Screen-sized only, so a 1x R32F texture (a lookup table, a shadow map) never counts.
       vrs_depth_tex_ = false;
-      if (particle_vrs_)
+      if (particle_vrs_ || shadow_proj_vrs_)
         for (uint32_t m = t2d & scaled_mask; m && !vrs_depth_tex_; m &= m - 1) {
           const uint32_t i = uint32_t(std::countr_zero(m));
           gpu::TextureDesc td;
@@ -11485,7 +11625,10 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       backend_->SetBlendConstant(blend_constant);
     }
     XENOS_SITE(1);
-    bool vrs_now = false;  // --gow2_renderer_particle_vrs: the issue() below runs at the 2x2 shading rate
+    bool vrs_now = false;              // --gow2_renderer_particle_vrs: soft particles at 2x2
+    bool shadow_vrs_now = false;       // --gow2_renderer_shadow_proj_vrs: shadow projection passes at 2x2
+    bool fog_vrs_now = false;          // --gow2_renderer_fog_vrs: full-screen RGB-only fog/atmosphere passes at 2x2
+    bool translucent_vrs_now = false;  // --gow2_renderer_translucent_vrs: non-soft depth-tested translucents at 2x2
     // depth: the depth target to bind (null: none); repeats of a clear onto aliases pass their own target.
     auto issue = [&](rr::RenderTarget* depth, int32_t dy, gpu::TextureHandle hdr_target = 0, gpu::TextureHandle hdr_second = 0,bool original_written=false) {
       gpu::TextureHandle rts[gpu::GraphicsPipelineDesc::kMaxColor] = {};
@@ -11497,7 +11640,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       if (report_on_)  // patch 0101: this draw's own GPU timestamp and its description
         RepTag(true, RepDrawText(d, colour_rt, depth, vs_hash, ps_hash, index_count, v.width, v.height,
                                  uint32_t(ps.scissor.width), uint32_t(ps.scissor.height)) +
-                         (vrs_now ? " | vrs 2x2" : ""));
+                         ((vrs_now || shadow_vrs_now || fog_vrs_now || translucent_vrs_now) ? " | vrs 2x2" : ""));
       backend_->SetViewport({v.x, v.y + float(dy), v.width, v.height, v.z_min, v.z_max});
       gpu::Rect draw_scissor{int32_t(ps.scissor.x), int32_t(ps.scissor.y) + dy,
                             int32_t(ps.scissor.x + ps.scissor.width), int32_t(ps.scissor.y + ps.scissor.height) + dy};
@@ -11586,19 +11729,83 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                 (b.src_color == F::SrcAlpha || b.src_color == F::One) &&
                 (b.dst_color == F::InvSrcAlpha || b.dst_color == F::One);
     }
-    if (vrs_now) {
+    if (!vrs_now && shadow_proj_vrs_ && vrs_depth_tex_ && needs_ps && psg && draw_colour && colour_rt[0] &&
+        !colour_rt[1] && !colour_rt[2] && !colour_rt[3] && colour_rt[0]->format == gpu::Format::kR8G8B8A8Unorm &&
+        colour_rt[0]->scale >= 3 && d.samples == 1 && !export_shader && !psg->writes_depth && !psg->kills &&
+        !ps_colourless && !ps.alpha_test.alpha_to_mask_enable && ps.alpha_test.func == rr::CompareFunc::Always &&
+        (!target || (!ds.depth_enable && !ds.depth_write && ds.stencil_enable && !stencil_writes)) &&
+        !up_active_ && !hdr_ && !hdr_scene_pair && !hdr_fxaa_pair) {
+      using F = rr::BlendFactor;
+      const rr::RenderTargetBlend& b = ps.blend.rt[0];
+      const bool red_only = b.write_mask == 1u;
+      const bool shadow_blend =
+          b.blend_enable &&
+          ((b.src_color == F::DestColor && b.dst_color == F::Zero) ||
+           (b.src_color == F::Zero && b.dst_color == F::SrcColor) ||
+           (b.src_color == F::Zero && b.dst_color == F::One && b.src_alpha == F::Zero && b.dst_alpha == F::SrcAlpha));
+      shadow_vrs_now = target ? (red_only || shadow_blend) : shadow_blend;
+    }
+    if (!vrs_now && !shadow_vrs_now && fog_vrs_ && needs_ps && psg && draw_colour && colour_rt[0] &&
+        !colour_rt[1] && !colour_rt[2] && !colour_rt[3] && colour_rt[0]->format == gpu::Format::kR16G16B16A16Float &&
+        colour_rt[0]->scale >= 3 && d.samples == 1 && !export_shader && !psg->writes_depth && !psg->kills &&
+        !ps_colourless && !ps.alpha_test.alpha_to_mask_enable && ps.alpha_test.func == rr::CompareFunc::Always &&
+        index_count <= 6 && (!target || (!ds.depth_write && !stencil_writes)) &&
+        !up_active_ && !hdr_ && !hdr_scene_pair && !hdr_fxaa_pair) {
+      using F = rr::BlendFactor;
+      const rr::RenderTargetBlend& b = ps.blend.rt[0];
+      fog_vrs_now = b.blend_enable && b.write_mask == 7u && b.color_op == rr::BlendOp::Add &&
+                    b.dst_color == F::SrcAlpha && (b.src_color == F::One || b.src_color == F::InvSrcAlpha);
+    }
+    if (!vrs_now && !shadow_vrs_now && !fog_vrs_now && translucent_vrs_ && needs_ps && psg && draw_colour &&
+        colour_rt[0] && !colour_rt[1] && !colour_rt[2] && !colour_rt[3] &&
+        colour_rt[0]->format == gpu::Format::kR16G16B16A16Float && colour_rt[0]->scale >= 3 && d.samples == 1 &&
+        !export_shader && !psg->writes_depth && !psg->kills && !ps_colourless &&
+        !ps.alpha_test.alpha_to_mask_enable && ps.alpha_test.func == rr::CompareFunc::Always &&
+        target && ds.depth_enable && !ds.depth_write && !stencil_writes &&
+        ds.depth_func != rr::CompareFunc::Always && ds.depth_func != rr::CompareFunc::Never &&
+        !up_active_ && !hdr_ && !hdr_scene_pair && !hdr_fxaa_pair) {
+      using F = rr::BlendFactor;
+      const rr::RenderTargetBlend& b = ps.blend.rt[0];
+      translucent_vrs_now = b.blend_enable && (b.write_mask & 7u) && b.color_op == rr::BlendOp::Add &&
+                            ((b.src_color == F::SrcAlpha && b.dst_color == F::InvSrcAlpha) ||
+                             (b.src_color == F::One && b.dst_color == F::One));
+    }
+    const bool any_vrs_now = vrs_now || shadow_vrs_now || fog_vrs_now || translucent_vrs_now;
+    if (any_vrs_now) {
       backend_->SetShadingRate(2);
-      if (vrs_ps_seen_.insert(ps_hash).second && vrs_ps_seen_.size() <= 32)
+      if (vrs_now && vrs_ps_seen_.insert(ps_hash).second && vrs_ps_seen_.size() <= 32)
         REXLOG_INFO("gow2_renderer: particle VRS 2x2 (--gow2_renderer_particle_vrs): ps {:016X} (vs {:016X}) first at "
                     "frame {} - {} indices, blend {}/{}, depth func {}",
                     ps_hash, vs_hash, frame_ + 1, index_count, int(ps.blend.rt[0].src_color),
                     int(ps.blend.rt[0].dst_color), int(ds.depth_func));
+      if (shadow_vrs_now && shadow_vrs_ps_seen_.insert(ps_hash).second && shadow_vrs_ps_seen_.size() <= 32)
+        REXLOG_INFO("gow2_renderer: shadow projection VRS 2x2 (--gow2_renderer_shadow_proj_vrs): ps {:016X} (vs {:016X}) "
+                    "first at frame {} - mask {:X} blend {}/{}",
+                    ps_hash, vs_hash, frame_ + 1, ps.blend.rt[0].write_mask, int(ps.blend.rt[0].src_color),
+                    int(ps.blend.rt[0].dst_color));
+      if (fog_vrs_now && fog_vrs_ps_seen_.insert(ps_hash).second && fog_vrs_ps_seen_.size() <= 32)
+        REXLOG_INFO("gow2_renderer: fog VRS 2x2 (--gow2_renderer_fog_vrs): ps {:016X} (vs {:016X}) first at frame {} "
+                    "- {} indices, mask {:X} blend {}/{}",
+                    ps_hash, vs_hash, frame_ + 1, index_count, ps.blend.rt[0].write_mask,
+                    int(ps.blend.rt[0].src_color), int(ps.blend.rt[0].dst_color));
+      if (translucent_vrs_now && translucent_vrs_ps_seen_.insert(ps_hash).second &&
+          translucent_vrs_ps_seen_.size() <= 32)
+        REXLOG_INFO("gow2_renderer: translucent VRS 2x2 (--gow2_renderer_translucent_vrs): ps {:016X} (vs {:016X}) "
+                    "first at frame {} - {} indices, blend {}/{}, depth func {}",
+                    ps_hash, vs_hash, frame_ + 1, index_count, int(ps.blend.rt[0].src_color),
+                    int(ps.blend.rt[0].dst_color), int(ds.depth_func));
     }
     if(!hdr_scene_pair && !hdr_fxaa_pair)issue(target, 0);
-    if (vrs_now) {
+    if (any_vrs_now) {
       backend_->SetShadingRate(1);  // at once: nothing after this draw is shaded coarsely
+      if (shadow_vrs_now) ++stats_.shadow_proj_vrs_draws;
+      else if (fog_vrs_now) ++stats_.fog_vrs_draws;
+      else if (translucent_vrs_now) ++stats_.translucent_vrs_draws;
+      else ++stats_.particle_vrs_draws;
       vrs_now = false;
-      ++stats_.particle_vrs_draws;
+      shadow_vrs_now = false;
+      fog_vrs_now = false;
+      translucent_vrs_now = false;
     }
     const bool export_refused = backend_->Stats().draws == draws_before;
     if (!hdr_scene_pair && !hdr_ui && !hdr_effect && psg && !export_shader) NativeHdrDraw(d, pipeline, vsg, *psg, colour_rt[0], ps, sc, r, target, issue);
@@ -12048,6 +12255,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
           !rr::RenderTargetCache::Is64bpp(t) && !BitsClass(t.key.storage_class) &&
           DecodeWordToColor(t.key.storage_class, run.bits, clear_rgba)) {
         GpuCat(5);
+        FlushPendingStencilForSrc(t.id);
         if (report_on_)
           RepTag(false, fmt::format("S5.3 clear_word_transfer_fast {} <- {} bits {:08X} rect {},{}-{},{}",
                                     KeyText(&t), KeyText(o), run.bits, run.rect.x0, run.rect.y0, run.rect.x1, run.rect.y1));
@@ -12067,17 +12275,23 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       // Gears 3 (job 030): 1x -> 4x of the same 32bpp format (the half-resolution 4x target on the scene's tiles).
       if (o && t.key.msaa == 2 && o->key.msaa == 0 && o->texture && t.texture && !rr::IsDepthClass(o->key.storage_class) &&
           o->key.storage_class == t.key.storage_class && !rr::RenderTargetCache::Is64bpp(t) &&
-          !BitsClass(t.key.storage_class) && msaa_up_transfer_ps_ && MsaaUpTransfer(*o, t, run.rect)) {
-        stats_.colour_transferred_tiles += tiles;
-        if (!read_only)
-          for (const Member& m : run.members) rts_->SetTaint(t, m.offset, m.taint);
-        if (trace_on_) TraceEvent(t, run_px, "TRANSFERRED (1x -> 4x MSAA, per sample) from " + KeyText(o));
-        continue;
+          !BitsClass(t.key.storage_class) && msaa_up_transfer_ps_) {
+        FlushPendingStencilForSrc(t.id);
+        if (MsaaUpTransfer(*o, t, run.rect)) {
+          stats_.colour_transferred_tiles += tiles;
+          if (!read_only)
+            for (const Member& m : run.members) rts_->SetTaint(t, m.offset, m.taint);
+          if (trace_on_) TraceEvent(t, run_px, "TRANSFERRED (1x -> 4x MSAA, per sample) from " + KeyText(o));
+          continue;
+        }
       }
       const bool same = o && !rr::IsDepthClass(o->key.storage_class) && o->key.storage_class == t.key.storage_class &&
                         o->texture && o->key.msaa == 0 && t.key.msaa == 0 && colour_transfer_ps_ && transfer_vs_;
       const uint64_t run_area = uint64_t(run.rect.x1 - run.rect.x0) * uint64_t(run.rect.y1 - run.rect.y0);
-      if (same) GpuCat(1);
+      if (same) {
+        FlushPendingStencilForSrc(t.id);
+        GpuCat(1);
+      }
       if (same && report_on_)
         RepTag(false, fmt::format("transfer colour same {} <- {} rect {},{}-{},{} tiles {}", KeyText(&t), KeyText(o),
                                   run.rect.x0, run.rect.y0, run.rect.x1, run.rect.y1, tiles));
@@ -12097,7 +12311,11 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                : rr::ColorHostFormat(o->key.storage_class) != gpu::Format::kUnknown &&
                      (transfer_mixed_bpp_ ||
                       rr::RenderTargetCache::Is64bpp(*o) == rr::RenderTargetCache::Is64bpp(t)));
-      if (word_ok) GpuCat(5);
+      if (word_ok) {
+        if (rr::IsDepthClass(o->key.storage_class)) FlushPendingStencilForDst(o->id);
+        FlushPendingStencilForSrc(t.id);
+        GpuCat(5);
+      }
       if (word_ok && report_on_)
         RepTag(false, fmt::format("transfer colour word {} <- {} rect {},{}-{},{} tiles {} known {} read_only {}",
                                   KeyText(&t), KeyText(o), run.rect.x0, run.rect.y0, run.rect.x1, run.rect.y1, tiles,
@@ -12302,6 +12520,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       const uint32_t tiles = uint32_t(run.members.size());
       const rr::RenderTarget* o = run.owner;
       bool done = false;
+      bool actually_transferred = false;
       float origin = 0.0f;
       PartScope transfer_part(*this, kPartTransfer);
       const bool colour_source = o && !rr::IsDepthClass(o->key.storage_class) && o->texture &&
@@ -12337,10 +12556,35 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
         if (!parts) {
           ++stats_.fill_transfers_skipped;
           stats_.fill_px_skipped += uint64_t(run.rect.x1 - run.rect.x0) * uint64_t(run.rect.y1 - run.rect.y0);
+          CancelPendingStencilCovered(t.id, run.rect);
+          FlushPendingStencilForSrc(t.id);
+          Wrote(t);
+          done = true;
+        } else if (parts == 2u && REXCVAR_GET(gow2_renderer_deferred_depth_stencil_transfer) &&
+                   !in_selftest_ && !read_only && !resolve_readback_ && o != &t) {
+          // Defer stencil-only transfer until stencil is read/enabled or source is overwritten while tiles remain owned.
+          FlushPendingStencilForDst(o->id);
+          FlushPendingStencilForSrc(t.id);
+          PendingStencilXfer pxfer;
+          pxfer.dst_id = t.id;
+          pxfer.src_id = o->id;
+          pxfer.src_gen = o->write_gen;
+          pxfer.rect = run.rect;
+          pxfer.dest_float = dest_float;
+          pxfer.from_colour = colour_source;
+          pxfer.tiles.reserve(run.members.size());
+          for (const Member& m : run.members)
+            pxfer.tiles.push_back((t.key.base_tiles + m.offset) & ::xenos::edram::TileMask());
+          pending_stencil_xfers_.push_back(std::move(pxfer));
+          ++stats_.deferred_stencil_xfers;
           Wrote(t);
           done = true;
         } else {
+          if ((parts & 2u) != 0u) FlushPendingStencilForDst(o->id);
+          FlushPendingStencilForSrc(t.id);
           done = TransferDepth(*o, t, run.rect, dest_float, parts);
+          actually_transferred = done;
+          if (done && (parts & 2u) == 0u) CancelPendingStencilCovered(t.id, run.rect);
         }
         if (done && memo) {
           const bool extend = memo->t_gen == t_gen_before && memo->s_gen == o->write_gen && memo->t_gen;
@@ -12350,7 +12594,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
           memo->t_gen = t.write_gen;
           memo->s_gen = o->write_gen;
         }
-        if (done) {
+        if (actually_transferred) {
           const uint64_t px = uint64_t(run.rect.x1 - run.rect.x0) * uint64_t(run.rect.y1 - run.rect.y0);
           stats_.xfer_px[colour_source ? 3 : 2] += px;
           // Job 180: which (source -> destination) target pairs the depth transfers are, and the draw that asked.
@@ -12372,11 +12616,13 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
           p.stencil_wmask = xfer_draw_.stencil_wmask;
           p.colour = xfer_draw_.colour;
         }
-        if (done) stats_.transferred_tiles += tiles;
-        if (done && colour_source) stats_.colour_to_depth_tiles += tiles;
+        if (actually_transferred) stats_.transferred_tiles += tiles;
+        if (actually_transferred && colour_source) stats_.colour_to_depth_tiles += tiles;
         origin = 1.0f;
       } else if (o && run.known) {
         // Raw EDRAM word: depth24 = bits >> 8 decoded in our format, stencil = low byte (Canary kColorToDepth).
+        CancelPendingStencilCovered(t.id, run.rect);
+        FlushPendingStencilForSrc(t.id);
         const uint32_t d24 = run.bits >> 8;
         const float depth =
             dest_float ? HostDepth(t, ::xenos::formats::Float20e4To32(d24)) : ::xenos::edram::UNorm24To32(d24);
@@ -14207,6 +14453,8 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                                 (uint32_t(rect.y0) % tile_h) == 0 && (uint32_t(rect.y1) % tile_h) == 0;
       const bool known = REXCVAR_GET(gow2_renderer_clear_word_transfer_fast) && tile_aligned;
       PrepareDepthTarget(*depth_rt, OwnershipForRect(host), true, true, false, known, v);
+      CancelPendingStencilCovered(depth_rt->id, rect);
+      FlushPendingStencilForSrc(depth_rt->id);
       backend_->ClearDepthStencil(depth_rt->texture, true, depth, true, uint8_t(v & 0xFF), &rect, 1);
       Wrote(*depth_rt);
       stencil_ones_clears_ |= uint8_t(v & 0xFF);
@@ -14415,6 +14663,9 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     if (endian > 3) return log_not_compared("64/128-bit endian swap on a 32-bit destination");
     // Tiles the resolve reads that another target wrote last: their data comes in, ownership stays (a read).
     PrepareDepthTarget(*rt, OwnershipForRect(HostRect(*rt, info.x0, info.y0, info.x1, info.y1)), false, false, true);
+    const bool check_frame_pre = fused_check_every_ && (frame_ + 1) % fused_check_every_ == 0;
+    if (resolve_readback_ || check_frame_pre || (info.dest_format != 22u && info.dest_format != 23u))
+      FlushPendingStencilForDst(rt->id);
     const gpu::TextureHandle dest = DestinationTexture(info);
     if (!dest) return log_not_compared("destination texture");
     const uint32_t dx = info.dest_offset_x_div_8 * 8, dy = info.dest_offset_y_div_8 * 8;
@@ -14579,6 +14830,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     const rr::PixelRect pr = HostRect(*rt, info.x0, info.y0, info.x1, info.y1);
     PrepareColourTarget(*rt, OwnershipForRect(pr), false, 0);
     const gpu::Rect rect = ToGpuRect(pr);
+    FlushPendingStencilForSrc(rt->id);
     backend_->ClearColor(rt->texture, rgba, &rect, 1);
     Wrote(*rt);
     ++stats_.colour_clears_resolve;
@@ -15672,7 +15924,7 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                   "format / from depth) unknown source {} | colour -> depth tiles {} | colour resolve-clears {} | 16-bit "
                   "fixed draws blending multiplicatively (1/32 scale wrong there) {} | colour resolves done {}, "
                   "compared {} matched {} (all time) | resolve-only view targets created {} | as draws (0119) {} | exact "
-                  "repeats (#257) {} skipped {} | dead copies {} skipped {} wrong {} | direct raw resolves {} | colour fill skips {} | scene restore shortcuts {} | deferred saves {}/{} (flushed {}) | direct scaled {} (7e3 -> f16 {}) | guest lean skips {} | unread scaled skips {} | front direct {} | clear xfers {} | depth clears {} | fast xfer same {}",
+                  "repeats (#257) {} skipped {} | dead copies {} skipped {} wrong {} | direct raw resolves {} | colour fill skips {} | scene restore shortcuts {} | deferred saves {}/{} (flushed {}) | direct scaled {} (7e3 -> f16 {}, fast {}) | guest lean skips {} | unread scaled skips {} | front direct {} | clear xfers {} | depth clears {} | fast xfer same {} | def stencil {}/{} (flushed {})",
                   frame_ - uint64_t(log_every_) + 1, frame_, stats_.colour_drawn,
                   not_modelled.empty() ? std::string("none") : not_modelled, stats_.mrt_duplicates,
                   stats_.colour_transferred_tiles, stats_.colour_word_transferred_tiles, stats_.colour_unknown_tiles,
@@ -15682,13 +15934,27 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
                   stats_.dead_resolves_skipped, stats_.dead_resolves_wrong,
                   stats_.direct_raw_resolves, stats_.colour_fill_transfers_skipped, stats_.scene_restore_shortcuts,
                   stats_.deferred_scene_saves, stats_.deferred_scene_saves_cancelled, stats_.deferred_scene_saves_flushed,
-                  stats_.scaled_direct_resolves, stats_.scaled_direct_7e3_f16, stats_.scaled_guest_lean_skips,
+                  stats_.scaled_direct_resolves, stats_.scaled_direct_7e3_f16, stats_.scaled_direct_fast_formats,
+                  stats_.scaled_guest_lean_skips,
                   stats_.unread_scaled_skips, stats_.front_direct_presents, stats_.colour_clear_fast_transfers, stats_.depth_clear_fast,
-                  stats_.word_transfer_fast_same);
+                  stats_.word_transfer_fast_same,
+                  stats_.deferred_stencil_xfers, stats_.deferred_stencil_cancelled, stats_.deferred_stencil_flushed);
       if (particle_vrs_)
         REXLOG_INFO("gow2_renderer: frames {}-{}: particle VRS 2x2 (--gow2_renderer_particle_vrs): {} draws | {} pixel "
                     "shaders so far",
                     frame_ - uint64_t(log_every_) + 1, frame_, stats_.particle_vrs_draws, vrs_ps_seen_.size());
+      if (shadow_proj_vrs_)
+        REXLOG_INFO("gow2_renderer: frames {}-{}: shadow projection VRS 2x2 (--gow2_renderer_shadow_proj_vrs): {} draws | "
+                    "{} pixel shaders so far",
+                    frame_ - uint64_t(log_every_) + 1, frame_, stats_.shadow_proj_vrs_draws, shadow_vrs_ps_seen_.size());
+      if (fog_vrs_)
+        REXLOG_INFO("gow2_renderer: frames {}-{}: fog VRS 2x2 (--gow2_renderer_fog_vrs): {} draws | "
+                    "{} pixel shaders so far",
+                    frame_ - uint64_t(log_every_) + 1, frame_, stats_.fog_vrs_draws, fog_vrs_ps_seen_.size());
+      if (translucent_vrs_)
+        REXLOG_INFO("gow2_renderer: frames {}-{}: translucent VRS 2x2 (--gow2_renderer_translucent_vrs): {} draws | "
+                    "{} pixel shaders so far",
+                    frame_ - uint64_t(log_every_) + 1, frame_, stats_.translucent_vrs_draws, translucent_vrs_ps_seen_.size());
     }
     if (queries_mode_ != QueriesMode::kOff) {  // upl-s4c
       const OcclusionStats& o = occ_stats_;
@@ -15764,6 +16030,9 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   gpu::PipelineHandle depth_resolve_through_ = 0, colour_resolve_through_ = 0;
   gpu::PipelineHandle depth_resolve_direct_ = 0, colour_resolve_direct_ = 0;
   gpu::PipelineHandle colour_resolve_direct_7e3_f16_ = 0;  // --gow2_renderer_scaled_direct_7e3_f16
+  gpu::PipelineHandle colour_resolve_direct_identity_ = 0;
+  gpu::PipelineHandle colour_resolve_direct_7e3_1010102_ = 0;
+  gpu::PipelineHandle depth_resolve_direct_24f_ = 0;
   gpu::PipelineHandle colour_resolve_ms_ = 0;  // Gears 3: MSAA colour sources (Texture2DMS)
   gpu::PipelineHandle depth_resolve_ms_ = 0;   // MSAA depth sources (Texture2DMS)
   bool msaa_depth_resolve_logged_ = false;
@@ -16419,8 +16688,14 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   // vrs_depth_tex_: the textures bound for this draw include a 2D R32F one at the resolution scale (the scene's depth
   // copy, which soft particles read); kept for a texture-memo hit with the memo's other results.
   uint32_t particle_vrs_ = 0;
+  uint32_t shadow_proj_vrs_ = 0;
+  uint32_t fog_vrs_ = 0;
+  uint32_t translucent_vrs_ = 0;
   bool vrs_depth_tex_ = false, tex_memo_vrs_depth_ = false;
   std::unordered_set<uint64_t> vrs_ps_seen_;  // pixel shaders drawn at 2x2 so far (the first 32 are logged)
+  std::unordered_set<uint64_t> shadow_vrs_ps_seen_;
+  std::unordered_set<uint64_t> fog_vrs_ps_seen_;
+  std::unordered_set<uint64_t> translucent_vrs_ps_seen_;
   uint32_t report_seq_ = 0;
   std::vector<RepRecord> rep_records_;
   std::vector<gpu::GpuTagTime> rep_times_;
@@ -16451,6 +16726,75 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   std::vector<uint64_t> fill_vs_extra_;   // job 709
   bool fill_vs_gears1_same_ = false;      // --gow2_renderer_fill_vs_gears1_same
   bool quad_vs_gears1_ = false;           // --gow2_renderer_quad_vs_gears1
+  bool quad_vs_gears3_ = false;           // --gow2_renderer_quad_vs_gears3
+  struct PendingStencilXfer {
+    uint32_t dst_id = 0;
+    uint32_t src_id = 0;
+    uint64_t src_gen = 0;
+    gpu::Rect rect{};
+    bool dest_float = false;
+    bool from_colour = false;
+    std::vector<uint32_t> tiles;
+  };
+  std::vector<PendingStencilXfer> pending_stencil_xfers_;
+  void CancelPendingStencilCovered(uint32_t dst_id, const gpu::Rect& cover_rect) {
+    if (pending_stencil_xfers_.empty()) return;
+    for (auto it = pending_stencil_xfers_.begin(); it != pending_stencil_xfers_.end();) {
+      if (it->dst_id == dst_id && it->rect.x0 >= cover_rect.x0 && it->rect.y0 >= cover_rect.y0 &&
+          it->rect.x1 <= cover_rect.x1 && it->rect.y1 <= cover_rect.y1) {
+        ++stats_.deferred_stencil_cancelled;
+        it = pending_stencil_xfers_.erase(it);
+      } else {
+        ++it;
+      }
+    }
+  }
+  template <typename Pred>
+  void FlushPendingStencilWhere(Pred&& pred) {
+    if (pending_stencil_xfers_.empty()) return;
+    std::vector<PendingStencilXfer> work;
+    for (auto it = pending_stencil_xfers_.begin(); it != pending_stencil_xfers_.end();) {
+      if (pred(*it)) {
+        work.push_back(std::move(*it));
+        it = pending_stencil_xfers_.erase(it);
+      } else {
+        ++it;
+      }
+    }
+    for (const PendingStencilXfer& e : work) {
+      bool any_owned = false;
+      for (uint32_t tile : e.tiles) {
+        if (rts_->TileOwnerId(tile) == e.dst_id) {
+          any_owned = true;
+          break;
+        }
+      }
+      if (!any_owned) {
+        ++stats_.deferred_stencil_cancelled;
+        continue;
+      }
+      rr::RenderTarget* dst = rts_->FindByIdMut(e.dst_id);
+      rr::RenderTarget* src = rts_->FindByIdMut(e.src_id);
+      if (dst && src && dst->texture && src->texture && src->write_gen == e.src_gen) {
+        PartScope transfer_part(*this, kPartTransfer);
+        GpuCat(e.from_colour ? 7 : 6);
+        if (TransferDepth(*src, *dst, e.rect, e.dest_float, 2u)) {
+          ++stats_.deferred_stencil_flushed;
+          const uint64_t px = uint64_t(e.rect.x1 - e.rect.x0) * uint64_t(e.rect.y1 - e.rect.y0);
+          stats_.xfer_px[e.from_colour ? 3 : 2] += px;
+        }
+      }
+    }
+  }
+  void FlushPendingStencilForDst(uint32_t dst_id) {
+    FlushPendingStencilWhere([dst_id](const PendingStencilXfer& e) { return e.dst_id == dst_id; });
+  }
+  void FlushPendingStencilForSrc(uint32_t src_id) {
+    FlushPendingStencilWhere([src_id](const PendingStencilXfer& e) { return e.src_id == src_id; });
+  }
+  void FlushAllPendingStencil() {
+    FlushPendingStencilWhere([](const PendingStencilXfer&) { return true; });
+  }
   // The rect-list fill/clear VS 1E6883FCCDE1F688, or Gears 1's 0A6D1DD7767FDF27 (the same microcode but for the unused
   // third-operand select of its two MAX moves and a no-write padding ALU word; vertices 28 bytes, x y z first).
   bool IsFillVs1E68(uint64_t h) const {
@@ -16504,10 +16848,14 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
   std::unordered_set<uint32_t> s5_through_logged_;
   bool QuadFillRect(const uint32_t* r, uint64_t vs_hash, uint32_t prim, uint32_t index_count,
                     const ObservedIndexBuffer* ib, const rr::PipelineState& ps, gpu::Rect& out_rect,
-                    bool* out_identity_uv = nullptr) {
+                    bool* out_identity_uv = nullptr, gpu::Rect* out_bounds = nullptr,
+                    bool* out_screen_uv = nullptr, int32_t uv_ref_w = 0, int32_t uv_ref_h = 0) {
     if (out_identity_uv) *out_identity_uv = false;
+    if (out_screen_uv) *out_screen_uv = false;
+    if (out_bounds) *out_bounds = {};
     uint32_t stride = 0;
     bool has_w = false;
+    bool mat_c6 = false;
     if (vs_hash == 0xB4ED697CB92C1759ull) {
       stride = 16u;
     } else if (vs_hash == 0xE3069249D7521BCBull) {
@@ -16520,6 +16868,23 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       stride = 32u;
       has_w = true;
       out_identity_uv = nullptr;
+      out_screen_uv = nullptr;
+    } else if (quad_vs_gears3_ && (vs_hash == 0xA9C7FE3382D41904ull ||
+                                   vs_hash == 0xED9C094BD53B8585ull ||
+                                   vs_hash == 0x97EEA22CAF41CC65ull)) {
+      // Gears 3 full-screen quad vertex shaders: slot 95, 32-byte vertices (x y z w then attributes), position
+      // passed through unchanged from the fetch.
+      stride = 32u;
+      has_w = true;
+      out_identity_uv = nullptr;
+      out_screen_uv = nullptr;
+    } else if (quad_vs_gears3_ && vs_hash == 0x6B5CBFD17F02A042ull) {
+      // Gears 3 distortion apply VS: slot 95, 48-byte vertices (xyzw at offset 0), clip-space oPos = pos * c6..c9.
+      stride = 48u;
+      has_w = true;
+      mat_c6 = true;
+      out_identity_uv = nullptr;
+      out_screen_uv = nullptr;
     } else {
       return false;
     }
@@ -16553,16 +16918,30 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
       std::memcpy(&w, p, 4);
       return std::bit_cast<float>(std::byteswap(w));
     };
+    float m6[16]{};
+    if (mat_c6) {
+      for (uint32_t k = 0; k < 16; ++k) m6[k] = std::bit_cast<float>(r[kRegFloatConstVs + 6u * 4u + k]);
+    }
     float sx[6]{}, sy[6]{}, su[6]{}, sv[6]{};
     float min_x = 1e30f, min_y = 1e30f, max_x = -1e30f, max_y = -1e30f;
     for (uint32_t k = 0; k < index_count; ++k) {
       const uint32_t vi = std::min(std::max((idx[k] + indx_off) & 0xFFFFFFu, min_v), max_v);
       if (uint64_t(vi) * stride + stride > vsize) return false;
       const uint8_t* vp_mem = vb + size_t(vi) * stride;
-      const float x = rf(vp_mem + 0), y = rf(vp_mem + 4);
-      const float w = has_w ? rf(vp_mem + 12) : 1.0f;
-      const float u = has_w ? rf(vp_mem + 16) : rf(vp_mem + 8);
-      const float v = has_w ? rf(vp_mem + 20) : rf(vp_mem + 12);
+      float x = 0.0f, y = 0.0f, w = 1.0f, u = 0.0f, v = 0.0f;
+      if (mat_c6) {
+        const float vx = rf(vp_mem + 0), vy = rf(vp_mem + 4), vz = rf(vp_mem + 8), vw = rf(vp_mem + 12);
+        x = vx * m6[0] + vy * m6[4] + vz * m6[8] + vw * m6[12];
+        y = vx * m6[1] + vy * m6[5] + vz * m6[9] + vw * m6[13];
+        w = vx * m6[3] + vy * m6[7] + vz * m6[11] + vw * m6[15];
+        if (!std::isfinite(w) || w <= 1e-5f) return false;
+      } else {
+        x = rf(vp_mem + 0);
+        y = rf(vp_mem + 4);
+        w = has_w ? rf(vp_mem + 12) : 1.0f;
+        u = has_w ? rf(vp_mem + 16) : rf(vp_mem + 8);
+        v = has_w ? rf(vp_mem + 20) : rf(vp_mem + 12);
+      }
       const float inv_w = vp.w_not_reciprocal ? w : (w != 0.0f ? 1.0f / w : 0.0f);
       if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(u) || !std::isfinite(v) ||
           inv_w == 0.0f || !std::isfinite(inv_w)) {
@@ -16583,8 +16962,19 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
     }
     const float qw = max_x - min_x, qh = max_y - min_y;
     if (qw <= 0.1f || qh <= 0.1f) return false;
+    if (out_bounds) {
+      const int32_t sx0 = int32_t(ps.scissor.x), sy0 = int32_t(ps.scissor.y);
+      const int32_t sx1 = int32_t(ps.scissor.x + ps.scissor.width);
+      const int32_t sy1 = int32_t(ps.scissor.y + ps.scissor.height);
+      const int32_t bx0 = std::clamp(int32_t(std::floor(min_x - 0.05f)), sx0, sx1);
+      const int32_t by0 = std::clamp(int32_t(std::floor(min_y - 0.05f)), sy0, sy1);
+      const int32_t bx1 = std::clamp(int32_t(std::ceil(max_x + 0.05f)), sx0, sx1);
+      const int32_t by1 = std::clamp(int32_t(std::ceil(max_y + 0.05f)), sy0, sy1);
+      if (bx1 > bx0 && by1 > by0) *out_bounds = {bx0, by0, bx1, by1};
+    }
     uint32_t corner_mask = 0;
     bool id_uv = std::fabs(min_x) < 0.05f && std::fabs(min_y) < 0.05f;
+    bool screen_uv = out_screen_uv && uv_ref_w > 0 && uv_ref_h > 0;
     for (uint32_t k = 0; k < index_count; ++k) {
       const bool x_lo = std::fabs(sx[k] - min_x) < 0.05f, x_hi = std::fabs(sx[k] - max_x) < 0.05f;
       const bool y_lo = std::fabs(sy[k] - min_y) < 0.05f, y_hi = std::fabs(sy[k] - max_y) < 0.05f;
@@ -16594,9 +16984,14 @@ float4 main(float4 pos : SV_Position, uint s : SV_SampleIndex) : SV_Target0 {
         const float eu = (sx[k] - min_x) / qw, ev = (sy[k] - min_y) / qh;
         if (std::fabs(su[k] - eu) >= 0.002f || std::fabs(sv[k] - ev) >= 0.002f) id_uv = false;
       }
+      if (screen_uv) {
+        const float eu = sx[k] / float(uv_ref_w), ev = sy[k] / float(uv_ref_h);
+        if (std::fabs(su[k] - eu) >= 0.002f || std::fabs(sv[k] - ev) >= 0.002f) screen_uv = false;
+      }
     }
     if (corner_mask != 0xFu) return false;
     if (out_identity_uv) *out_identity_uv = id_uv;
+    if (out_screen_uv) *out_screen_uv = screen_uv;
     const int32_t rx0 = int32_t(std::ceil(min_x - 0.02f));
     const int32_t ry0 = int32_t(std::ceil(min_y - 0.02f));
     const int32_t rx1 = int32_t(std::floor(max_x + 0.02f));

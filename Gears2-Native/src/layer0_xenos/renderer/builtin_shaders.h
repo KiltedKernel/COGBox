@@ -286,6 +286,40 @@ void main(uint3 id : SV_DispatchThreadID) {
 }
 )";
 
+// --gow2_renderer_scaled_direct_fast_formats (Gears 3): kDepthResolveCs's XE_SCALED_DIRECT pass for D24FS8 -> R32Float
+// (k_24_8_FLOAT, code 15) when depth is already unjittered (c2.xy == 0) and chunk/texture endians match (so the two
+// XeChunkSwapWord calls cancel). Avoids the xe_stencil load, dejitter branches, switch/endian work, and 1x fallback.
+constexpr const char* kDepthResolveDirect24fCs = R"(
+Texture2D<float> xe_depth : register(t0);
+RWTexture2D<float4> xe_through : register(u0);
+cbuffer XeResolveConstants : register(b0) { uint4 c0; uint4 c1; uint4 c2; uint4 c3; };
+
+uint XeFloat32To20e4(uint f32u32) {
+  f32u32 = min((f32u32 <= 0x7FFFFFFFu) ? f32u32 : 0u, 0x3FFFFFF8u);
+  uint denormalized = ((f32u32 & 0x7FFFFFu) | 0x800000u) >> min(113u - (f32u32 >> 23u), 24u);
+  uint f24u32 = (f32u32 < 0x38800000u) ? denormalized : (f32u32 + 0xC8000000u);
+  return (f24u32 >> 3u) & 0xFFFFFFu;
+}
+
+[numthreads(8, 8, 1)]
+void main(uint3 id : SV_DispatchThreadID) {
+  uint rs = max(c3.x, 1u);
+  uint ss = (c3.y >> 8u) & 0xFFu;
+  if (ss == 0u) ss = rs;
+  if (id.x >= c0.z * rs || id.y >= c0.w * rs) return;
+  uint2 tp = c1.xy * rs + id.xy;
+  uint tw = ((c3.z >> 16u) & 0x1FFFu) * rs;
+  uint th = ((c3.y >> 16u) & 0x1FFFu) * rs;
+  if (tp.x >= tw || tp.y >= th) return;
+  float d = xe_depth.Load(int3(int2((c0.xy * rs + id.xy) * ss / rs), 0));
+  precise float guest = (c1.z & 2u) ? d * 2.0 : d;
+  uint f24 = XeFloat32To20e4(asuint(guest));
+  uint m = f24 & 0xFFFFFu, e = f24 >> 20u;
+  float out_d = e == 0u ? float(m) * asfloat(0x2E800000u) : asfloat(((e + 112u) << 23u) | (m << 3u));
+  xe_through[tp] = float4(out_d, 0.0, 0.0, 1.0);
+}
+)";
+
 // Stand-in pixel shader for depth-only draws on comparison frames: writes the draw-ID diagnostic (xe_sys1.z, as the
 // translated pixel shaders do when xe_sys1.w bit 0 is set) to colour 0. Input = the translator's pixel input and
 // system constants (notes/39).
@@ -665,6 +699,53 @@ void main(uint3 id : SV_DispatchThreadID) {
   uint w0 = XeChunkSwapWord(XeChunkSwapWord(f32tof16(p.r) | (f32tof16(p.g) << 16u), de), te);
   uint w1 = XeChunkSwapWord(XeChunkSwapWord(f32tof16(p.b) | (f32tof16(p.a) << 16u), de), te);
   xe_through[tp] = float4(f16tof32(w0), f16tof32(w0 >> 16u), f16tof32(w1), f16tof32(w1 >> 16u));
+}
+)";
+
+// --gow2_renderer_scaled_direct_fast_formats (Gears 3): kColourResolveCs's XE_SCALED_DIRECT pass for identity 1:1 copies:
+// k_8_8_8_8 (src 0) -> k_8_8_8_8 (dest 6, code 3, nf 0, bias 0) or raw k_2_10_10_10 (src 2/10) -> k_2_10_10_10 (code 13),
+// one sample, matching chunk/texture endianness. Same bits without round-trip bit packing or format switches.
+constexpr const char* kColourResolveIdentityDirectCs = R"(
+Texture2D<float4> xe_src : register(t0);
+RWTexture2D<float4> xe_through : register(u0);
+cbuffer XeResolveConstants : register(b0) { uint4 c0; uint4 c1; uint4 c2; uint4 c3; };
+[numthreads(8, 8, 1)]
+void main(uint3 id : SV_DispatchThreadID) {
+  uint rs = max(c3.x, 1u);
+  uint ss = (c3.y >> 8u) & 0xFFu;
+  if (ss == 0u) ss = rs;
+  if (id.x >= c0.z * rs || id.y >= c0.w * rs) return;
+  uint2 tp = c1.xy * rs + id.xy;
+  uint tw = ((c3.z >> 16u) & 0x1FFFu) * rs;
+  uint th = ((c3.y >> 16u) & 0x1FFFu) * rs;
+  if (tp.x >= tw || tp.y >= th) return;
+  float4 v = xe_src.Load(int3(int2((c0.xy * rs + id.xy) * ss / rs), 0));
+  if (((c1.w >> 24u) & 1u) != 0u) v = v.bgra;
+  xe_through[tp] = v;
+}
+)";
+
+// --gow2_renderer_scaled_direct_fast_formats (Gears 3): raw 7e3 (src 3/12, R16G16B16A16_FLOAT) -> 2_10_10_10 UNORM
+// (code 13, R10G10B10A2_UNORM), one sample, matching chunk/texture endianness (Gears 3 SceneColor copy).
+constexpr const char* kColourResolve7e3RawTo1010102DirectCs = R"(
+Texture2D<float4> xe_src : register(t0);
+RWTexture2D<float4> xe_through : register(u0);
+cbuffer XeResolveConstants : register(b0) { uint4 c0; uint4 c1; uint4 c2; uint4 c3; };
+[numthreads(8, 8, 1)]
+void main(uint3 id : SV_DispatchThreadID) {
+  uint rs = max(c3.x, 1u);
+  uint ss = (c3.y >> 8u) & 0xFFu;
+  if (ss == 0u) ss = rs;
+  if (id.x >= c0.z * rs || id.y >= c0.w * rs) return;
+  uint2 tp = c1.xy * rs + id.xy;
+  uint tw = ((c3.z >> 16u) & 0x1FFFu) * rs;
+  uint th = ((c3.y >> 16u) & 0x1FFFu) * rs;
+  if (tp.x >= tw || tp.y >= th) return;
+  float4 v = xe_src.Load(int3(int2((c0.xy * rs + id.xy) * ss / rs), 0));
+  uint g = XeHost7e3Fp16ToGuest(uint2(f32tof16(v.r) | (f32tof16(v.g) << 16u), f32tof16(v.b) | (f32tof16(v.a) << 16u)));
+  if (((c1.w >> 24u) & 1u) != 0u) g = (g & ~0x3FF003FFu) | ((g & 0x3FFu) << 20u) | ((g >> 20u) & 0x3FFu);
+  xe_through[tp] = float4(float(g & 0x3FFu) / 1023.0, float((g >> 10u) & 0x3FFu) / 1023.0,
+                          float((g >> 20u) & 0x3FFu) / 1023.0, float((g >> 30u) & 3u) / 3.0);
 }
 )";
 
