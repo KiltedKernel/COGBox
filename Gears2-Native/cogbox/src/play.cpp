@@ -556,6 +556,9 @@ void play_start(App &a, int g, bool prepare)
     std::string shared = join(exe_dir(), "shared");
     bool useShared = dir_exists(shared);
     if (useShared) args.push_back("--gow2_dxc_dir=\"" + shared + "\"");
+    // 0.7.5: SDL's controller database (shared\gamecontrollerdb.txt). The runtime reads --hid_mappings_file relative to the
+    // game's working folder, where it never was, so pads without a built-in SDL mapping were unusable (player reports).
+    if (file_exists(join(shared, "gamecontrollerdb.txt"))) args.push_back("--hid_mappings_file=\"" + join(shared, "gamecontrollerdb.txt") + "\"");
     // social step 3: Join friend from the SOCIAL tab - the game joins that lobby once it is at its menus (SDK patch 79, --net_join_lobby)
     if (!joinCode.empty() && !a.env[g].online_server.empty()) {
         // 0.6.4 (Gears 3 Open matches, SDK patch 112): "prefer:<code>" = the game's own matchmaking finds that match

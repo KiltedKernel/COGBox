@@ -281,6 +281,9 @@ if (Test-Path $langSrc) { $langDst = Join-Path $stage 'lang'; New-Item -ItemType
 $ds5Src = Join-Path $cogbox 'ds5'
 foreach ($f in 'ds5_audio_routes.json', 'ds5_dialogue_candidates.json') { if (-not (Test-Path (Join-Path $ds5Src $f))) { throw "cogbox\ds5\$f is missing (#600)" } }
 $ds5Dst = Join-Path $stage 'ds5'; New-Item -ItemType Directory -Force $ds5Dst | Out-Null; Copy-Item (Join-Path $ds5Src '*.json') $ds5Dst
+# 0.7.5: SDL's controller database -> shared\gamecontrollerdb.txt (the launcher passes --hid_mappings_file); zlib licence in licenses\
+$gcdb = Join-Path $cogbox 'input\gamecontrollerdb.txt'; if (-not (Test-Path $gcdb)) { throw 'cogbox\input\gamecontrollerdb.txt is missing' }
+$gcShared = Join-Path $stage 'shared'; New-Item -ItemType Directory -Force $gcShared | Out-Null; Copy-Item $gcdb $gcShared
 # Keyboard prompts beside CogBox.exe (0.7.1: no recipes folder).
 $pd = Join-Path $stage 'prompts\keyboard'; New-Item -ItemType Directory -Force $pd | Out-Null
 Copy-Item (Join-Path $promptSrc '*.overlay') $pd
