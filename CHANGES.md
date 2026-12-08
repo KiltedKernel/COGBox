@@ -1,5 +1,23 @@
 # COGBox changes
 
+## 0.7.5
+
+- **Subtitles and HUD the right size again at 1080p / 900p / 768p / 800p** (all four games, with or without DLSS / FSR):
+  since 0.6.6 those render resolutions made the game draw that many lines itself, and subtitles came out too small or
+  too big, and the HUD too big with an upscaler (#472, Discord and RecompLauncher reports). They are back to 0.6.5's
+  way: 720p drawn and enlarged to the screen with sharpening, so menus, HUD and subtitles keep the console's
+  proportions.
+- **HUD size** (Display tab) is no longer greyed out (the launcher looked for the option in the wrong way); the same
+  fix brings back **Versus bots per team** (Gears 2 / 3 / Judgment) and the **PlayStation button names** in the
+  in-game menu.
+- **Controllers:** SDL's controller database now ships (shared\gamecontrollerdb.txt), so pads without a built-in
+  mapping work (#607's log).
+- **Renderer, faster:** fremanhl21's 4K series (#606, patches 01-06) and the four #579 switches are on by default -
+  faster in all four games on D3D12 and Vulkan at 4K in our tests (+4 % to +14 %), same picture. Variable-rate shading
+  (#606 07-08) stays off.
+- **Launcher:** ALL GAMES / NEW tags no longer cover long option names (#572, PR #605 by KiltedKernel); key names and
+  the settings summary translated (PR #608 by KiltedKernel).
+
 ## 0.7.4
 
 - **New options:** HUD size at every resolution (all four games); Crosshair off with the HUD on (#584); Saves from

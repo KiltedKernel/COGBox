@@ -182,3 +182,8 @@ It rewrites the generated C++ after code generation so the `*_as_local` recompil
 Contributed by EssenceLv (GitHub) for merging into COGBox, adapted for the COGBox SDK patch set. **Licence: to be
 confirmed by the contributor** (asked in #600; the bundle carries no licence text). Until confirmed, this entry records
 the origin only.
+
+## SDL_GameControllerDB (0.7.5)
+
+`shared/gamecontrollerdb.txt`: the Windows and Linux lines of the community controller database
+https://github.com/mdqinc/SDL_GameControllerDB (commit 7593c5fe), zlib licence: `licenses/SDL_GameControllerDB-LICENSE.txt`.

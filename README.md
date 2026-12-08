@@ -134,6 +134,9 @@ folder in the game's saves folder (the **Saves** button opens it), never deleted
 
 **Box art:** press **UPDATE ART** to download HD box art and backgrounds.
 
+**New in 0.7.5:** subtitles and HUD at the right size at 1080p / 900p / 768p / 800p again; **HUD size** (Display tab)
+and **Versus bots per team** work again; controllers without a built-in mapping work; faster renderer at 4K (#606 / #579).
+
 **New in 0.7.4 and where to find it** (rest the mouse on any option in COGBox to see what it does):
 - **The \\ key (the screenshot key) records a diagnostic snapshot**: one press saves the screenshot, the last 600
   frames with what each one waited on and what the controller did, the renderer's state and every thread's stack, and
@@ -391,7 +394,7 @@ repository the texts are in `Gears2-Native/THIRD_PARTY_NOTICES.md` and `Gears2-N
 
 | Component (shipped in the download) | Version | Licence | Text in the download |
 |---|---|---|---|
-| COGBox launcher and the ports' own code | 0.7.4 | MIT | `LICENSE.txt` |
+| COGBox launcher and the ports' own code | 0.7.5 | MIT | `LICENSE.txt` |
 | rexglue SDK runtime (`rexruntime.dll`, `rexgpu-xenos.dll`), derived from Xenia | 0.10.0-dev (bd833a2 + our patches) | BSD-3-Clause | `licenses\rexglue-sdk\` (+ its bundled libraries' licences) |
 | Xenia / Canary / Edge code ported into the renderer | Canary a4ef31cdf, Edge f61c88877 | BSD-3-Clause | `licenses\Xenia-LICENSE.txt` |
 | FFmpeg XMA decoder (`avcodec-63.dll`, `avutil-61.dll`; also linked into `rexruntime.dll`) | 9.0.2 (launcher); Xenia fork (runtime) | LGPL-2.1-or-later (not a GPL build) | `licenses\FFmpeg-NOTICE.txt`, `FFmpeg-LGPL-2.1.txt` |
