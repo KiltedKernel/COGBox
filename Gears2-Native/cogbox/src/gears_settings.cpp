@@ -271,8 +271,8 @@ std::vector<Option> make_options(Game g) {
                "itself (16:10: a taller view, for a Steam Deck or a 16:10 laptop). Auto = 16:10 on a 16:10 screen, else "
                "16:9 (4:3 is untested: choose it yourself). Not with Ultrawide.", 0), "aspect43", "!Ultrawide");
     // 0.7.4 (Shagg 6 Dec 09:26: the 27 Nov "console HUD size at every resolution" rule revoked - players set their HUD
-    // per resolution): --gowN_hud_scale, the HUD in percent of the console's at every output (true 1080p and the scaled
-    // 1440p / 4K / 5K alike). Console size = nothing sent, as before.
+    // per resolution): --gowN_hud_scale, the HUD in percent of the console's at every output (the upscaled 1080p / 900p / 768p /
+    // 800p and the scaled 1440p / 4K / 5K alike). Console size = nothing sent, as before.
     add(choice("HudSize", "HUD size", Tab::Display, PG, { "Console size", "90%", "80%", "70%", "60%", "50%" }, 0,
                "The size of the in-game HUD (health, ammo, reload bar, crosshair), as a share of the console's. Console "
                "size is the Xbox 360's size at every resolution. 67% at 1080p is about the HUD's pixel size on a 1080p "
@@ -332,13 +332,12 @@ std::vector<Option> make_options(Game g) {
                // TODO 24 Nov item 3 (Shagg 27 Nov): named by their height, not 1x-4x; the indexes (saved values) are unchanged
                "How much detail the game draws: 720p: 1280x720 as on the console, 1440p: 2560x1440, 4K: 3840x2160, "
                "5K: 5120x2880. Real detail, not an upscale. A resolution above your screen's is shrunk to fit it "
-               "(supersampling): on a 1080p screen 1440p draws four times the pixels of 720p (GitHub #388). 1080p: the game itself draws 1920x1080 - real detail, between 720p and 1440p in cost. 768p / 900p: the same for 1366x768 and 1600x900 screens. (In Judgment and Gears of War "
-               "with Ultrawide on, 1080p is still 720p upscaled with sharpening.)"
-               " 800p: the Steam Deck's own 800 lines (1280x800, with the 16:10 picture) - about a quarter more work than 720p.", 340), "", "", true);
+               "(supersampling): on a 1080p screen 1440p draws four times the pixels of 720p (GitHub #388). 1080p / 900p / 768p: 720p drawn and enlarged to that size with sharpening, so menus, HUD and subtitles keep the "
+               "console's proportions (0.7.5). 800p: the same for the Steam Deck's 1280x800 (16:10 picture).", 340), "", "", true);
     // GitHub #59: the 1080p mode's RCAS sharpen made text and some textures look wrong under Wine / Proton (Linux,
     // NVIDIA). Automatic = on in Windows, off under Wine; On / Off override it everywhere.
-    add(choice("Sharpen", "Upscale sharpening (1080p)", Tab::Graphics, PG, { "Automatic", "On", "Off" }, 0,
-               "With the 1080p render resolution: sharpen the upscaled picture. Automatic = on, except on Steam Deck / "
+    add(choice("Sharpen", "Upscale sharpening (1080p / 900p / 768p / 800p)", Tab::Graphics, PG, { "Automatic", "On", "Off" }, 0,
+               "With the 1080p / 900p / 768p / 800p render resolutions: sharpen the upscaled picture. Automatic = on, except on Steam Deck / "
                "Linux (Wine / Proton), where it can make text and some textures look wrong.", 0));
     // GitHub #496: the same RCAS pass (--gow2_present_sharpen, run on the shown picture at every render resolution, HDR
     // included) as its own choice. Off sends nothing (as before); any other choice also decides the 1080p upscale's

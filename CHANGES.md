@@ -7,6 +7,9 @@
   too big, and the HUD too big with an upscaler (#472, Discord and RecompLauncher reports). They are back to 0.6.5's
   way: 720p drawn and enlarged to the screen with sharpening, so menus, HUD and subtitles keep the console's
   proportions.
+  Side effect: 4K with Scene resolution Performance and the Scene resolution modes at 1080p / 900p / 768p / 800p no
+  longer draw fewer lines (they were part of the same path) - for a real upscale at 4K choose Quality or Ultra
+  performance.
 - **HUD size** (Display tab) is no longer greyed out (the launcher looked for the option in the wrong way); the same
   fix brings back **Versus bots per team** (Gears 2 / 3 / Judgment) and the **PlayStation button names** in the
   in-game menu.

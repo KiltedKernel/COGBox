@@ -560,11 +560,12 @@ int summary() {
     // greyed; every other pairing, and an exe without the switch, is as before. And XeGTAO "On" is at half
     // resolution only when the 3D scene is drawn at 2x or more - at 1x it gets the full-size High.
     for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
-        for (int lines = 0; lines <= (kTrueLinesTests ? 1 : 0); ++lines)   // 0.7.5: true lines off in the launcher
+        for (int linesCap = 0; linesCap <= 1; ++linesCap)   // 0.7.5 (review): exes with and without the true-lines switch;
+        for (int lines = (linesCap && kTrueLinesTests) ? 1 : 0, once_ = 0; once_ < 1; ++once_)   // expected: true lines only if enabled
             for (int res = 0; res <= 3; ++res)       // render resolution 1x .. 4x
                 for (int mode = 0; mode <= 3; ++mode) {
                     Environment e; e.update_ready = true; e.gpus = { "NVIDIA GeForce RTX 4070" };
-                    e.cap.exe_has = [lines](const std::string& n) { return lines || n.find("native_lines") == std::string::npos; };
+                    e.cap.exe_has = [linesCap](const std::string& n) { return linesCap || n.find("native_lines") == std::string::npos; };
                     e.cap.runtime_has = [](const std::string&) { return true; }; e.cap.file_next_to_exe = e.cap.runtime_has;
                     Store st; Settings s = st.view(g, e);
                     s.set("Resolution", res); s.set("AAMode", 3); s.set("SceneMode", mode); s.set("AO", 2);
@@ -693,10 +694,11 @@ int summary() {
     // GitHub #436: 768p and 900p are the true-lines path at 768 / 900 lines with an exe that has it, and the upscaled
     // 720p (as the old 1080p) without; a 1366 x 768 window sends that size
     for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
-        for (int lines = 0; lines <= (kTrueLinesTests ? 1 : 0); ++lines)   // 0.7.5: true lines off in the launcher
+        for (int linesCap = 0; linesCap <= 1; ++linesCap)   // 0.7.5 (review): exes with and without the true-lines switch;
+        for (int lines = (linesCap && kTrueLinesTests) ? 1 : 0, once_ = 0; once_ < 1; ++once_)   // expected: true lines only if enabled
             for (int res : { 6, 7 }) {
                 Environment e; e.update_ready = true;
-                e.cap.exe_has = [lines](const std::string& n) { return lines || n.find("native_lines") == std::string::npos; };
+                e.cap.exe_has = [linesCap](const std::string& n) { return linesCap || n.find("native_lines") == std::string::npos; };
                 e.cap.runtime_has = [](const std::string&) { return true; }; e.cap.file_next_to_exe = e.cap.runtime_has;
                 Store st; Settings s = st.view(g, e);
                 s.set("Resolution", res); s.set("Fullscreen", 0); s.set("WindowSize", 6);
@@ -716,7 +718,8 @@ int summary() {
     // grey "Upscale sharpening"; FSR's own sharpening is never sent; the in-game menu has it live only when made at start
     for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
         for (int cap = 0; cap <= 1; ++cap)
-            for (int lines = 0; lines <= (kTrueLinesTests ? 1 : 0); ++lines)   // 0.7.5: true lines off in the launcher
+            for (int linesCap = 0; linesCap <= 1; ++linesCap)   // 0.7.5 (review): exes with and without the true-lines switch;
+        for (int lines = (linesCap && kTrueLinesTests) ? 1 : 0, once_ = 0; once_ < 1; ++once_)   // expected: true lines only if enabled
                 for (int wine = 0; wine <= 1; ++wine)
                     for (int res : { 0, 1, 2, 3, 4, 5, 6, 7 })   // 4: a saved "Match my monitor" (native size)
                         for (int uw = 0; uw <= 1; ++uw)
@@ -724,8 +727,8 @@ int summary() {
                                 for (int old = 0; old <= 2; ++old)
                                     for (int cas = 0; cas <= 3; ++cas) {
                     Environment e; e.update_ready = true; e.wine = wine != 0; e.gpus = { "NVIDIA GeForce RTX 4070" };
-                    e.cap.exe_has = [cap, lines](const std::string& n) {
-                        return (cap || n != "gow2_present_sharpen") && (lines || n.find("native_lines") == std::string::npos); };
+                    e.cap.exe_has = [cap, linesCap](const std::string& n) {
+                        return (cap || n != "gow2_present_sharpen") && (linesCap || n.find("native_lines") == std::string::npos); };
                     e.cap.runtime_has = [](const std::string&) { return true; }; e.cap.file_next_to_exe = e.cap.runtime_has;
                     Store st; Settings s = st.view(g, e);
                     s.set("Resolution", res); s.set("Ultrawide", uw); s.set("AAMode", aa); s.set("Sharpen", old);
@@ -800,6 +803,21 @@ int summary() {
                     const std::string want = cap && mb != 512 ? "--gow2_renderer_texture_cache_mb=" + std::to_string(mb) : "";
                     if (got != want || n > 1) { std::cout << "FAIL texture cache (game " << int(g) << ", cap " << cap << ", pick " << pick
                                                           << ", old " << old << "): '" << got << "'\n"; ++fails; }
+                }
+    // 0.7.5 (review): an exe with every capability (true-lines switch included) never gets --gowN_native_lines while the
+    // launcher's true-lines path is off - 1080p / 768p / 900p / 800p (choices 5-8) and 4K Performance alike
+    if (!kTrueLinesTests)
+        for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
+            for (int res : { 2, 5, 6, 7, 8 })
+                for (int mode : { 0, 2 }) {
+                    Environment e; e.update_ready = true; e.gpus = { "NVIDIA GeForce RTX 4070" };
+                    e.cap.exe_has = [](const std::string&) { return true; };
+                    e.cap.runtime_has = e.cap.exe_has; e.cap.file_next_to_exe = e.cap.exe_has;
+                    Store st; Settings s = st.view(g, e);
+                    s.set("Resolution", res); s.set("AAMode", 3); s.set("SceneMode", mode);
+                    for (const std::string& x : build_args(g, effective_version(g, s, e), s, e, nullptr))
+                        if (x.find("_native_lines=") != std::string::npos) {
+                            std::cout << "FAIL true lines off: game " << static_cast<int>(g) << " res " << res << " mode " << mode << ": " << x << "\n"; ++fails; }
                 }
     // 0.7.4: HUD size - Console size sends nothing; 90-50% send --gowN_hud_scale; nothing for an exe without the cvar
     for (Game g : { Game::Gears1, Game::Gears2, Game::Gears3, Game::Judgment })
