@@ -58,9 +58,21 @@ int main(int argc, char **argv)
     check(log_missing_game_file("[warning] [NtCreateFile] FAILED: path='D:\\A\\Near.xxx' -> 0xc0000034\n" +
                                 std::string(1000, 'x') + "\nXamShowDirtyDiscErrorUI called!\n", mp) == 2 && mp == "D:\\A\\Near.xxx",
           "a not-found open shortly before the error still counts");
+    // GitHub #615 / #613: closed while it was making its saved pipelines at start
+    using crash_hints::log_preparing_pipelines;
+    const std::string g615 = "[warning] XEX patch signature hash doesn't match base XEX signature hash, patch will likely fail!\n"
+                             "[info] gow2_renderer: recorded pipelines: creating 10521 before the game goes on (as Canary)\n"
+                             "[info] cogbox_online: signaling connected\n";
+    check(log_preparing_pipelines(g615), "#615's log stops while preparing");
+    check(!log_preparing_pipelines(g615 + "[info] gow2_renderer: recorded pipelines: 10521 created in 5.71 s (0 built)\n"),
+          "preparing had finished");
+    check(!log_preparing_pipelines("[info] fine\n") && !log_preparing_pipelines(""), "no preparing in the log");
+    check(crash_hints::closed_from_outside(1) && crash_hints::closed_from_outside(0xCFFFFFFFul) &&
+          !crash_hints::closed_from_outside(0) && !crash_hints::closed_from_outside(0xC0000005ul), "closed from outside");
     if (argc > 1) {   // a real log file: print its reading
         std::ifstream f(argv[1], std::ios::binary); std::stringstream ss; ss << f.rdbuf();
         std::printf("%s: %d\n", argv[1], log_out_of_memory(ss.str()));
+        std::printf("preparing pipelines: %d\n", log_preparing_pipelines(ss.str()));
     }
     std::printf(fails ? "%d failed\n" : "crash_hints: all ok\n", fails);
     return fails ? 1 : 0;

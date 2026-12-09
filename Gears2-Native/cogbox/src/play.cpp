@@ -40,6 +40,7 @@ static const char *exit_meaning(DWORD code)
     case 0x887A0006: return "the graphics card stopped responding (0x887A0006)";
     case 0x887A0007: return "the graphics driver was reset (0x887A0007)";
     case 1: return "it ended with an error, or was ended from outside (Task Manager)";
+    case 0xCFFFFFFF: return "it was closed while it wasn't responding (0xCFFFFFFF)";   // GitHub #615
     case 0xE0C0B009: return "its renderer couldn't start (the game said why) - try the other Graphics API (Vulkan / DirectX 12) on the Graphics tab, and update Windows and the graphics driver";   // 0.2.0 (#9)
     }
     return nullptr;
@@ -1004,7 +1005,10 @@ void play_poll(App &a)
     const bool oom = oomLog == 2 || oomCode || (oomLog == 1 && code == 0xC0000409);
     if (oomCode) what += std::string(" - ") + crash_hints::out_of_memory_advice();
     else if (oom) what += std::string(". ") + crash_hints::out_of_memory_text();
-    if (!oom && code != 0 && secs <= 90 && log.find("XEX patch signature hash doesn't match") != std::string::npos) {
+    // GitHub #615 / #613: closed during the wait for its shaders at start - not the title update's doing
+    const bool preparing = !oom && known && crash_hints::closed_from_outside(code) && crash_hints::log_preparing_pipelines(log);
+    if (preparing) what += std::string(". ") + crash_hints::preparing_pipelines_text();
+    if (!oom && !preparing && code != 0 && secs <= 90 && log.find("XEX patch signature hash doesn't match") != std::string::npos) {
         what += ". Its log says the title update doesn't match this copy of the game (it was made for another version of "
                 "the game) - add the title update that belongs to your copy (same console and disc) by dropping it onto this window";
         const std::string advice = tu_mismatch_advice(a, g);   // 0.7.2: which file to replace

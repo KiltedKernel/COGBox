@@ -98,4 +98,23 @@ inline std::string missing_game_file_text(int found, const std::string &path)
            "disc or ISO, or check that the extracted game files are complete";
 }
 
+// GitHub #615 / #613: at start the game makes its saved graphics pipelines before its first frame - up to 180 s after an
+// update or a driver change - and its window doesn't answer meanwhile, so players closed it as frozen. True when the
+// log stops inside that wait (the "created in" line comes after it).
+inline bool log_preparing_pipelines(const std::string &log)
+{
+    const size_t start = log.rfind("before the game goes on (as Canary)");
+    return start != std::string::npos && log.find(" created in ", start) == std::string::npos;
+}
+
+// The exit codes of a game closed from outside: Task Manager (1) or Windows' "not responding" box (0xCFFFFFFF). A crash
+// in that wait (a driver fault) has its own code and isn't this.
+inline bool closed_from_outside(unsigned long code) { return code == 1 || code == 0xCFFFFFFFul; }
+
+inline const char *preparing_pipelines_text()
+{
+    return "It was still preparing its shaders when it was closed. After a COGBox or graphics driver update this can take "
+           "up to three minutes, and the game shows nothing and doesn't respond meanwhile - start it again and let it finish";
+}
+
 }   // namespace crash_hints
